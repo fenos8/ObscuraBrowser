@@ -20,15 +20,16 @@ The CDP endpoint must remain bound to 127.0.0.1. Do not expose it on a LAN inter
 - `app`: native window, tabs, toolbar, side panel, and status.
 - `engine`: Obscura process lifecycle, readiness, shutdown, and version checks.
 - `cdp`: WebSocket transport, request correlation, target lifecycle, screencast and input.
-- `storage`: SQLite history, bookmarks, and preferences.
+- `storage`: SQLite history, bookmarks, download index, and preferences.
+- `downloads`: attachment response detection, filename sanitization, size limits, and atomic file saving.
 - `downloads`: application-managed downloads, because the engine's CDP download behavior is not a usable implementation.
 - `security`: profile directory permissions, safe URL handling, and local endpoint restrictions.
 
 ## Current implementation
 
-The current branch contains a Rust/egui desktop shell, an Obscura process supervisor, CDP browser-target initialization, activity-driven JPEG screencast decoding, and basic forwarding of pointer, keyboard text, and wheel events. Bookmarks, browsing history, and preferences are stored in a local SQLite database under `%LOCALAPPDATA%\\ObscuraBrowser`. Address normalization, loopback ready-file validation, and SQLite behavior have unit tests.
+The current branch contains a Rust/egui desktop shell, an Obscura process supervisor, CDP browser-target initialization, activity-driven JPEG screencast decoding, and forwarding of pointer, keyboard text, and wheel events. The UI decodes frames only for the active tab so background tabs do not consume additional JPEG decode work. Bookmarks, browsing history, download records, and preferences are stored in a local SQLite database under `%LOCALAPPDATA%\\ObscuraBrowser`. Address normalization, loopback ready-file validation, download filename handling, and SQLite behavior have unit tests.
 
-Each visible tab now owns a separate CDP WebSocket connection and page target, with its own rendered texture and navigation state. The first implementation caps the browser at four tabs using Obscura's `--max-connections 4` limit. Separate CDP connections also mean separate engine-side execution contexts, so the cap is intentional for memory control on modest hardware. Bookmarks, browsing history, home-page and search-provider settings, and the active tab session are persisted in SQLite. The sidebar supports opening and removing bookmarks and clearing history; the settings window edits the home page and search provider. Downloads are not implemented because the inspected Obscura 0.2.9 CDP download method is a stub. The application still requires runtime validation against the installed engine and a packaged Windows build. Do not treat this stage as a beta-ready browser.
+Each visible tab now owns a separate CDP WebSocket connection and page target, with its own rendered texture and navigation state. The first implementation caps the browser at four tabs using Obscura's `--max-connections 4` limit. Separate CDP connections also mean separate engine-side execution contexts, so the cap is intentional for memory control on modest hardware. Bookmarks, browsing history, home-page and search-provider settings, and the active tab session are persisted in SQLite. The sidebar supports opening and removing bookmarks, clearing history, and viewing saved downloads. The app captures responses explicitly marked as attachments using `Network.responseReceived`, waits for `Network.loadingFinished`, retrieves the body with `Network.getResponseBody`, and saves it atomically under the user's Downloads folder. This is an application-side workaround; the upstream `Browser.setDownloadBehavior` method remains a stub. The current attachment flow is capped at 50 MiB and does not provide resume, pause, cancellation, or streaming-to-disk. The four-tab CI smoke test validates simultaneous CDP targets and rendered frames, but it does not replace interactive target-PC testing.
 
 ## Build target
 
