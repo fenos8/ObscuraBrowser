@@ -415,6 +415,13 @@ impl eframe::App for ObscuraApp {
 
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
+                    if ui.button("⌂").on_hover_text("Домашняя страница").clicked() {
+                        self.address_input = self.home_url.clone();
+                        self.navigate();
+                    }
+                    if ui.button("⚙").on_hover_text("Настройки").clicked() {
+                        self.settings_open = true;
+                    }
                     if ui.button("←").on_hover_text("Назад").clicked() {
                         if let Some(cdp) = self.cdp.get(&self.active_tab) {
                             cdp.send(CdpCommand::Back);
@@ -650,6 +657,76 @@ impl eframe::App for ObscuraApp {
                 });
             }
         });
+
+        if self.settings_open {
+            egui::Window::new("Настройки")
+                .resizable(false)
+                .show(ctx, |ui| {
+                    ui.label("Домашняя страница");
+                    ui.text_edit_singleline(&mut self.home_url);
+                    ui.add_space(8.0);
+                    egui::ComboBox::from_label("Поисковая система")
+                        .selected_text(match self.search_provider.as_str() {
+                            "duckduckgo" => "DuckDuckGo",
+                            "bing" => "Bing",
+                            _ => "Google",
+                        })
+                        .show_ui(ui, |ui| {
+                            ui.selectable_value(
+                                &mut self.search_provider,
+                                "google".to_owned(),
+                                "Google",
+                            );
+                            ui.selectable_value(
+                                &mut self.search_provider,
+                                "duckduckgo".to_owned(),
+                                "DuckDuckGo",
+                            );
+                            ui.selectable_value(
+                                &mut self.search_provider,
+                                "bing".to_owned(),
+                                "Bing",
+                            );
+                        });
+                    ui.add_space(8.0);
+                    ui.horizontal(|ui| {
+                        if ui.button("Сохранить").clicked() {
+                            if let Some(home) =
+                                normalize_address(&self.home_url, &self.search_provider)
+                            {
+                                self.home_url = home;
+                                if let Some(storage) = &self.storage {
+                                    let result = storage
+                                        .set_setting("home_url", &self.home_url)
+                                        .and_then(|_| {
+                                            storage.set_setting(
+                                                "search_provider",
+                                                &self.search_provider,
+                                            )
+                                        });
+                                    match result {
+                                        Ok(()) => {
+                                            self.status = "Настройки сохранены.".to_owned();
+                                            self.settings_open = false;
+                                        }
+                                        Err(error) => {
+                                            self.status =
+                                                format!("Не удалось сохранить настройки: {error}");
+                                        }
+                                    }
+                                } else {
+                                    self.status = "Хранилище недоступно.".to_owned();
+                                }
+                            } else {
+                                self.status = "Укажите корректную домашнюю страницу.".to_owned();
+                            }
+                        }
+                        if ui.button("Закрыть").clicked() {
+                            self.settings_open = false;
+                        }
+                    });
+                });
+        }
     }
 }
 
