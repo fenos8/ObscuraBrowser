@@ -8,11 +8,13 @@ pub struct Storage {
 
 impl Storage {
     pub fn open() -> Result<Self> {
-        let local_data = dirs::data_local_dir().context("Windows Local AppData path is unavailable")?;
+        let local_data =
+            dirs::data_local_dir().context("Windows Local AppData path is unavailable")?;
         let app_dir = local_data.join("ObscuraBrowser");
         fs::create_dir_all(&app_dir).context("Failed to create browser data directory")?;
         let database_path = app_dir.join("browser.sqlite3");
-        let connection = Connection::open(database_path).context("Failed to open browser database")?;
+        let connection =
+            Connection::open(database_path).context("Failed to open browser database")?;
         Self::from_connection(connection)
     }
 
@@ -127,8 +129,12 @@ mod tests {
     #[test]
     fn history_is_saved_newest_first() {
         let storage = memory_storage();
-        storage.add_history("https://first.example", "First").unwrap();
-        storage.add_history("https://second.example", "Second").unwrap();
+        storage
+            .add_history("https://first.example", "First")
+            .unwrap();
+        storage
+            .add_history("https://second.example", "Second")
+            .unwrap();
         assert_eq!(
             storage.load_history().unwrap(),
             vec![
