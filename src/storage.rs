@@ -100,6 +100,11 @@ impl Storage {
         Ok(())
     }
 
+    pub fn clear_history(&self) -> Result<()> {
+        self.connection.execute("DELETE FROM history", [])?;
+        Ok(())
+    }
+
     pub fn save_session(&self, tabs: &[(String, String)], active_tab: usize) -> Result<()> {
         let transaction = self.connection.unchecked_transaction()?;
         transaction.execute("DELETE FROM session_tabs", [])?;
@@ -191,6 +196,14 @@ mod tests {
                 "https://first.example".to_owned()
             ]
         );
+    }
+
+    #[test]
+    fn history_can_be_cleared() {
+        let storage = memory_storage();
+        storage.add_history("https://example.com", "Example").unwrap();
+        storage.clear_history().unwrap();
+        assert!(storage.load_history().unwrap().is_empty());
     }
 
     #[test]
