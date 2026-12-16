@@ -68,7 +68,10 @@ fn main() -> Result<()> {
     }
 
     ensure!(connected, "CDP client did not connect");
-    ensure!(page_loaded, "Obscura did not report the Example Domain page");
+    ensure!(
+        page_loaded,
+        "Obscura did not report the Example Domain page"
+    );
     ensure!(rendered_frame, "Obscura did not produce a screencast frame");
 
     drop(client);
