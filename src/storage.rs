@@ -161,7 +161,7 @@ impl Storage {
 #[cfg(test)]
 mod tests {
     use super::Storage;
-    use rusqlite::Connection;
+    use rusqlite::{params, Connection};
 
     fn memory_storage() -> Storage {
         Storage::from_connection(Connection::open_in_memory().unwrap()).unwrap()
