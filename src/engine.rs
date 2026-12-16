@@ -196,6 +196,25 @@ fn stop_requested(stop_rx: &Receiver<()>) -> bool {
     )
 }
 
+#[cfg(windows)]
+fn terminate(child: &mut Child) {
+    use std::os::windows::process::CommandExt;
+
+    let pid = child.id().to_string();
+    let result = Command::new("taskkill")
+        .creation_flags(0x08000000)
+        .args(["/PID", &pid, "/T", "/F"])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+
+    if !matches!(result, Ok(status) if status.success()) {
+        let _ = child.kill();
+    }
+    let _ = child.wait();
+}
+
+#[cfg(not(windows))]
 fn terminate(child: &mut Child) {
     let _ = child.kill();
     let _ = child.wait();
