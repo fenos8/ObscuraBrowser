@@ -318,7 +318,7 @@ impl ObscuraApp {
                                 tab.title = if title.trim().is_empty() {
                                     address.clone()
                                 } else {
-                                    title
+                                    title.clone()
                                 };
                             }
                             if tab_id == self.active_tab {
