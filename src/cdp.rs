@@ -322,7 +322,7 @@ fn run_session(
             }
         }
 
-        match socket.read_message() {
+        match socket.read() {
             Ok(Message::Text(text)) => {
                 let message: Value = serde_json::from_str(&text)
                     .map_err(|error| format!("Некорректное CDP-сообщение: {error}"))?;
@@ -346,7 +346,7 @@ fn run_session(
                 }
             }
             Ok(Message::Ping(payload)) => {
-                let _ = socket.write_message(Message::Pong(payload));
+                let _ = socket.send(Message::Pong(payload));
             }
             Ok(Message::Close(_)) => {
                 let _ = event_tx.send(CdpEvent::Closed);
