@@ -343,7 +343,9 @@ fn run_session(
                         pending_page_info = Some(metadata_id);
                         next_id += 1;
                     }
-                } else if message["id"].as_u64() == pending_page_info {
+                } else if pending_page_info.is_some()
+                    && message["id"].as_u64() == pending_page_info
+                {
                     let value = &message["result"]["result"]["value"];
                     if let (Some(url), Some(title)) = (
                         value["url"].as_str(),
