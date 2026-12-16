@@ -131,6 +131,8 @@ impl ObscuraApp {
                 self.engine_status = "Остановлен".to_owned();
                 self.engine_endpoint = None;
                 self.engine = None;
+                self.cdp = None;
+                self.page_texture = None;
             }
             None => {}
         }
