@@ -16,7 +16,7 @@ fn main() -> Result<()> {
     let executable = std::env::var_os("OBSCURA_EXE")
         .map(PathBuf::from)
         .context("OBSCURA_EXE must point to the verified obscura.exe runtime")?;
-    let engine = EngineSupervisor::start(executable);
+    let engine = EngineSupervisor::start(executable).context("Failed to create Obscura supervisor thread")?;
     let startup_deadline = Instant::now() + Duration::from_secs(60);
 
     let websocket_url = loop {
@@ -34,7 +34,7 @@ fn main() -> Result<()> {
         thread::sleep(Duration::from_millis(50));
     };
 
-    let client = CdpClient::connect(websocket_url);
+    let client = CdpClient::connect(websocket_url).context("Failed to create CDP worker thread")?;
     client.send(CdpCommand::Navigate("https://example.com".to_owned()));
 
     let navigation_deadline = Instant::now() + Duration::from_secs(60);
