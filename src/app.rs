@@ -528,7 +528,7 @@ impl eframe::App for ObscuraApp {
                             }
                         }
                         egui::Event::Text(text) if page_has_focus => {
-                            if let Some(cdp) = &self.cdp {
+                            if let Some(cdp) = self.cdp.get(&self.active_tab) {
                                 cdp.send(CdpCommand::InsertText(text));
                             }
                         }
