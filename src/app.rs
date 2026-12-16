@@ -91,6 +91,11 @@ impl ObscuraApp {
         let executable = std::env::var_os("OBSCURA_EXE")
             .map(PathBuf::from)
             .or_else(|| {
+                std::env::current_exe()
+                    .ok()
+                    .and_then(|exe| exe.parent().map(|dir| dir.join("obscura.exe")))
+            })
+            .or_else(|| {
                 dirs::home_dir().map(|home| {
                     home.join("AppData")
                         .join("Local")
