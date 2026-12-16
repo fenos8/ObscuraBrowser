@@ -580,11 +580,13 @@ impl eframe::App for ObscuraApp {
                             modifiers,
                             ..
                         } if page_has_focus => {
-                            let browser_shortcut = modifiers.ctrl
+                            let browser_shortcut = (modifiers.ctrl
                                 && matches!(
                                     key,
                                     egui::Key::L | egui::Key::T | egui::Key::W | egui::Key::R
-                                );
+                                ))
+                                || (modifiers.alt
+                                    && matches!(key, egui::Key::ArrowLeft | egui::Key::ArrowRight));
                             if !browser_shortcut {
                                 if let (Some((key, code, windows_virtual_key_code)), Some(cdp)) =
                                     (map_key(key), self.cdp.get(&self.active_tab))
