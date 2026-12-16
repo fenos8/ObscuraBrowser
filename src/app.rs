@@ -66,14 +66,15 @@ impl ObscuraApp {
             .as_ref()
             .and_then(|storage| storage.load_history().ok())
             .unwrap_or_default();
-        let home_url = storage
-            .as_ref()
-            .and_then(|storage| storage.setting("home_url").ok().flatten())
-            .unwrap_or_else(|| "about:blank".to_owned());
         let search_provider = storage
             .as_ref()
             .and_then(|storage| storage.setting("search_provider").ok().flatten())
             .unwrap_or_else(|| "google".to_owned());
+        let home_url = storage
+            .as_ref()
+            .and_then(|storage| storage.setting("home_url").ok().flatten())
+            .and_then(|value| normalize_address(&value, &search_provider))
+            .unwrap_or_else(|| "about:blank".to_owned());
         let (saved_tabs, saved_active_tab) = storage
             .as_ref()
             .and_then(|storage| storage.load_session().ok())
