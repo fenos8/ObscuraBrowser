@@ -178,10 +178,14 @@ fn launch_and_wait(
             break url;
         }
 
-        if let Some(status) = child
-            .try_wait()
-            .map_err(|e| format!("Не удалось проверить процесс Obscura: {e}"))?
-        {
+        let process_status = match child.try_wait() {
+            Ok(status) => status,
+            Err(error) => {
+                terminate(&mut child);
+                return Err(format!("Не удалось проверить процесс Obscura: {error}"));
+            }
+        };
+        if let Some(status) = process_status {
             return Err(format!("Obscura завершился до готовности (код: {status})."));
         }
 
@@ -203,10 +207,14 @@ fn launch_and_wait(
                 return Ok(());
             }
             Err(RecvTimeoutError::Timeout) => {
-                if let Some(status) = child
-                    .try_wait()
-                    .map_err(|e| format!("Не удалось проверить процесс Obscura: {e}"))?
-                {
+                let process_status = match child.try_wait() {
+                    Ok(status) => status,
+                    Err(error) => {
+                        terminate(&mut child);
+                        return Err(format!("Не удалось проверить процесс Obscura: {error}"));
+                    }
+                };
+                if let Some(status) = process_status {
                     return Err(format!("Процесс Obscura завершился: {status}."));
                 }
             }
