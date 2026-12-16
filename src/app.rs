@@ -314,12 +314,26 @@ impl eframe::App for ObscuraApp {
                 ui.heading("Obscura");
                 ui.separator();
                 ui.label("Библиотека");
-                if ui.selectable_label(false, "Закладки").clicked() {
-                    self.status = format!("Закладок: {}", self.bookmarks.len());
-                }
-                if ui.selectable_label(false, "История").clicked() {
-                    self.status = format!("Записей истории: {}", self.history.len());
-                }
+                let bookmarks = self.bookmarks.clone();
+                ui.collapsing(format!("Закладки ({})", bookmarks.len()), |ui| {
+                    for address in bookmarks.iter().take(20) {
+                        let label = address.chars().take(30).collect::<String>();
+                        if ui.small_button(label).clicked() {
+                            self.address_input = address.clone();
+                            self.navigate();
+                        }
+                    }
+                });
+                let history = self.history.clone();
+                ui.collapsing(format!("История ({})", history.len()), |ui| {
+                    for address in history.iter().take(20) {
+                        let label = address.chars().take(30).collect::<String>();
+                        if ui.small_button(label).clicked() {
+                            self.address_input = address.clone();
+                            self.navigate();
+                        }
+                    }
+                });
                 if ui.selectable_label(false, "Загрузки").clicked() {
                     self.status = "Менеджер загрузок ещё не реализован.".to_owned();
                 }
