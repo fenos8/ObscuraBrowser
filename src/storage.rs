@@ -2,6 +2,8 @@ use anyhow::{Context, Result};
 use rusqlite::{params, Connection, OptionalExtension};
 use std::fs;
 
+use crate::engine::secure_data_directory;
+
 pub struct Storage {
     connection: Connection,
 }
@@ -12,6 +14,7 @@ impl Storage {
             dirs::data_local_dir().context("Windows Local AppData path is unavailable")?;
         let app_dir = local_data.join("ObscuraBrowser");
         fs::create_dir_all(&app_dir).context("Failed to create browser data directory")?;
+        secure_data_directory(&app_dir).map_err(anyhow::Error::msg)?;
         let database_path = app_dir.join("browser.sqlite3");
         let connection =
             Connection::open(database_path).context("Failed to open browser database")?;
