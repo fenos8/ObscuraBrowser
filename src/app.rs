@@ -230,8 +230,13 @@ impl ObscuraApp {
                 self.cdp.clear();
                 self.page_textures.clear();
                 for tab_id in 0..self.tabs.len().min(MAX_TABS) {
-                    self.cdp
-                        .insert(tab_id, CdpClient::connect(websocket_url.clone()));
+                    let client = CdpClient::connect(websocket_url.clone());
+                    if let Some(tab) = self.tabs.get(tab_id) {
+                        if !tab.address.is_empty() {
+                            client.send(CdpCommand::Navigate(tab.address.clone()));
+                        }
+                    }
+                    self.cdp.insert(tab_id, client);
                 }
             }
             Some(EngineEvent::Failed { reason }) => {
