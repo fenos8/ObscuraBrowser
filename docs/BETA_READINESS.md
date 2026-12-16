@@ -2,52 +2,63 @@
 
 **Snapshot date:** 2026-12-16  
 **Project:** ObscuraBrowser  
-**Branch:** `feature/native-browser-shell`  
+**Branch:** \`feature/native-browser-shell\`  
 **Pull request:** #1 (draft)
 
-## Current assessment
+## Executive assessment
 
 **Status: NOT READY FOR BETA.**
 
-The repository contains an early native Windows browser shell that uses the Obscura 0.2.9 runtime as its page renderer. This is not a production browser and must not be distributed as a finished product.
+The project is an early native Windows desktop shell powered by the Obscura 0.2.9 runtime. The shell is not a Chromium replacement and does not claim browser feature parity. This update improves reliability, adds a limited application-managed attachment download flow, and expands automated runtime coverage to four simultaneous tabs. It does not remove upstream security and compatibility limitations.
 
-## Implemented in the current branch
+## Implemented
 
-- Native Rust/egui application window and browser chrome.
-- Obscura process startup, readiness-file parsing, loopback-only CDP endpoint validation, and process-tree shutdown.
-- CDP page-target creation and attachment, screencast frame acknowledgement, image decoding, and native texture display.
-- Pointer, keyboard text, wheel, navigation, reload, back, and forward forwarding.
-- Up to four tabs with independent CDP connections.
-- URL and page-title synchronization.
-- SQLite bookmarks, history, home-page/search-provider preferences, and persisted tab sessions.
-- Bookmark removal and history clearing.
-- HTTP(S)/about:blank URL normalization and rejection of embedded URL credentials.
+- Native Rust/egui browser window, address bar, toolbar, side panel, status bar, and scrollable tab strip.
+- Up to four independent tabs with Ctrl+Tab, Ctrl+Shift+Tab, and Ctrl+1…Ctrl+4 switching.
+- Obscura process supervision, ready-file validation, loopback-only CDP, and process-tree shutdown.
+- CDP navigation, page metadata, screencast frames, pointer/keyboard/wheel forwarding, and SPA same-document navigation tracking.
+- Active-tab-only JPEG decoding to reduce unnecessary CPU work on background tabs.
+- SQLite bookmarks, history, download index, settings, and persisted tab sessions.
+- History bounded to 5,000 records.
 - Windows profile-directory ACL restriction to the current account and SYSTEM.
-- Windows packaging script and CI workflow; CI is configured to upload the Windows executable as a short-lived artifact after a successful build.
+- SQLite secure-delete, in-memory temp storage, WAL, and busy-timeout defaults.
+- Application-side attachment capture for responses marked \`Content-Disposition: attachment\`; filenames are sanitized, saved atomically, and limited to 50 MiB.
+- Windows verification script covering formatting, compilation, unit tests, Clippy, four-tab runtime smoke test, and release build.
+- CI Clippy enforcement and a four-tab Obscura runtime smoke test.
 
-## Beta blockers
+## Latest CI investigation
 
-| Area | State | Required before beta |
-| --- | --- | --- |
-| Downloads | Not implemented | Build and test an application-managed download flow; the inspected Obscura 0.2.9 CDP download method is a stub. |
-| Runtime compatibility | Not verified on target PC | Run the exact installed Obscura 0.2.9 runtime with this shell and exercise real websites. |
-| Windows package | Not certified | Build the package on Windows, verify all runtime files, and launch it on a clean Windows account. |
-| Browser permissions | Upstream methods are stubs | Do not claim permission prompts/enforcement; implement or explicitly block unsupported capabilities. |
-| Process isolation | No OS-level browser sandbox | Complete a threat review and document the residual risk before any public beta. |
-| Profile privacy | Cookies and web storage are not encrypted | Retain restrictive ACLs, verify them on a clean account, and clearly disclose the limitation. |
-| Engine compatibility | Feature parity is not guaranteed | Test navigation, forms, input, media, PDFs, long-running pages, and failure recovery. |
-| CI | Workflow runs have been repeatedly superseded/cancelled during rapid commits | Obtain one completed green run for the final branch head, including format, compile, tests, release build, and artifact upload. |
-| Release/legal | Not reviewed | Confirm the Obscura runtime and DLL redistribution terms before packaging for others. |
+- Previous completed runtime/build validation: [run 49783970727](https://github.com/fenos8/ObscuraBrowser/actions/runs/49783970727), commit \`085d98c2e8c3ed83a7cd9a184654ee3ae7f3b8af\`, passed formatting, compilation, 18 tests, Obscura 0.2.9 runtime verification, single-tab CDP navigation/rendering smoke test, release build, and artifact upload.
+- Run [49814619302](https://github.com/fenos8/ObscuraBrowser/actions/runs/49814619302), commit \`11d9931c5653dcd29e169f373a6d7e47422914c8\`, passed formatting, compilation, and all 18 tests. It failed Clippy because the CDP initialization path still used deprecated \`WebSocket::write_message\`; this has been replaced with \`send\`.
+- The new four-tab stress smoke test and download-manager changes require a fresh completed green CI run. They are not yet validated by this report.
 
-## Validation evidence
+## Remaining beta blockers
 
-- On 2026-12-16, GitHub Actions run [49783970727](https://github.com/fenos8/ObscuraBrowser/actions/runs/49783970727) completed successfully for commit `085d98c2e8c3ed83a7cd9a184654ee3ae7f3b8af`.
-- That run passed formatting, Windows compilation, unit tests, SHA-256 verification of the Obscura 0.2.9 archive, the live CDP navigation/rendering smoke test, the optimized release build, and Windows executable artifact upload.
-- The resulting `obscura-browser-windows-x64` CI artifact is temporary and expires on 2026-12-30. It is a CI artifact, not a signed installer or public release.
-- Subsequent reliability changes are being validated in a new CI run; the earlier green run does not validate later commits.
-- No local interactive test against the user's installed Obscura runtime has been performed by this report.
-- No clean-machine install test, independent security audit, or beta-user test has been completed.
+| Area | State | Required evidence |
+|---|---|---|
+| Final CI | Pending after current changes | One completed green run on the final branch head, including Clippy, four-tab smoke test, release build, and artifact upload |
+| Downloads | Limited attachment support | Test real attachment responses, filename edge cases, duplicate names, interrupted transfers, and files over the size cap |
+| Download lifecycle | No pause/resume/cancel or streaming-to-disk | Decide whether these are beta requirements; implement before claiming full download-manager parity |
+| Local Windows test | Not performed by the assistant | Run \`scripts/verify-windows.ps1\` on the target PC and manually test GUI, navigation, input, tabs, downloads, and shutdown |
+| Clean-machine install | Not performed | Test package on a clean Windows account without Rust development tools |
+| Browser permissions | Upstream grant/reset methods are stubs | Do not claim browser permission prompts or enforcement |
+| Process isolation | No OS-level browser sandbox | Complete a threat review; do not use for sensitive browsing until resolved |
+| Profile privacy | Cookies, web storage, history, and bookmarks are not encrypted at rest | Verify ACLs on clean account and disclose residual risk; evaluate DPAPI encryption separately |
+| Engine compatibility | Feature parity not guaranteed | Test forms, SPA navigation, media, PDFs, file uploads, long-running pages, and failure recovery |
+| Performance | Four-target smoke test only | Measure memory, CPU, frame latency, and stability on the 12 GB target PC |
+| Release/legal | Not reviewed | Confirm Obscura runtime and DLL redistribution terms; add signing and installer review |
+
+## Validation plan
+
+1. Obtain a green CI run on the final commit.
+2. Run \`scripts/verify-windows.ps1 -LaunchGui\` on the target Windows PC.
+3. Start Obscura from the UI; test navigation, address entry, mouse, keyboard, scrolling, reload, history, bookmarks, and all four tabs.
+4. Download a small attachment and a file above the 50 MiB limit; confirm safe naming, duplicate-name behavior, and error reporting.
+5. Close tabs, stop the engine, exit the app, and verify no orphan Obscura processes remain.
+6. Repeat on a clean Windows account and verify profile ACLs and package contents.
+7. Record memory/CPU during four active tabs and long page loads.
+8. Complete security and redistribution review.
 
 ## Release gate
 
-Do not convert PR #1 from draft, merge it, tag a release, or distribute a beta until every required validation item has an owner, evidence, and a passing result. CI success alone does not satisfy the runtime and clean-machine checks.
+Do not convert PR #1 from draft, merge it, tag a release, or distribute a beta until every required validation item has evidence and passes. CI success alone does not satisfy local GUI, clean-machine, security, performance, or legal checks.
