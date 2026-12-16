@@ -911,6 +911,7 @@ impl eframe::App for ObscuraApp {
                         self.new_tab();
                     }
                 });
+            }
         });
 
         if self.settings_open {
