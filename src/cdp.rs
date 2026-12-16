@@ -384,7 +384,7 @@ fn send_command(
         command["sessionId"] = Value::String(session_id.to_owned());
     }
     socket
-        .write_message(Message::Text(command.to_string()))
+        .send(Message::Text(command.to_string()))
         .map_err(|error| format!("Не удалось отправить CDP-команду {method}: {error}"))
 }
 
@@ -411,7 +411,7 @@ fn wait_for_response(
                 "Тайм-аут ожидания ответа CDP на запрос {expected_id}."
             ));
         }
-        match socket.read_message() {
+        match socket.read() {
             Ok(Message::Text(text)) => {
                 let message: Value = serde_json::from_str(&text)
                     .map_err(|error| format!("Некорректный ответ CDP: {error}"))?;
