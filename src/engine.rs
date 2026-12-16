@@ -120,7 +120,14 @@ fn launch_and_wait(
             return Ok(());
         }
 
-        if let Some(url) = read_ready_endpoint(&ready_path)? {
+        let ready = match read_ready_endpoint(&ready_path) {
+            Ok(ready) => ready,
+            Err(error) => {
+                terminate(&mut child);
+                return Err(error);
+            }
+        };
+        if let Some(url) = ready {
             break url;
         }
 
