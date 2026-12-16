@@ -37,6 +37,9 @@ pub struct ObscuraApp {
     page_textures: HashMap<usize, egui::TextureHandle>,
     storage: Option<Storage>,
     address_focus: bool,
+    home_url: String,
+    search_provider: String,
+    settings_open: bool,
 }
 
 impl ObscuraApp {
@@ -63,16 +66,26 @@ impl ObscuraApp {
             .as_ref()
             .and_then(|storage| storage.load_history().ok())
             .unwrap_or_default();
+        let home_url = storage
+            .as_ref()
+            .and_then(|storage| storage.setting("home_url").ok().flatten())
+            .unwrap_or_else(|| "about:blank".to_owned());
+        let search_provider = storage
+            .as_ref()
+            .and_then(|storage| storage.setting("search_provider").ok().flatten())
+            .unwrap_or_else(|| "google".to_owned());
         let status = if storage.is_some() {
             "Интерфейс запущен. Подключите установленный движок Obscura.".to_owned()
         } else {
             "Локальное хранилище недоступно; закладки и история не будут сохранены.".to_owned()
         };
+        let mut initial_tab = BrowserTab::new();
+        initial_tab.address = home_url.clone();
 
         Self {
-            tabs: vec![BrowserTab::new()],
+            tabs: vec![initial_tab],
             active_tab: 0,
-            address_input: String::new(),
+            address_input: home_url.clone(),
             bookmarks,
             history,
             status,
@@ -83,11 +96,14 @@ impl ObscuraApp {
             page_textures: HashMap::new(),
             storage,
             address_focus: false,
+            home_url,
+            search_provider,
+            settings_open: false,
         }
     }
 
     fn navigate(&mut self) {
-        let Some(address) = normalize_address(&self.address_input) else {
+        let Some(address) = normalize_address(&self.address_input, &self.search_provider) else {
             return;
         };
 
@@ -118,12 +134,15 @@ impl ObscuraApp {
             return;
         }
         let tab_id = self.tabs.len();
-        self.tabs.push(BrowserTab::new());
+        let mut tab = BrowserTab::new();
+        tab.address = self.home_url.clone();
+        self.tabs.push(tab);
         self.active_tab = tab_id;
-        self.address_input.clear();
+        self.address_input = self.home_url.clone();
         if let Some(endpoint) = &self.engine_endpoint {
-            self.cdp
-                .insert(tab_id, CdpClient::connect(endpoint.clone()));
+            let client = CdpClient::connect(endpoint.clone());
+            client.send(CdpCommand::Navigate(self.home_url.clone()));
+            self.cdp.insert(tab_id, client);
         }
     }
 
@@ -133,11 +152,14 @@ impl ObscuraApp {
         }
         if self.tabs.len() == 1 {
             self.tabs[0] = BrowserTab::new();
-            self.address_input.clear();
+            self.tabs[0].address = self.home_url.clone();
+            self.address_input = self.home_url.clone();
             self.cdp.remove(&0);
             self.page_textures.remove(&0);
             if let Some(endpoint) = &self.engine_endpoint {
-                self.cdp.insert(0, CdpClient::connect(endpoint.clone()));
+                let client = CdpClient::connect(endpoint.clone());
+                client.send(CdpCommand::Navigate(self.home_url.clone()));
+                self.cdp.insert(0, client);
             }
             self.active_tab = 0;
             return;
