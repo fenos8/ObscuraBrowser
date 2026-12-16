@@ -3,7 +3,10 @@ use crate::engine::{EngineEvent, EngineSupervisor};
 use crate::navigation::normalize_address;
 use crate::storage::Storage;
 use eframe::egui;
+use std::collections::HashMap;
 use std::path::PathBuf;
+
+const MAX_TABS: usize = 4;
 
 #[derive(Clone)]
 struct BrowserTab {
@@ -30,8 +33,8 @@ pub struct ObscuraApp {
     engine: Option<EngineSupervisor>,
     engine_endpoint: Option<String>,
     engine_status: String,
-    cdp: Option<CdpClient>,
-    page_texture: Option<egui::TextureHandle>,
+    cdp: HashMap<usize, CdpClient>,
+    page_textures: HashMap<usize, egui::TextureHandle>,
     storage: Option<Storage>,
 }
 
@@ -75,8 +78,8 @@ impl ObscuraApp {
             engine: None,
             engine_endpoint: None,
             engine_status: "Не подключён".to_owned(),
-            cdp: None,
-            page_texture: None,
+            cdp: HashMap::new(),
+            page_textures: HashMap::new(),
             storage,
         }
     }
