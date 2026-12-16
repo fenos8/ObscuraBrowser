@@ -15,9 +15,7 @@ pub fn normalize_address(input: &str) -> Option<String> {
     }
 
     if !value.chars().any(char::is_whitespace)
-        && (value.contains('.')
-            || value.starts_with("localhost")
-            || value.starts_with("127.0.0.1"))
+        && (value.contains('.') || value.starts_with("localhost") || value.starts_with("127.0.0.1"))
         && !value.contains("://")
     {
         return Some(format!("https://{value}"));
