@@ -90,6 +90,16 @@ impl Storage {
         Ok(())
     }
 
+    pub fn update_latest_history_title(&self, url: &str, title: &str) -> Result<()> {
+        self.connection.execute(
+            "UPDATE history SET title = ?1 WHERE id = (
+                SELECT id FROM history WHERE url = ?2 ORDER BY id DESC LIMIT 1
+            )",
+            params![title, url],
+        )?;
+        Ok(())
+    }
+
     pub fn save_session(&self, tabs: &[(String, String)], active_tab: usize) -> Result<()> {
         let transaction = self.connection.unchecked_transaction()?;
         transaction.execute("DELETE FROM session_tabs", [])?;
@@ -181,6 +191,24 @@ mod tests {
                 "https://first.example".to_owned()
             ]
         );
+    }
+
+    #[test]
+    fn latest_history_title_can_be_updated_after_page_load() {
+        let storage = memory_storage();
+        storage.add_history("https://example.com", "https://example.com").unwrap();
+        storage
+            .update_latest_history_title("https://example.com", "Example Domain")
+            .unwrap();
+        let title: String = storage
+            .connection
+            .query_row(
+                "SELECT title FROM history WHERE url = ?1 ORDER BY id DESC LIMIT 1",
+                params!["https://example.com"],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(title, "Example Domain");
     }
 
     #[test]
