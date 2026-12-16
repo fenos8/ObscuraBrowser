@@ -102,7 +102,7 @@ impl ObscuraApp {
                 tracing::warn!("Failed to save browsing history: {error:#}");
             }
         }
-        if let Some(cdp) = &self.cdp {
+        if let Some(cdp) = self.cdp.get(&self.active_tab) {
             cdp.send(CdpCommand::Navigate(address));
             self.status = "Переход отправлен движку Obscura.".to_owned();
         } else {
@@ -111,9 +111,60 @@ impl ObscuraApp {
     }
 
     fn new_tab(&mut self) {
+        if self.tabs.len() >= MAX_TABS {
+            self.status = format!("Доступно не более {MAX_TABS} вкладок в текущей версии.");
+            return;
+        }
+        let tab_id = self.tabs.len();
         self.tabs.push(BrowserTab::new());
-        self.active_tab = self.tabs.len() - 1;
+        self.active_tab = tab_id;
         self.address_input.clear();
+        if let Some(endpoint) = &self.engine_endpoint {
+            self.cdp.insert(tab_id, CdpClient::connect(endpoint.clone()));
+        }
+    }
+
+    fn close_tab(&mut self, tab_id: usize) {
+        if tab_id >= self.tabs.len() {
+            return;
+        }
+        if self.tabs.len() == 1 {
+            self.tabs[0] = BrowserTab::new();
+            self.address_input.clear();
+            self.cdp.remove(&0);
+            self.page_textures.remove(&0);
+            if let Some(endpoint) = &self.engine_endpoint {
+                self.cdp.insert(0, CdpClient::connect(endpoint.clone()));
+            }
+            self.active_tab = 0;
+            return;
+        }
+
+        self.tabs.remove(tab_id);
+        let old_clients = std::mem::take(&mut self.cdp);
+        for (old_id, client) in old_clients {
+            if old_id < tab_id {
+                self.cdp.insert(old_id, client);
+            } else if old_id > tab_id {
+                self.cdp.insert(old_id - 1, client);
+            }
+        }
+
+        let old_textures = std::mem::take(&mut self.page_textures);
+        for (old_id, texture) in old_textures {
+            if old_id < tab_id {
+                self.page_textures.insert(old_id, texture);
+            } else if old_id > tab_id {
+                self.page_textures.insert(old_id - 1, texture);
+            }
+        }
+
+        if self.active_tab == tab_id {
+            self.active_tab = tab_id.min(self.tabs.len() - 1);
+        } else if self.active_tab > tab_id {
+            self.active_tab -= 1;
+        }
+        self.sync_address_from_tab();
     }
 
     fn start_engine(&mut self) {
