@@ -294,7 +294,8 @@ impl eframe::App for ObscuraApp {
                                             self.status = "Добавлено в закладки.".to_owned();
                                         }
                                         Err(error) => {
-                                            self.status = format!("Не удалось сохранить закладку: {error}");
+                                            self.status =
+                                                format!("Не удалось сохранить закладку: {error}");
                                         }
                                     }
                                 } else {
