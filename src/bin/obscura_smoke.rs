@@ -5,14 +5,18 @@ mod cdp;
 #[path = "../engine.rs"]
 mod engine;
 
-use anyhow::{anyhow, bail, ensure, Result};
+use anyhow::{bail, ensure, Context, Result};
 use cdp::{CdpClient, CdpCommand, CdpEvent};
 use engine::{EngineEvent, EngineSupervisor};
+use std::path::PathBuf;
 use std::thread;
 use std::time::{Duration, Instant};
 
 fn main() -> Result<()> {
-    let engine = EngineSupervisor::start().map_err(|error| anyhow!(error))?;
+    let executable = std::env::var_os("OBSCURA_EXE")
+        .map(PathBuf::from)
+        .context("OBSCURA_EXE must point to the verified obscura.exe runtime")?;
+    let engine = EngineSupervisor::start(executable);
     let startup_deadline = Instant::now() + Duration::from_secs(60);
 
     let websocket_url = loop {
@@ -39,7 +43,7 @@ fn main() -> Result<()> {
     let mut rendered_frame = false;
 
     while Instant::now() < navigation_deadline {
-        if let Some(event) = client.try_event() {
+        while let Some(event) = client.try_event() {
             match event {
                 CdpEvent::Connected => connected = true,
                 CdpEvent::PageInfo { url, title } => {
@@ -48,14 +52,13 @@ fn main() -> Result<()> {
                         println!("Page loaded: {title} ({url})");
                     }
                 }
-                CdpEvent::Frame(bytes) => {
-                    if !bytes.is_empty() {
-                        rendered_frame = true;
-                    }
-                }
                 CdpEvent::Failed(reason) => bail!("CDP session failed: {reason}"),
                 CdpEvent::Closed => bail!("CDP session closed unexpectedly"),
             }
+        }
+
+        if client.take_latest_frame().is_some() {
+            rendered_frame = true;
         }
 
         if connected && page_loaded && rendered_frame {
@@ -70,6 +73,24 @@ fn main() -> Result<()> {
 
     drop(client);
     engine.stop();
+
+    let shutdown_deadline = Instant::now() + Duration::from_secs(15);
+    let mut stopped = false;
+    while Instant::now() < shutdown_deadline {
+        if let Some(event) = engine.try_event() {
+            match event {
+                EngineEvent::Stopped => {
+                    stopped = true;
+                    break;
+                }
+                EngineEvent::Failed { reason } => bail!("Obscura shutdown failed: {reason}"),
+                EngineEvent::Ready { .. } => {}
+            }
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    ensure!(stopped, "Obscura did not stop within 15 seconds");
+
     println!("Obscura CDP smoke test passed.");
     Ok(())
 }
