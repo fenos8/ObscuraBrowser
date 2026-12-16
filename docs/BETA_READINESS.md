@@ -41,8 +41,10 @@ The repository contains an early native Windows browser shell that uses the Obsc
 
 ## Validation evidence
 
-- The Windows CI workflow has previously completed formatting, compilation, tests, and release-build steps successfully on an earlier branch revision, but that run was subsequently cancelled while the workflow was finishing.
-- CI for the final branch head must be checked separately. A queued or in-progress run is not a pass.
+- On 2026-12-16, GitHub Actions run [49783970727](https://github.com/fenos8/ObscuraBrowser/actions/runs/49783970727) completed successfully for commit `085d98c2e8c3ed83a7cd9a184654ee3ae7f3b8af`.
+- That run passed formatting, Windows compilation, unit tests, SHA-256 verification of the Obscura 0.2.9 archive, the live CDP navigation/rendering smoke test, the optimized release build, and Windows executable artifact upload.
+- The resulting `obscura-browser-windows-x64` CI artifact is temporary and expires on 2026-12-30. It is a CI artifact, not a signed installer or public release.
+- Subsequent reliability changes are being validated in a new CI run; the earlier green run does not validate later commits.
 - No local interactive test against the user's installed Obscura runtime has been performed by this report.
 - No clean-machine install test, independent security audit, or beta-user test has been completed.
 
