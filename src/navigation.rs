@@ -24,7 +24,13 @@ pub fn normalize_address(input: &str, search_provider: &str) -> Option<String> {
         && (value.contains('.') || value.starts_with("localhost") || value.starts_with("127.0.0.1"))
         && !value.contains("://")
     {
-        return Some(format!("https://{value}"));
+        let candidate = format!("https://{value}");
+        if let Ok(parsed) = Url::parse(&candidate) {
+            if !parsed.username().is_empty() || parsed.password().is_some() {
+                return None;
+            }
+            return Some(candidate);
+        }
     }
 
     let encoded = url::form_urlencoded::Serializer::new(String::new())
@@ -72,6 +78,8 @@ mod tests {
             normalize_address("https://alice@example.com/private", "google"),
             None
         );
+        assert_eq!(normalize_address("alice:secret@example.com", "google"), None);
+        assert_eq!(normalize_address("alice@example.com", "google"), None);
     }
 
     #[test]
