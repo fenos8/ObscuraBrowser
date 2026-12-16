@@ -88,9 +88,9 @@ impl Storage {
             params![url, title],
         )?;
         if self.connection.last_insert_rowid() % 100 == 0 {
-            let count: i64 = self
-                .connection
-                .query_row("SELECT COUNT(*) FROM history", [], |row| row.get(0))?;
+            let count: i64 =
+                self.connection
+                    .query_row("SELECT COUNT(*) FROM history", [], |row| row.get(0))?;
             if count > 5000 {
                 self.connection.execute(
                     "DELETE FROM history WHERE id NOT IN (
