@@ -1,3 +1,4 @@
+use crate::cdp::{CdpClient, CdpCommand, CdpEvent};
 use crate::engine::{EngineEvent, EngineSupervisor};
 use eframe::egui;
 use std::path::PathBuf;
@@ -27,6 +28,8 @@ pub struct ObscuraApp {
     engine: Option<EngineSupervisor>,
     engine_endpoint: Option<String>,
     engine_status: String,
+    cdp: Option<CdpClient>,
+    page_texture: Option<egui::TextureHandle>,
 }
 
 impl ObscuraApp {
@@ -48,6 +51,8 @@ impl ObscuraApp {
             engine: None,
             engine_endpoint: None,
             engine_status: "Не подключён".to_owned(),
+            cdp: None,
+            page_texture: None,
         }
     }
 
@@ -73,7 +78,12 @@ impl ObscuraApp {
         if self.history.last() != Some(&address) {
             self.history.push(address);
         }
-        self.status = "Адрес принят. Рендеринг страницы будет доступен после подключения CDP.".to_owned();
+        if let Some(cdp) = &self.cdp {
+            cdp.send(CdpCommand::Navigate(address));
+            self.status = "Переход отправлен движку Obscura.".to_owned();
+        } else {
+            self.status = "Адрес сохранён. Сначала подключите движок Obscura.".to_owned();
+        }
     }
 
     fn new_tab(&mut self) {
@@ -111,17 +121,56 @@ impl ObscuraApp {
                 self.engine_endpoint = Some(websocket_url.clone());
                 self.engine_status = "Запущен · CDP готов".to_owned();
                 self.status = format!("Obscura запущен: {websocket_url}");
+                self.cdp = Some(CdpClient::connect(websocket_url));
             }
             Some(EngineEvent::Failed { reason }) => {
                 self.engine_status = "Ошибка".to_owned();
                 self.status = reason;
                 self.engine = None;
                 self.engine_endpoint = None;
+                self.cdp = None;
             }
             Some(EngineEvent::Stopped) => {
                 self.engine_status = "Остановлен".to_owned();
                 self.engine_endpoint = None;
                 self.engine = None;
+            }
+            None => {}
+        }
+    }
+
+    fn poll_cdp(&mut self, ctx: &egui::Context) {
+        let event = self.cdp.as_ref().and_then(CdpClient::try_event);
+        match event {
+            Some(CdpEvent::Connected) => {
+                self.status = "CDP подключён. Ожидается первый кадр страницы.".to_owned();
+            }
+            Some(CdpEvent::Frame(bytes)) => {
+                if let Ok(decoded) = image::load_from_memory(&bytes) {
+                    let rgba = decoded.to_rgba8();
+                    let size = [rgba.width() as usize, rgba.height() as usize];
+                    let color_image = egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
+                    if let Some(texture) = &mut self.page_texture {
+                        texture.set(color_image, egui::TextureOptions::LINEAR);
+                    } else {
+                        self.page_texture = Some(ctx.load_texture(
+                            "obscura-page",
+                            color_image,
+                            egui::TextureOptions::LINEAR,
+                        ));
+                    }
+                    ctx.request_repaint();
+                }
+            }
+            Some(CdpEvent::Failed(reason)) => {
+                self.status = reason;
+                self.cdp = None;
+                self.page_texture = None;
+            }
+            Some(CdpEvent::Closed) => {
+                self.status = "CDP-соединение закрыто.".to_owned();
+                self.cdp = None;
+                self.page_texture = None;
             }
             None => {}
         }
@@ -146,6 +195,7 @@ impl ObscuraApp {
 impl eframe::App for ObscuraApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_engine();
+        self.poll_cdp(ctx);
         egui::TopBottomPanel::top("browser_chrome")
             .frame(egui::Frame::default().fill(egui::Color32::from_rgb(20, 22, 27)).inner_margin(egui::Margin::same(10)))
             .show(ctx, |ui| {
@@ -167,13 +217,19 @@ impl eframe::App for ObscuraApp {
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     if ui.button("←").on_hover_text("Назад").clicked() {
-                        self.status = "История навигации будет подключена вместе с CDP.".to_owned();
+                        if let Some(cdp) = &self.cdp {
+                            cdp.send(CdpCommand::Back);
+                        }
                     }
                     if ui.button("→").on_hover_text("Вперёд").clicked() {
-                        self.status = "Переход вперёд будет подключён вместе с CDP.".to_owned();
+                        if let Some(cdp) = &self.cdp {
+                            cdp.send(CdpCommand::Forward);
+                        }
                     }
                     if ui.button("↻").on_hover_text("Обновить").clicked() {
-                        self.status = "Обновление страницы требует активного CDP-сеанса.".to_owned();
+                        if let Some(cdp) = &self.cdp {
+                            cdp.send(CdpCommand::Reload);
+                        }
                     }
                     let address = ui.add(
                         egui::TextEdit::singleline(&mut self.address_input)
@@ -248,23 +304,31 @@ impl eframe::App for ObscuraApp {
         });
 
         egui::CentralPanel::default().show(ctx, |ui| {
-            ui.vertical_centered(|ui| {
-                ui.add_space(ui.available_height() * 0.25);
-                ui.heading("ObscuraBrowser");
-                ui.add_space(8.0);
-                ui.label("Нативная оболочка для движка Obscura");
-                ui.add_space(20.0);
-                ui.label("Рабочая область страницы появится после подключения CDP и потока кадров.");
-                ui.add_space(8.0);
-                ui.colored_label(
-                    egui::Color32::from_rgb(220, 180, 110),
-                    "Это пока каркас интерфейса, а не готовый браузер.",
+            if let Some(texture) = &self.page_texture {
+                let available = ui.available_size();
+                ui.add(
+                    egui::Image::new((texture.id(), available))
+                        .fit_to_exact_size(available),
                 );
-                ui.add_space(18.0);
-                if ui.button("Открыть новую вкладку").clicked() {
-                    self.new_tab();
-                }
-            });
+            } else {
+                ui.vertical_centered(|ui| {
+                    ui.add_space(ui.available_height() * 0.25);
+                    ui.heading("ObscuraBrowser");
+                    ui.add_space(8.0);
+                    ui.label("Нативная оболочка для движка Obscura");
+                    ui.add_space(20.0);
+                    ui.label("Подключите Obscura и откройте сайт через адресную строку.");
+                    ui.add_space(8.0);
+                    ui.colored_label(
+                        egui::Color32::from_rgb(220, 180, 110),
+                        "Рендеринг страниц выполняется самим движком Obscura.",
+                    );
+                    ui.add_space(18.0);
+                    if ui.button("Открыть новую вкладку").clicked() {
+                        self.new_tab();
+                    }
+                });
+            }
         });
     }
 }
