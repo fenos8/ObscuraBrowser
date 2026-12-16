@@ -2,6 +2,7 @@ use base64::Engine as _;
 use serde_json::{json, Value};
 use std::io::ErrorKind;
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 use tungstenite::stream::MaybeTlsStream;
@@ -14,8 +15,7 @@ const FRAME_HEIGHT: u32 = 900;
 pub enum CdpEvent {
     Connected,
     PageInfo { url: String, title: String },
-    Frame(Vec<u8>),
-    Failed(String),
+     Failed(String),
     Closed,
 }
 
@@ -54,21 +54,25 @@ pub enum CdpCommand {
 pub struct CdpClient {
     command_tx: Sender<CdpCommand>,
     event_rx: Receiver<CdpEvent>,
+    latest_frame: Arc<Mutex<Option<Vec<u8>>>>,
 }
 
 impl CdpClient {
     pub fn connect(endpoint: String) -> Self {
         let (command_tx, command_rx) = mpsc::channel();
         let (event_tx, event_rx) = mpsc::channel();
+        let latest_frame = Arc::new(Mutex::new(None));
+        let worker_frame = Arc::clone(&latest_frame);
 
         thread::Builder::new()
             .name("obscura-cdp".to_owned())
-            .spawn(move || run_cdp(endpoint, command_rx, event_tx))
+            .spawn(move || run_cdp(endpoint, command_rx, event_tx, worker_frame))
             .expect("failed to create CDP thread");
 
         Self {
             command_tx,
             event_rx,
+            latest_frame,
         }
     }
 
@@ -79,6 +83,10 @@ impl CdpClient {
     pub fn try_event(&self) -> Option<CdpEvent> {
         self.event_rx.try_recv().ok()
     }
+
+    pub fn take_latest_frame(&self) -> Option<Vec<u8>> {
+        self.latest_frame.lock().ok()?.take()
+    }
 }
 
 impl Drop for CdpClient {
@@ -87,8 +95,13 @@ impl Drop for CdpClient {
     }
 }
 
-fn run_cdp(endpoint: String, command_rx: Receiver<CdpCommand>, event_tx: Sender<CdpEvent>) {
-    if let Err(error) = run_session(&endpoint, command_rx, &event_tx) {
+fn run_cdp(
+    endpoint: String,
+    command_rx: Receiver<CdpCommand>,
+    event_tx: Sender<CdpEvent>,
+    latest_frame: Arc<Mutex<Option<Vec<u8>>>>,
+) {
+    if let Err(error) = run_session(&endpoint, command_rx, &event_tx, &latest_frame) {
         let _ = event_tx.send(CdpEvent::Failed(error));
     }
 }
@@ -97,6 +110,7 @@ fn run_session(
     endpoint: &str,
     command_rx: Receiver<CdpCommand>,
     event_tx: &Sender<CdpEvent>,
+    latest_frame: &Arc<Mutex<Option<Vec<u8>>>>,
 ) -> Result<(), String> {
     let (mut socket, _) =
         connect(endpoint).map_err(|error| format!("Не удалось подключиться к CDP: {error}"))?;
@@ -182,6 +196,7 @@ fn run_session(
     next_id += 1;
     let _ = event_tx.send(CdpEvent::Connected);
     let mut pending_page_info = None;
+    let mut page_info_refresh_pending = false;
 
     loop {
         loop {
@@ -328,24 +343,31 @@ fn run_session(
             Ok(Message::Text(text)) => {
                 let message: Value = serde_json::from_str(&text)
                     .map_err(|error| format!("Некорректное CDP-сообщение: {error}"))?;
-                if message["method"] == "Page.loadEventFired" && pending_page_info.is_none() {
-                    let metadata_id = next_id;
-                    if send_command(
-                        &mut socket,
-                        metadata_id,
-                        "Runtime.evaluate",
-                        json!({
-                            "expression": "({ url: window.location.href, title: document.title })",
-                            "returnByValue": true
-                        }),
-                        Some(&session_id),
-                    )
-                    .is_ok()
-                    {
-                        pending_page_info = Some(metadata_id);
-                        next_id += 1;
+                let is_navigation_event = message["method"] == "Page.loadEventFired"
+                    || message["method"] == "Page.navigatedWithinDocument";
+                if is_navigation_event {
+                    if pending_page_info.is_some() {
+                        page_info_refresh_pending = true;
+                    } else {
+                        let metadata_id = next_id;
+                        if send_command(
+                            &mut socket,
+                            metadata_id,
+                            "Runtime.evaluate",
+                            json!({
+                                "expression": "({ url: window.location.href, title: document.title })",
+                                "returnByValue": true
+                            }),
+                            Some(&session_id),
+                        )
+                        .is_ok()
+                        {
+                            pending_page_info = Some(metadata_id);
+                            next_id += 1;
+                        }
                     }
-                } else if pending_page_info.is_some() && message["id"].as_u64() == pending_page_info
+                } else if pending_page_info.is_some()
+                    && message["id"].as_u64() == pending_page_info
                 {
                     let value = &message["result"]["result"]["value"];
                     if let (Some(url), Some(title)) =
@@ -357,13 +379,34 @@ fn run_session(
                         });
                     }
                     pending_page_info = None;
+                    if page_info_refresh_pending {
+                        page_info_refresh_pending = false;
+                        let metadata_id = next_id;
+                        if send_command(
+                            &mut socket,
+                            metadata_id,
+                            "Runtime.evaluate",
+                            json!({
+                                "expression": "({ url: window.location.href, title: document.title })",
+                                "returnByValue": true
+                            }),
+                            Some(&session_id),
+                        )
+                        .is_ok()
+                        {
+                            pending_page_info = Some(metadata_id);
+                            next_id += 1;
+                        }
+                    }
                 } else if message["method"] == "Page.screencastFrame" {
                     if let (Some(data), Some(frame_id)) = (
                         message["params"]["data"].as_str(),
                         message["params"]["sessionId"].as_u64(),
                     ) {
                         if let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(data) {
-                            let _ = event_tx.send(CdpEvent::Frame(bytes));
+                            if let Ok(mut frame) = latest_frame.lock() {
+                                *frame = Some(bytes);
+                            }
                         }
                         let _ = send_command(
                             &mut socket,
