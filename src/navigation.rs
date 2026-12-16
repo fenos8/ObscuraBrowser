@@ -8,7 +8,13 @@ pub fn normalize_address(input: &str, search_provider: &str) -> Option<String> {
 
     if let Ok(parsed) = Url::parse(value) {
         match parsed.scheme() {
-            "http" | "https" => return Some(parsed.to_string()),
+            "http" | "https" => {
+                // Never navigate to or persist credentials embedded in a URL.
+                if !parsed.username().is_empty() || parsed.password().is_some() {
+                    return None;
+                }
+                return Some(parsed.to_string());
+            }
             "about" if value == "about:blank" => return Some(value.to_owned()),
             _ => {}
         }
@@ -53,6 +59,18 @@ mod tests {
         assert_eq!(
             normalize_address("example.com", "google"),
             Some("https://example.com".to_owned())
+        );
+    }
+
+    #[test]
+    fn rejects_urls_with_embedded_credentials() {
+        assert_eq!(
+            normalize_address("https://alice:secret@example.com/private", "google"),
+            None
+        );
+        assert_eq!(
+            normalize_address("https://alice@example.com/private", "google"),
+            None
         );
     }
 
