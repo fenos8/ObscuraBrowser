@@ -339,18 +339,18 @@ fn run_session(
                             "returnByValue": true
                         }),
                         Some(&session_id),
-                    ).is_ok() {
+                    )
+                    .is_ok()
+                    {
                         pending_page_info = Some(metadata_id);
                         next_id += 1;
                     }
-                } else if pending_page_info.is_some()
-                    && message["id"].as_u64() == pending_page_info
+                } else if pending_page_info.is_some() && message["id"].as_u64() == pending_page_info
                 {
                     let value = &message["result"]["result"]["value"];
-                    if let (Some(url), Some(title)) = (
-                        value["url"].as_str(),
-                        value["title"].as_str(),
-                    ) {
+                    if let (Some(url), Some(title)) =
+                        (value["url"].as_str(), value["title"].as_str())
+                    {
                         let _ = event_tx.send(CdpEvent::PageInfo {
                             url: url.to_owned(),
                             title: title.to_owned(),
