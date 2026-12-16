@@ -91,14 +91,20 @@ impl Storage {
     }
 
     pub fn save_session(&self, tabs: &[(String, String)], active_tab: usize) -> Result<()> {
-        self.connection.execute("DELETE FROM session_tabs", [])?;
+        let transaction = self.connection.unchecked_transaction()?;
+        transaction.execute("DELETE FROM session_tabs", [])?;
         for (position, (title, url)) in tabs.iter().enumerate() {
-            self.connection.execute(
+            transaction.execute(
                 "INSERT INTO session_tabs (position, title, url) VALUES (?1, ?2, ?3)",
                 params![position, title, url],
             )?;
         }
-        self.set_setting("active_tab", &active_tab.to_string())?;
+        transaction.execute(
+            "INSERT INTO settings (key, value) VALUES ('active_tab', ?1)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            params![active_tab.to_string()],
+        )?;
+        transaction.commit()?;
         Ok(())
     }
 
