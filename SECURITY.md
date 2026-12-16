@@ -8,14 +8,14 @@ ObscuraBrowser is an early-development desktop shell around the Obscura 0.2.9 en
 - The app does not enable Obscura's opt-in file-access or private-network flags.
 - Address normalization accepts HTTP(S) URLs and `about:blank`; script and other unsupported schemes are treated as search text.
 - The app does not store passwords.
-- Engine profile data and the SQLite browser database are stored under the current user's Local AppData directory.
+- Engine profile data and the SQLite browser database are stored under the current user's Local AppData directory. On Windows, startup applies recursive ACLs granting full access only to the current account and SYSTEM; startup fails closed if `icacls` cannot apply them.
 - Engine shutdown attempts to terminate the full Obscura process tree.
 
 ## Important limitations
 
 - Obscura does not provide an OS-level sandbox. Page code runs with the privileges of the browser process.
 - The inspected Obscura 0.2.9 permission grant/reset CDP methods are stubs. Do not assume normal browser permission prompts or enforcement.
-- Cookies and web storage in the engine profile are not encrypted by this application. Local history and bookmarks in SQLite are also stored as ordinary local application data.
+- Cookies and web storage in the engine profile are not encrypted by this application. Local history and bookmarks in SQLite are also stored unencrypted; Windows ACLs restrict ordinary access to the current account and SYSTEM but do not protect data from malware running as that user or an administrator.
 - The CDP endpoint is not authenticated because it is restricted to loopback. Do not change the host to a LAN interface.
 - Download handling is not implemented. Do not rely on this application to safely inspect or manage downloaded files.
 - This project has not undergone an independent security audit.
@@ -24,4 +24,4 @@ ObscuraBrowser is an early-development desktop shell around the Obscura 0.2.9 en
 
 Do not add `--allow-file-access`, `--allow-private-network`, remote CDP binding, password storage, or automatic credential collection without a separate security review and explicit user-facing controls.
 
-Before beta, add restrictive Windows ACL verification for the profile directory, verify child-process cleanup, review navigation and download behavior, and test the packaged build on a clean Windows account.
+Before beta, verify the Windows ACLs on a clean account (including existing profile files), verify child-process cleanup, review navigation and download behavior, and test the packaged build on a clean Windows account.
