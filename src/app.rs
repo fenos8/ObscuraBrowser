@@ -1,10 +1,12 @@
 use crate::cdp::{CdpClient, CdpCommand, CdpEvent};
+use crate::downloads::{download_directory, DownloadRecord};
 use crate::engine::{EngineEvent, EngineSupervisor};
 use crate::navigation::normalize_address;
 use crate::storage::Storage;
 use eframe::egui;
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::process::Command;
 
 const MAX_TABS: usize = 4;
 
@@ -29,6 +31,7 @@ pub struct ObscuraApp {
     address_input: String,
     bookmarks: Vec<String>,
     history: Vec<String>,
+    downloads: Vec<DownloadRecord>,
     status: String,
     engine: Option<EngineSupervisor>,
     engine_endpoint: Option<String>,
@@ -65,6 +68,10 @@ impl ObscuraApp {
         let history = storage
             .as_ref()
             .and_then(|storage| storage.load_history().ok())
+            .unwrap_or_default();
+        let downloads = storage
+            .as_ref()
+            .and_then(|storage| storage.load_downloads().ok())
             .unwrap_or_default();
         let search_provider = storage
             .as_ref()
@@ -113,6 +120,7 @@ impl ObscuraApp {
             address_input,
             bookmarks,
             history,
+            downloads,
             status,
             engine: None,
             engine_endpoint: None,
@@ -316,7 +324,11 @@ impl ObscuraApp {
         let mut closed_tabs = Vec::new();
 
         for tab_id in tab_ids {
-            let latest_frame = self.cdp.get(&tab_id).and_then(CdpClient::take_latest_frame);
+            let latest_frame = if tab_id == active_tab {
+                self.cdp.get(&tab_id).and_then(CdpClient::take_latest_frame)
+            } else {
+                None
+            };
             if let Some(bytes) = latest_frame {
                 if let Ok(decoded) = image::load_from_memory(&bytes) {
                     let rgba = decoded.to_rgba8();
@@ -398,6 +410,24 @@ impl ObscuraApp {
                             self.persist_session();
                         }
                     }
+                    Some(CdpEvent::DownloadCompleted { filename, path, size }) => {
+                        let download = DownloadRecord {
+                            filename: filename.clone(),
+                            path,
+                            size,
+                        };
+                        if let Some(storage) = &self.storage {
+                            if let Err(error) = storage.add_download(&download) {
+                                tracing::warn!("Failed to persist download record: {error:#}");
+                            }
+                        }
+                        self.downloads.insert(0, download);
+                        self.downloads.truncate(100);
+                        self.status = format!("Загрузка завершена: {filename}");
+                    }
+                    Some(CdpEvent::DownloadFailed { filename, reason }) => {
+                        self.status = format!("Не удалось загрузить {filename}: {reason}");
+                    }
                     Some(CdpEvent::Failed(reason)) => {
                         if tab_id == active_tab {
                             self.status = reason;
@@ -468,6 +498,12 @@ impl eframe::App for ObscuraApp {
                 input.modifiers.ctrl && input.key_pressed(egui::Key::R),
                 input.modifiers.alt && input.key_pressed(egui::Key::ArrowLeft),
                 input.modifiers.alt && input.key_pressed(egui::Key::ArrowRight),
+                input.modifiers.ctrl && !input.modifiers.shift && input.key_pressed(egui::Key::Tab),
+                input.modifiers.ctrl && input.modifiers.shift && input.key_pressed(egui::Key::Tab),
+                input.modifiers.ctrl && input.key_pressed(egui::Key::Num1),
+                input.modifiers.ctrl && input.key_pressed(egui::Key::Num2),
+                input.modifiers.ctrl && input.key_pressed(egui::Key::Num3),
+                input.modifiers.ctrl && input.key_pressed(egui::Key::Num4),
             )
         });
         if shortcuts.0 {
@@ -494,6 +530,26 @@ impl eframe::App for ObscuraApp {
                 cdp.send(CdpCommand::Forward);
             }
         }
+        if shortcuts.6 && !self.tabs.is_empty() {
+            self.active_tab = (self.active_tab + 1) % self.tabs.len();
+            self.sync_address_from_tab();
+            self.persist_session();
+        }
+        if shortcuts.7 && !self.tabs.is_empty() {
+            self.active_tab = (self.active_tab + self.tabs.len() - 1) % self.tabs.len();
+            self.sync_address_from_tab();
+            self.persist_session();
+        }
+        for (index, pressed) in [shortcuts.8, shortcuts.9, shortcuts.10, shortcuts.11]
+            .into_iter()
+            .enumerate()
+        {
+            if pressed && index < self.tabs.len() {
+                self.active_tab = index;
+                self.sync_address_from_tab();
+                self.persist_session();
+            }
+        }
 
         egui::TopBottomPanel::top("browser_chrome")
             .frame(
@@ -502,32 +558,39 @@ impl eframe::App for ObscuraApp {
                     .inner_margin(egui::Margin::same(10.0)),
             )
             .show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    let tab_count = self.tabs.len();
-                    let mut tab_to_close = None;
-                    for index in 0..tab_count {
-                        let title = self.tabs[index].title.chars().take(22).collect::<String>();
-                        let selected = index == self.active_tab;
+                let mut tab_to_close = None;
+                egui::ScrollArea::horizontal()
+                    .auto_shrink([false, true])
+                    .show(ui, |ui| {
                         ui.horizontal(|ui| {
-                            if ui.selectable_label(selected, title).clicked() {
-                                self.active_tab = index;
-                                self.sync_address_from_tab();
-                                self.persist_session();
+                            for index in 0..self.tabs.len() {
+                                let tab = &self.tabs[index];
+                                let title = tab.title.chars().take(22).collect::<String>();
+                                let selected = index == self.active_tab;
+                                ui.horizontal(|ui| {
+                                    let response = ui
+                                        .selectable_label(selected, title)
+                                        .on_hover_text(format!("{}\n{}", tab.title, tab.address));
+                                    if response.clicked() {
+                                        self.active_tab = index;
+                                        self.sync_address_from_tab();
+                                        self.persist_session();
+                                    }
+                                    if ui.small_button("×").on_hover_text("Закрыть вкладку").clicked() {
+                                        tab_to_close = Some(index);
+                                    }
+                                });
                             }
-                            if ui.small_button("×").clicked() {
-                                tab_to_close = Some(index);
+                            if self.tabs.len() < MAX_TABS
+                                && ui.button("+").on_hover_text("Новая вкладка (Ctrl+T)").clicked()
+                            {
+                                self.new_tab();
                             }
                         });
-                    }
-                    if let Some(index) = tab_to_close {
-                        self.close_tab(index);
-                    }
-                    if self.tabs.len() < MAX_TABS
-                        && ui.button("+").on_hover_text("Новая вкладка").clicked()
-                    {
-                        self.new_tab();
-                    }
-                });
+                    });
+                if let Some(index) = tab_to_close {
+                    self.close_tab(index);
+                }
 
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
@@ -665,9 +728,35 @@ impl eframe::App for ObscuraApp {
                         }
                     }
                 });
-                if ui.selectable_label(false, "Загрузки").clicked() {
-                    self.status = "Менеджер загрузок ещё не реализован.".to_owned();
-                }
+                let downloads = self.downloads.clone();
+                ui.collapsing(format!("Загрузки ({})", downloads.len()), |ui| {
+                    if downloads.is_empty() {
+                        ui.small("Здесь появятся файлы, загруженные со страниц.");
+                    }
+                    for download in downloads.iter().take(12) {
+                        ui.horizontal(|ui| {
+                            let label = download.filename.chars().take(18).collect::<String>();
+                            ui.label(label).on_hover_text(&download.path);
+                            ui.small(format_download_size(download.size));
+                            if ui.small_button("↗").on_hover_text("Показать файл в папке").clicked() {
+                                if let Err(error) = reveal_download(&download.path) {
+                                    self.status = error;
+                                }
+                            }
+                        });
+                    }
+                    if ui.button("Открыть папку загрузок").clicked() {
+                        match download_directory() {
+                            Ok(path) => {
+                                if let Err(error) = Command::new("explorer.exe").arg(path).spawn() {
+                                    self.status = format!("Не удалось открыть папку загрузок: {error}");
+                                }
+                            }
+                            Err(error) => self.status = error,
+                        }
+                    }
+                    ui.small("Автосохранение вложений до 50 МБ с Content-Disposition: attachment.");
+                });
                 ui.separator();
                 ui.label("Движок Obscura");
                 let engine_color = if self.engine_endpoint.is_some() {
@@ -814,6 +903,21 @@ impl eframe::App for ObscuraApp {
                         self.new_tab();
                     }
                 });
+            } else {
+                ui.vertical_centered(|ui| {
+                    ui.add_space(90.0);
+                    ui.heading("ObscuraBrowser");
+                    ui.label("Нативная оболочка браузера на движке Obscura.");
+                    ui.add_space(12.0);
+                    if self.engine.is_none() {
+                        if ui.button("Запустить движок").clicked() {
+                            self.start_engine();
+                        }
+                    } else {
+                        ui.label("Ожидание первого кадра страницы…");
+                    }
+                    ui.small("Ctrl+L — адрес · Ctrl+T — вкладка · Ctrl+Tab — переключение");
+                });
             }
         });
 
@@ -921,4 +1025,22 @@ fn map_key(key: egui::Key) -> Option<(String, String, u32)> {
         _ => return None,
     };
     Some((mapped.0.to_owned(), mapped.1.to_owned(), mapped.2))
+}
+
+fn format_download_size(size: u64) -> String {
+    if size >= 1024 * 1024 {
+        format!("{:.1} МБ", size as f64 / (1024.0 * 1024.0))
+    } else if size >= 1024 {
+        format!("{:.0} КБ", size as f64 / 1024.0)
+    } else {
+        format!("{size} Б")
+    }
+}
+
+fn reveal_download(path: &str) -> Result<(), String> {
+    Command::new("explorer.exe")
+        .arg(format!("/select,{path}"))
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| format!("Не удалось открыть файл в Проводнике: {error}"))
 }
