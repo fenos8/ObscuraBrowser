@@ -217,9 +217,11 @@ mod tests {
             .unwrap();
         let oldest: String = storage
             .connection
-            .query_row("SELECT url FROM history ORDER BY id ASC LIMIT 1", [], |row| {
-                row.get(0)
-            })
+            .query_row(
+                "SELECT url FROM history ORDER BY id ASC LIMIT 1",
+                [],
+                |row| row.get(0),
+            )
             .unwrap();
         assert_eq!(count, 5000);
         assert_eq!(oldest, "https://example-5.com");
@@ -228,7 +230,9 @@ mod tests {
     #[test]
     fn history_can_be_cleared() {
         let storage = memory_storage();
-        storage.add_history("https://example.com", "Example").unwrap();
+        storage
+            .add_history("https://example.com", "Example")
+            .unwrap();
         storage.clear_history().unwrap();
         assert!(storage.load_history().unwrap().is_empty());
     }
