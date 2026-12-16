@@ -1,6 +1,6 @@
 use url::Url;
 
-pub fn normalize_address(input: &str) -> Option<String> {
+pub fn normalize_address(input: &str, search_provider: &str) -> Option<String> {
     let value = input.trim();
     if value.is_empty() {
         return None;
@@ -24,7 +24,12 @@ pub fn normalize_address(input: &str) -> Option<String> {
     let encoded = url::form_urlencoded::Serializer::new(String::new())
         .append_pair("q", value)
         .finish();
-    Some(format!("https://www.google.com/search?{encoded}"))
+    let search_base = match search_provider {
+        "duckduckgo" => "https://duckduckgo.com/",
+        "bing" => "https://www.bing.com/search",
+        _ => "https://www.google.com/search",
+    };
+    Some(format!("{search_base}?{encoded}"))
 }
 
 #[cfg(test)]
@@ -34,11 +39,11 @@ mod tests {
     #[test]
     fn keeps_http_and_https_addresses() {
         assert_eq!(
-            normalize_address("https://example.com/path"),
+            normalize_address("https://example.com/path", "google"),
             Some("https://example.com/path".to_owned())
         );
         assert_eq!(
-            normalize_address("http://example.com"),
+            normalize_address("http://example.com", "google"),
             Some("http://example.com/".to_owned())
         );
     }
@@ -46,7 +51,7 @@ mod tests {
     #[test]
     fn adds_https_to_bare_domains() {
         assert_eq!(
-            normalize_address("example.com"),
+            normalize_address("example.com", "google"),
             Some("https://example.com".to_owned())
         );
     }
@@ -54,19 +59,32 @@ mod tests {
     #[test]
     fn encodes_search_queries() {
         assert_eq!(
-            normalize_address("hello world"),
+            normalize_address("hello world", "google"),
             Some("https://www.google.com/search?q=hello+world".to_owned())
         );
     }
 
     #[test]
     fn does_not_allow_script_urls() {
-        let result = normalize_address("javascript:alert(1)").unwrap();
+        let result = normalize_address("javascript:alert(1)", "google").unwrap();
         assert!(result.starts_with("https://www.google.com/search?q="));
+    }
+
+
+    #[test]
+    fn supports_alternate_search_providers() {
+        assert_eq!(
+            normalize_address("hello world", "duckduckgo"),
+            Some("https://duckduckgo.com/?q=hello+world".to_owned())
+        );
+        assert_eq!(
+            normalize_address("hello world", "bing"),
+            Some("https://www.bing.com/search?q=hello+world".to_owned())
+        );
     }
 
     #[test]
     fn ignores_empty_input() {
-        assert_eq!(normalize_address("   "), None);
+        assert_eq!(normalize_address("   ", "google"), None);
     }
 }
