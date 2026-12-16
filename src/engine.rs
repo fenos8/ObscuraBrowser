@@ -29,16 +29,16 @@ pub struct EngineSupervisor {
 }
 
 impl EngineSupervisor {
-    pub fn start(executable: PathBuf) -> Self {
+    pub fn start(executable: PathBuf) -> Result<Self, String> {
         let (stop_tx, stop_rx) = mpsc::channel();
         let (event_tx, event_rx) = mpsc::channel();
 
         thread::Builder::new()
             .name("obscura-engine".to_owned())
             .spawn(move || run_engine(executable, stop_rx, event_tx))
-            .expect("failed to create Obscura supervisor thread");
+            .map_err(|error| format!("Не удалось создать поток движка Obscura: {error}"))?;
 
-        Self { stop_tx, event_rx }
+        Ok(Self { stop_tx, event_rx })
     }
 
     pub fn try_event(&self) -> Option<EngineEvent> {
