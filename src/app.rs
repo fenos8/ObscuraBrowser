@@ -67,7 +67,10 @@ impl ObscuraApp {
         } else if entered.contains('.') && !entered.contains(' ') {
             format!("https://{entered}")
         } else {
-            format!("https://www.google.com/search?q={}", entered.replace(' ', "+"))
+            format!(
+                "https://www.google.com/search?q={}",
+                entered.replace(' ', "+")
+            )
         };
 
         if let Some(tab) = self.tabs.get_mut(self.active_tab) {
@@ -185,7 +188,8 @@ impl ObscuraApp {
     }
 
     fn sync_address_from_tab(&mut self) {
-        self.address_input = self.tabs
+        self.address_input = self
+            .tabs
             .get(self.active_tab)
             .map(|tab| tab.address.clone())
             .unwrap_or_default();
@@ -197,14 +201,21 @@ impl eframe::App for ObscuraApp {
         self.poll_engine();
         self.poll_cdp(ctx);
         egui::TopBottomPanel::top("browser_chrome")
-            .frame(egui::Frame::default().fill(egui::Color32::from_rgb(20, 22, 27)).inner_margin(egui::Margin::same(10)))
+            .frame(
+                egui::Frame::default()
+                    .fill(egui::Color32::from_rgb(20, 22, 27))
+                    .inner_margin(egui::Margin::same(10)),
+            )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     let tab_count = self.tabs.len();
                     for index in 0..tab_count {
                         let title = self.tabs[index].title.chars().take(22).collect::<String>();
                         let selected = index == self.active_tab;
-                        if ui.selectable_label(selected, format!("{}  ×", title)).clicked() {
+                        if ui
+                            .selectable_label(selected, format!("{}  ×", title))
+                            .clicked()
+                        {
                             self.active_tab = index;
                             self.sync_address_from_tab();
                         }
@@ -236,13 +247,15 @@ impl eframe::App for ObscuraApp {
                             .hint_text("Введите адрес сайта или поисковый запрос")
                             .desired_width(f32::INFINITY),
                     );
-                    if address.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter)) {
+                    if address.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter))
+                    {
                         self.navigate();
                     }
                     if ui.button("Перейти").clicked() {
                         self.navigate();
                     }
-                    if ui.button("☆").on_hover_text("Добавить закладку").clicked() {
+                    if ui.button("☆").on_hover_text("Добавить закладку").clicked()
+                    {
                         if let Some(tab) = self.tabs.get(self.active_tab) {
                             if !tab.address.is_empty() && !self.bookmarks.contains(&tab.address) {
                                 self.bookmarks.push(tab.address.clone());
@@ -306,10 +319,7 @@ impl eframe::App for ObscuraApp {
         egui::CentralPanel::default().show(ctx, |ui| {
             if let Some(texture) = &self.page_texture {
                 let available = ui.available_size();
-                ui.add(
-                    egui::Image::new((texture.id(), available))
-                        .fit_to_exact_size(available),
-                );
+                ui.add(egui::Image::new((texture.id(), available)).fit_to_exact_size(available));
             } else {
                 ui.vertical_centered(|ui| {
                     ui.add_space(ui.available_height() * 0.25);
