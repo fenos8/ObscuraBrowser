@@ -1,0 +1,294 @@
+use base64::Engine as _;
+use serde_json::{json, Value};
+use std::io::ErrorKind;
+use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
+use std::thread;
+use std::time::{Duration, Instant};
+use tungstenite::stream::MaybeTlsStream;
+use tungstenite::{connect, Message, WebSocket};
+
+const FRAME_WIDTH: u32 = 1280;
+const FRAME_HEIGHT: u32 = 900;
+
+#[derive(Debug)]
+pub enum CdpEvent {
+    Connected,
+    Frame(Vec<u8>),
+    Failed(String),
+    Closed,
+}
+
+#[derive(Debug)]
+pub enum CdpCommand {
+    Navigate(String),
+    Back,
+    Forward,
+    Reload,
+    Close,
+}
+
+pub struct CdpClient {
+    command_tx: Sender<CdpCommand>,
+    event_rx: Receiver<CdpEvent>,
+}
+
+impl CdpClient {
+    pub fn connect(endpoint: String) -> Self {
+        let (command_tx, command_rx) = mpsc::channel();
+        let (event_tx, event_rx) = mpsc::channel();
+
+        thread::Builder::new()
+            .name("obscura-cdp".to_owned())
+            .spawn(move || run_cdp(endpoint, command_rx, event_tx))
+            .expect("failed to create CDP thread");
+
+        Self {
+            command_tx,
+            event_rx,
+        }
+    }
+
+    pub fn send(&self, command: CdpCommand) {
+        let _ = self.command_tx.send(command);
+    }
+
+    pub fn try_event(&self) -> Option<CdpEvent> {
+        self.event_rx.try_recv().ok()
+    }
+}
+
+impl Drop for CdpClient {
+    fn drop(&mut self) {
+        let _ = self.command_tx.send(CdpCommand::Close);
+    }
+}
+
+fn run_cdp(endpoint: String, command_rx: Receiver<CdpCommand>, event_tx: Sender<CdpEvent>) {
+    if let Err(error) = run_session(&endpoint, command_rx, &event_tx) {
+        let _ = event_tx.send(CdpEvent::Failed(error));
+    }
+}
+
+fn run_session(
+    endpoint: &str,
+    command_rx: Receiver<CdpCommand>,
+    event_tx: &Sender<CdpEvent>,
+) -> Result<(), String> {
+    let (mut socket, _) = connect(endpoint)
+        .map_err(|error| format!("Не удалось подключиться к CDP: {error}"))?;
+
+    match socket.get_mut() {
+        MaybeTlsStream::Plain(stream) => stream
+            .set_nonblocking(true)
+            .map_err(|error| format!("Не удалось включить non-blocking CDP: {error}"))?,
+        _ => return Err("Для локального CDP ожидалось обычное WebSocket-соединение.".to_owned()),
+    }
+
+    let mut next_id = 1_u64;
+    send_command(
+        &mut socket,
+        next_id,
+        "Target.createTarget",
+        json!({ "url": "about:blank" }),
+        None,
+    )?;
+    let created = wait_for_response(&mut socket, next_id, Duration::from_secs(10))?;
+    next_id += 1;
+    let target_id = created["result"]["targetId"]
+        .as_str()
+        .ok_or_else(|| "CDP не вернул targetId для новой вкладки.".to_owned())?
+        .to_owned();
+
+    send_command(
+        &mut socket,
+        next_id,
+        "Target.attachToTarget",
+        json!({ "targetId": target_id, "flatten": true }),
+        None,
+    )?;
+    let attached = wait_for_response(&mut socket, next_id, Duration::from_secs(10))?;
+    next_id += 1;
+    let session_id = attached["result"]["sessionId"]
+        .as_str()
+        .ok_or_else(|| "CDP не вернул sessionId для вкладки.".to_owned())?
+        .to_owned();
+
+    send_command(&mut socket, next_id, "Page.enable", json!({}), Some(&session_id))?;
+    next_id += 1;
+    send_command(&mut socket, next_id, "Runtime.enable", json!({}), Some(&session_id))?;
+    next_id += 1;
+    send_command(
+        &mut socket,
+        next_id,
+        "Page.startScreencast",
+        json!({
+            "format": "jpeg",
+            "quality": 78,
+            "maxWidth": FRAME_WIDTH,
+            "maxHeight": FRAME_HEIGHT,
+            "everyNthFrame": 1
+        }),
+        Some(&session_id),
+    )?;
+    next_id += 1;
+    let _ = event_tx.send(CdpEvent::Connected);
+
+    loop {
+        loop {
+            match command_rx.try_recv() {
+                Ok(CdpCommand::Navigate(url)) => {
+                    send_command(
+                        &mut socket,
+                        next_id,
+                        "Page.navigate",
+                        json!({ "url": url }),
+                        Some(&session_id),
+                    )?;
+                    next_id += 1;
+                }
+                Ok(CdpCommand::Back) => {
+                    send_command(
+                        &mut socket,
+                        next_id,
+                        "Runtime.evaluate",
+                        json!({ "expression": "history.back()" }),
+                        Some(&session_id),
+                    )?;
+                    next_id += 1;
+                }
+                Ok(CdpCommand::Forward) => {
+                    send_command(
+                        &mut socket,
+                        next_id,
+                        "Runtime.evaluate",
+                        json!({ "expression": "history.forward()" }),
+                        Some(&session_id),
+                    )?;
+                    next_id += 1;
+                }
+                Ok(CdpCommand::Reload) => {
+                    send_command(
+                        &mut socket,
+                        next_id,
+                        "Page.reload",
+                        json!({ "ignoreCache": false }),
+                        Some(&session_id),
+                    )?;
+                    next_id += 1;
+                }
+                Ok(CdpCommand::Close) => {
+                    let _ = send_command(
+                        &mut socket,
+                        next_id,
+                        "Target.closeTarget",
+                        json!({ "targetId": target_id }),
+                        None,
+                    );
+                    let _ = event_tx.send(CdpEvent::Closed);
+                    return Ok(());
+                }
+                Err(TryRecvError::Empty) => break,
+                Err(TryRecvError::Disconnected) => return Ok(()),
+            }
+        }
+
+        match socket.read_message() {
+            Ok(Message::Text(text)) => {
+                let message: Value = serde_json::from_str(&text)
+                    .map_err(|error| format!("Некорректное CDP-сообщение: {error}"))?;
+                if message["method"] == "Page.screencastFrame" {
+                    if let (Some(data), Some(frame_id)) = (
+                        message["params"]["data"].as_str(),
+                        message["params"]["sessionId"].as_u64(),
+                    ) {
+                        if let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(data) {
+                            let _ = event_tx.send(CdpEvent::Frame(bytes));
+                        }
+                        let _ = send_command(
+                            &mut socket,
+                            next_id,
+                            "Page.screencastFrameAck",
+                            json!({ "sessionId": frame_id }),
+                            Some(&session_id),
+                        );
+                        next_id += 1;
+                    }
+                }
+            }
+            Ok(Message::Ping(payload)) => {
+                let _ = socket.write_message(Message::Pong(payload));
+            }
+            Ok(Message::Close(_)) => {
+                let _ = event_tx.send(CdpEvent::Closed);
+                return Ok(());
+            }
+            Ok(_) => {}
+            Err(tungstenite::Error::Io(error))
+                if error.kind() == ErrorKind::WouldBlock || error.kind() == ErrorKind::Interrupted =>
+            {
+                thread::sleep(Duration::from_millis(8));
+            }
+            Err(tungstenite::Error::ConnectionClosed) | Err(tungstenite::Error::AlreadyClosed) => {
+                let _ = event_tx.send(CdpEvent::Closed);
+                return Ok(());
+            }
+            Err(error) => return Err(format!("Ошибка CDP WebSocket: {error}")),
+        }
+    }
+}
+
+fn send_command(
+    socket: &mut WebSocket<MaybeTlsStream<std::net::TcpStream>>,
+    id: u64,
+    method: &str,
+    params: Value,
+    session_id: Option<&str>,
+) -> Result<(), String> {
+    let mut command = json!({
+        "id": id,
+        "method": method,
+        "params": params
+    });
+    if let Some(session_id) = session_id {
+        command["sessionId"] = Value::String(session_id.to_owned());
+    }
+    socket
+        .write_message(Message::Text(command.to_string()))
+        .map_err(|error| format!("Не удалось отправить CDP-команду {method}: {error}"))
+}
+
+fn wait_for_response(
+    socket: &mut WebSocket<MaybeTlsStream<std::net::TcpStream>>,
+    expected_id: u64,
+    timeout: Duration,
+) -> Result<Value, String> {
+    let deadline = Instant::now() + timeout;
+    loop {
+        if Instant::now() >= deadline {
+            return Err(format!("Тайм-аут ожидания ответа CDP на запрос {expected_id}."));
+        }
+        match socket.read_message() {
+            Ok(Message::Text(text)) => {
+                let message: Value = serde_json::from_str(&text)
+                    .map_err(|error| format!("Некорректный ответ CDP: {error}"))?;
+                if message["id"].as_u64() == Some(expected_id) {
+                    if let Some(error) = message.get("error") {
+                        return Err(format!("CDP отклонил запрос: {error}"));
+                    }
+                    return Ok(message);
+                }
+            }
+            Ok(Message::Ping(payload)) => {
+                let _ = socket.write_message(Message::Pong(payload));
+            }
+            Ok(Message::Close(_)) => return Err("CDP закрыл соединение при инициализации.".to_owned()),
+            Ok(_) => {}
+            Err(tungstenite::Error::Io(error))
+                if error.kind() == ErrorKind::WouldBlock || error.kind() == ErrorKind::Interrupted =>
+            {
+                thread::sleep(Duration::from_millis(10));
+            }
+            Err(error) => return Err(format!("Ошибка при инициализации CDP: {error}")),
+        }
+    }
+}
