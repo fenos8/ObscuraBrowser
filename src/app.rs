@@ -578,11 +578,28 @@ impl eframe::App for ObscuraApp {
                 ui.label("Библиотека");
                 let bookmarks = self.bookmarks.clone();
                 ui.collapsing(format!("Закладки ({})", bookmarks.len()), |ui| {
+                    let mut remove_bookmark = None;
                     for address in bookmarks.iter().take(20) {
                         let label = address.chars().take(30).collect::<String>();
-                        if ui.small_button(label).clicked() {
-                            self.address_input = address.clone();
-                            self.navigate();
+                        ui.horizontal(|ui| {
+                            if ui.small_button(label).clicked() {
+                                self.address_input = address.clone();
+                                self.navigate();
+                            }
+                            if ui.small_button("×").on_hover_text("Удалить закладку").clicked() {
+                                remove_bookmark = Some(address.clone());
+                            }
+                        });
+                    }
+                    if let Some(address) = remove_bookmark {
+                        if let Some(storage) = &self.storage {
+                            match storage.remove_bookmark(&address) {
+                                Ok(()) => {
+                                    self.bookmarks.retain(|item| item != &address);
+                                    self.status = "Закладка удалена.".to_owned();
+                                }
+                                Err(error) => self.status = format!("Не удалось удалить закладку: {error}"),
+                            }
                         }
                     }
                 });
@@ -593,6 +610,20 @@ impl eframe::App for ObscuraApp {
                         if ui.small_button(label).clicked() {
                             self.address_input = address.clone();
                             self.navigate();
+                        }
+                    }
+                    if !history.is_empty() && ui.small_button("Очистить историю").clicked() {
+                        if let Some(storage) = &self.storage {
+                            match storage.clear_history() {
+                                Ok(()) => {
+                                    self.history.clear();
+                                    self.status = "История очищена.".to_owned();
+                                }
+                                Err(error) => self.status = format!("Не удалось очистить историю: {error}"),
+                            }
+                        } else {
+                            self.history.clear();
+                            self.status = "Локальное хранилище недоступно; очищена только история в памяти.".to_owned();
                         }
                     }
                 });
