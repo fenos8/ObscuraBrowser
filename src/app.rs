@@ -140,7 +140,7 @@ impl ObscuraApp {
             self.history.push(address.clone());
         }
         if let Some(storage) = &self.storage {
-            if let Err(error) = storage.add_history(&address, &title) {
+            if let Err(error) = storage.add_history(&address, &address) {
                 tracing::warn!("Failed to save browsing history: {error:#}");
             }
         }
