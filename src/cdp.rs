@@ -24,6 +24,16 @@ pub enum CdpCommand {
     Back,
     Forward,
     Reload,
+    MouseMoved { x: f64, y: f64 },
+    MouseButton { x: f64, y: f64, button: String, pressed: bool },
+    Wheel { x: f64, y: f64, delta_x: f64, delta_y: f64 },
+    InsertText(String),
+    Key {
+        key: String,
+        code: String,
+        windows_virtual_key_code: u32,
+        pressed: bool,
+    },
     Close,
 }
 
@@ -184,6 +194,73 @@ fn run_session(
                         next_id,
                         "Page.reload",
                         json!({ "ignoreCache": false }),
+                        Some(&session_id),
+                    )?;
+                    next_id += 1;
+                }
+                Ok(CdpCommand::MouseMoved { x, y }) => {
+                    send_command(
+                        &mut socket,
+                        next_id,
+                        "Input.dispatchMouseEvent",
+                        json!({ "type": "mouseMoved", "x": x, "y": y }),
+                        Some(&session_id),
+                    )?;
+                    next_id += 1;
+                }
+                Ok(CdpCommand::MouseButton { x, y, button, pressed }) => {
+                    send_command(
+                        &mut socket,
+                        next_id,
+                        "Input.dispatchMouseEvent",
+                        json!({
+                            "type": if pressed { "mousePressed" } else { "mouseReleased" },
+                            "x": x,
+                            "y": y,
+                            "button": button,
+                            "clickCount": 1
+                        }),
+                        Some(&session_id),
+                    )?;
+                    next_id += 1;
+                }
+                Ok(CdpCommand::Wheel { x, y, delta_x, delta_y }) => {
+                    send_command(
+                        &mut socket,
+                        next_id,
+                        "Input.dispatchMouseEvent",
+                        json!({
+                            "type": "mouseWheel",
+                            "x": x,
+                            "y": y,
+                            "deltaX": delta_x,
+                            "deltaY": delta_y
+                        }),
+                        Some(&session_id),
+                    )?;
+                    next_id += 1;
+                }
+                Ok(CdpCommand::InsertText(text)) => {
+                    send_command(
+                        &mut socket,
+                        next_id,
+                        "Input.insertText",
+                        json!({ "text": text }),
+                        Some(&session_id),
+                    )?;
+                    next_id += 1;
+                }
+                Ok(CdpCommand::Key { key, code, windows_virtual_key_code, pressed }) => {
+                    send_command(
+                        &mut socket,
+                        next_id,
+                        "Input.dispatchKeyEvent",
+                        json!({
+                            "type": if pressed { "keyDown" } else { "keyUp" },
+                            "key": key,
+                            "code": code,
+                            "windowsVirtualKeyCode": windows_virtual_key_code
+                        }),
                         Some(&session_id),
                     )?;
                     next_id += 1;
