@@ -285,16 +285,12 @@ impl ObscuraApp {
         let mut closed_tabs = Vec::new();
 
         for tab_id in tab_ids {
-            let latest_frame = self
-                .cdp
-                .get(&tab_id)
-                .and_then(CdpClient::take_latest_frame);
+            let latest_frame = self.cdp.get(&tab_id).and_then(CdpClient::take_latest_frame);
             if let Some(bytes) = latest_frame {
                 if let Ok(decoded) = image::load_from_memory(&bytes) {
                     let rgba = decoded.to_rgba8();
                     let size = [rgba.width() as usize, rgba.height() as usize];
-                    let color_image =
-                        egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
+                    let color_image = egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
                     if let Some(texture) = self.page_textures.get_mut(&tab_id) {
                         texture.set(color_image, egui::TextureOptions::LINEAR);
                     } else {
@@ -354,7 +350,8 @@ impl ObscuraApp {
                                 self.history.insert(0, address.clone());
                                 self.history.truncate(200);
                                 if let Some(storage) = &self.storage {
-                                    if let Err(error) = storage.add_history(&address, history_title) {
+                                    if let Err(error) = storage.add_history(&address, history_title)
+                                    {
                                         tracing::warn!("Failed to save page history: {error:#}");
                                     }
                                 }
@@ -362,7 +359,9 @@ impl ObscuraApp {
                                 if let Err(error) =
                                     storage.update_latest_history_title(&address, history_title)
                                 {
-                                    tracing::warn!("Failed to update page title in history: {error:#}");
+                                    tracing::warn!(
+                                        "Failed to update page title in history: {error:#}"
+                                    );
                                 }
                             }
                             self.persist_session();
@@ -583,7 +582,11 @@ impl eframe::App for ObscuraApp {
                                 self.address_input = address.clone();
                                 self.navigate();
                             }
-                            if ui.small_button("×").on_hover_text("Удалить закладку").clicked() {
+                            if ui
+                                .small_button("×")
+                                .on_hover_text("Удалить закладку")
+                                .clicked()
+                            {
                                 remove_bookmark = Some(address.clone());
                             }
                         });
@@ -595,7 +598,9 @@ impl eframe::App for ObscuraApp {
                                     self.bookmarks.retain(|item| item != &address);
                                     self.status = "Закладка удалена.".to_owned();
                                 }
-                                Err(error) => self.status = format!("Не удалось удалить закладку: {error}"),
+                                Err(error) => {
+                                    self.status = format!("Не удалось удалить закладку: {error}")
+                                }
                             }
                         }
                     }
@@ -609,18 +614,23 @@ impl eframe::App for ObscuraApp {
                             self.navigate();
                         }
                     }
-                    if !history.is_empty() && ui.small_button("Очистить историю").clicked() {
+                    if !history.is_empty() && ui.small_button("Очистить историю").clicked()
+                    {
                         if let Some(storage) = &self.storage {
                             match storage.clear_history() {
                                 Ok(()) => {
                                     self.history.clear();
                                     self.status = "История очищена.".to_owned();
                                 }
-                                Err(error) => self.status = format!("Не удалось очистить историю: {error}"),
+                                Err(error) => {
+                                    self.status = format!("Не удалось очистить историю: {error}")
+                                }
                             }
                         } else {
                             self.history.clear();
-                            self.status = "Локальное хранилище недоступно; очищена только история в памяти.".to_owned();
+                            self.status =
+                                "Локальное хранилище недоступно; очищена только история в памяти."
+                                    .to_owned();
                         }
                     }
                 });
