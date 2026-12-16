@@ -198,3 +198,47 @@ fn terminate(child: &mut Child) {
     let _ = child.kill();
     let _ = child.wait();
 }
+
+#[cfg(test)]
+mod tests {
+    use super::read_ready_endpoint;
+    use std::fs;
+
+    fn temporary_ready_file() -> std::path::PathBuf {
+        std::env::temp_dir().join(format!(
+            "obscura-browser-ready-{}.json",
+            std::process::id()
+        ))
+    }
+
+    #[test]
+    fn builds_only_loopback_browser_websocket_endpoint() {
+        let path = temporary_ready_file();
+        fs::write(
+            &path,
+            r#"{"pid":123,"host":"127.0.0.1","port":43127,"websocket_path":"/devtools/browser"}"#,
+        )
+        .unwrap();
+
+        let endpoint = read_ready_endpoint(&path).unwrap();
+        let _ = fs::remove_file(path);
+        assert_eq!(
+            endpoint.as_deref(),
+            Some("ws://127.0.0.1:43127/devtools/browser")
+        );
+    }
+
+    #[test]
+    fn rejects_non_loopback_ready_file() {
+        let path = temporary_ready_file();
+        fs::write(
+            &path,
+            r#"{"pid":123,"host":"0.0.0.0","port":43127,"websocket_path":"/devtools/browser"}"#,
+        )
+        .unwrap();
+
+        let result = read_ready_endpoint(&path);
+        let _ = fs::remove_file(path);
+        assert!(result.is_err());
+    }
+}
