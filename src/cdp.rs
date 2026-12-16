@@ -142,6 +142,19 @@ fn run_session(
     send_command(
         &mut socket,
         next_id,
+        "Emulation.setDeviceMetricsOverride",
+        json!({
+            "width": FRAME_WIDTH,
+            "height": FRAME_HEIGHT,
+            "deviceScaleFactor": 1,
+            "mobile": false
+        }),
+        Some(&session_id),
+    )?;
+    next_id += 1;
+    send_command(
+        &mut socket,
+        next_id,
         "Page.startScreencast",
         json!({
             "format": "jpeg",
