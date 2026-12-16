@@ -307,7 +307,8 @@ impl ObscuraApp {
                                 tab.address = url;
                                 tab.title = "Новая вкладка".to_owned();
                             }
-                        } else if let Some(address) = normalize_address(&url, &self.search_provider) {
+                        } else if let Some(address) = normalize_address(&url, &self.search_provider)
+                        {
                             if let Some(tab) = self.tabs.get_mut(tab_id) {
                                 tab.address = address.clone();
                                 tab.title = if title.trim().is_empty() {
