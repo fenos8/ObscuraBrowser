@@ -136,7 +136,7 @@ fn run_session(
         .ok_or_else(|| "CDP не вернул sessionId для вкладки.".to_owned())?
         .to_owned();
 
-    send_command(
+    send_and_wait(
         &mut socket,
         next_id,
         "Page.enable",
@@ -144,7 +144,7 @@ fn run_session(
         Some(&session_id),
     )?;
     next_id += 1;
-    send_command(
+    send_and_wait(
         &mut socket,
         next_id,
         "Runtime.enable",
@@ -152,7 +152,7 @@ fn run_session(
         Some(&session_id),
     )?;
     next_id += 1;
-    send_command(
+    send_and_wait(
         &mut socket,
         next_id,
         "Emulation.setDeviceMetricsOverride",
@@ -165,7 +165,7 @@ fn run_session(
         Some(&session_id),
     )?;
     next_id += 1;
-    send_command(
+    send_and_wait(
         &mut socket,
         next_id,
         "Page.startScreencast",
@@ -386,6 +386,17 @@ fn send_command(
     socket
         .write_message(Message::Text(command.to_string()))
         .map_err(|error| format!("Не удалось отправить CDP-команду {method}: {error}"))
+}
+
+fn send_and_wait(
+    socket: &mut WebSocket<MaybeTlsStream<std::net::TcpStream>>,
+    id: u64,
+    method: &str,
+    params: Value,
+    session_id: Option<&str>,
+) -> Result<Value, String> {
+    send_command(socket, id, method, params, session_id)?;
+    wait_for_response(socket, id, Duration::from_secs(10))
 }
 
 fn wait_for_response(
