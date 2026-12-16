@@ -2,7 +2,7 @@
 
 A native Windows desktop browser shell powered by the Obscura rendering engine (not Chromium, Electron, CEF, or WebView2).
 
-> Status: early development. The native shell, CDP rendering pipeline, multi-tab support, and local persistence are implemented. Windows CI checks pass, but the packaged app has not yet been runtime-tested on the target PC.
+> Status: early development. Windows CI has passed a verified Obscura 0.2.9 CDP navigation/rendering smoke test and release build. The packaged app has not yet been interactively tested on the target PC, and it is not beta-ready.
 
 ## Design goals
 
