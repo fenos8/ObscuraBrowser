@@ -78,7 +78,10 @@ mod tests {
             normalize_address("https://alice@example.com/private", "google"),
             None
         );
-        assert_eq!(normalize_address("alice:secret@example.com", "google"), None);
+        assert_eq!(
+            normalize_address("alice:secret@example.com", "google"),
+            None
+        );
         assert_eq!(normalize_address("alice@example.com", "google"), None);
     }
 
