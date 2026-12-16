@@ -1,4 +1,5 @@
 mod app;
+mod cdp;
 mod engine;
 
 fn main() -> eframe::Result<()> {
