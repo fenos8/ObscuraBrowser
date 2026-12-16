@@ -44,7 +44,6 @@ jobs:
       - name: Run Clippy
         run: cargo clippy --all-targets --target x86_64-pc-windows-msvc -- -D warnings
 
-
       - name: Download and verify Obscura 0.2.9 runtime
         shell: pwsh
         run: |
