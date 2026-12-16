@@ -47,9 +47,9 @@ fn main() -> Result<()> {
     }
 
     let navigation_deadline = Instant::now() + Duration::from_secs(90);
-    let mut connected = vec![false; STRESS_TABS];
-    let mut page_loaded = vec![false; STRESS_TABS];
-    let mut rendered_frame = vec![false; STRESS_TABS];
+    let mut connected = [false; STRESS_TABS];
+    let mut page_loaded = [false; STRESS_TABS];
+    let mut rendered_frame = [false; STRESS_TABS];
 
     while Instant::now() < navigation_deadline {
         for (index, client) in clients.iter().enumerate() {
