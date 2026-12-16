@@ -1,4 +1,6 @@
+use crate::engine::{EngineEvent, EngineSupervisor};
 use eframe::egui;
+use std::path::PathBuf;
 
 #[derive(Clone)]
 struct BrowserTab {
@@ -22,6 +24,9 @@ pub struct ObscuraApp {
     bookmarks: Vec<String>,
     history: Vec<String>,
     status: String,
+    engine: Option<EngineSupervisor>,
+    engine_endpoint: Option<String>,
+    engine_status: String,
 }
 
 impl ObscuraApp {
@@ -39,7 +44,10 @@ impl ObscuraApp {
             address_input: String::new(),
             bookmarks: Vec::new(),
             history: Vec::new(),
-            status: "Интерфейс запущен. Подключение движка Obscura ещё не настроено.".to_owned(),
+            status: "Интерфейс запущен. Подключите установленный движок Obscura.".to_owned(),
+            engine: None,
+            engine_endpoint: None,
+            engine_status: "Не подключён".to_owned(),
         }
     }
 
@@ -74,6 +82,59 @@ impl ObscuraApp {
         self.address_input.clear();
     }
 
+    fn start_engine(&mut self) {
+        if self.engine.is_some() {
+            return;
+        }
+        let executable = std::env::var_os("OBSCURA_EXE")
+            .map(PathBuf::from)
+            .or_else(|| {
+                dirs::home_dir().map(|home| {
+                    home.join("AppData")
+                        .join("Local")
+                        .join("Programs")
+                        .join("Obscura")
+                        .join("obscura.exe")
+                })
+            })
+            .unwrap_or_else(|| PathBuf::from("obscura.exe"));
+
+        self.engine_status = "Запуск…".to_owned();
+        self.status = format!("Запускается {}", executable.display());
+        self.engine = Some(EngineSupervisor::start(executable));
+    }
+
+    fn poll_engine(&mut self) {
+        let event = self.engine.as_ref().and_then(EngineSupervisor::try_event);
+        match event {
+            Some(EngineEvent::Ready { websocket_url }) => {
+                self.engine_endpoint = Some(websocket_url.clone());
+                self.engine_status = "Запущен · CDP готов".to_owned();
+                self.status = format!("Obscura запущен: {websocket_url}");
+            }
+            Some(EngineEvent::Failed { reason }) => {
+                self.engine_status = "Ошибка".to_owned();
+                self.status = reason;
+                self.engine = None;
+                self.engine_endpoint = None;
+            }
+            Some(EngineEvent::Stopped) => {
+                self.engine_status = "Остановлен".to_owned();
+                self.engine_endpoint = None;
+                self.engine = None;
+            }
+            None => {}
+        }
+    }
+
+    fn stop_engine(&mut self) {
+        if let Some(engine) = &self.engine {
+            engine.stop();
+        }
+        self.engine_status = "Остановка…".to_owned();
+        self.engine_endpoint = None;
+    }
+
     fn sync_address_from_tab(&mut self) {
         self.address_input = self.tabs
             .get(self.active_tab)
@@ -84,6 +145,7 @@ impl ObscuraApp {
 
 impl eframe::App for ObscuraApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.poll_engine();
         egui::TopBottomPanel::top("browser_chrome")
             .frame(egui::Frame::default().fill(egui::Color32::from_rgb(20, 22, 27)).inner_margin(egui::Margin::same(10)))
             .show(ctx, |ui| {
@@ -153,8 +215,26 @@ impl eframe::App for ObscuraApp {
                     self.status = "Менеджер загрузок ещё не реализован.".to_owned();
                 }
                 ui.separator();
-                ui.label("Движок");
-                ui.colored_label(egui::Color32::YELLOW, "Не подключён");
+                ui.label("Движок Obscura");
+                let engine_color = if self.engine_endpoint.is_some() {
+                    egui::Color32::LIGHT_GREEN
+                } else if self.engine_status == "Ошибка" {
+                    egui::Color32::LIGHT_RED
+                } else {
+                    egui::Color32::YELLOW
+                };
+                ui.colored_label(engine_color, &self.engine_status);
+                if self.engine.is_none() {
+                    if ui.button("Запустить движок").clicked() {
+                        self.start_engine();
+                    }
+                } else if ui.button("Остановить движок").clicked() {
+                    self.stop_engine();
+                }
+                if let Some(endpoint) = &self.engine_endpoint {
+                    ui.small("Локальный CDP endpoint:");
+                    ui.small(endpoint);
+                }
                 ui.small("Obscura 0.2.9");
             });
 
