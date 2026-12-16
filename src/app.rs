@@ -492,7 +492,7 @@ impl eframe::App for ObscuraApp {
                             pressed,
                             ..
                         } if page_rect.contains(pos) => {
-                            if let Some(cdp) = &self.cdp {
+                            if let Some(cdp) = self.cdp.get(&self.active_tab) {
                                 let (x, y) = page_coordinates(page_rect, pos);
                                 let button = match button {
                                     egui::PointerButton::Primary => "left",
