@@ -109,12 +109,13 @@ impl Storage {
     }
 
     pub fn load_session(&self) -> Result<(Vec<(String, String)>, usize)> {
-        let mut statement = self.connection.prepare(
-            "SELECT title, url FROM session_tabs ORDER BY position ASC"
-        )?;
+        let mut statement = self
+            .connection
+            .prepare("SELECT title, url FROM session_tabs ORDER BY position ASC")?;
         let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
         let tabs = rows.collect::<rusqlite::Result<Vec<(String, String)>>>()?;
-        let active_tab = self.setting("active_tab")?
+        let active_tab = self
+            .setting("active_tab")?
             .and_then(|value| value.parse::<usize>().ok())
             .unwrap_or(0);
         Ok((tabs, active_tab))
