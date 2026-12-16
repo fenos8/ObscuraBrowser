@@ -42,6 +42,11 @@ impl Storage {
                 key TEXT PRIMARY KEY NOT NULL,
                 value TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS session_tabs (
+                position INTEGER PRIMARY KEY NOT NULL,
+                title TEXT NOT NULL,
+                url TEXT NOT NULL
+            );
             ",
         )?;
         Ok(Self { connection })
@@ -83,6 +88,30 @@ impl Storage {
             params![url, title],
         )?;
         Ok(())
+    }
+
+    pub fn save_session(&self, tabs: &[(String, String)], active_tab: usize) -> Result<()> {
+        self.connection.execute("DELETE FROM session_tabs", [])?;
+        for (position, (title, url)) in tabs.iter().enumerate() {
+            self.connection.execute(
+                "INSERT INTO session_tabs (position, title, url) VALUES (?1, ?2, ?3)",
+                params![position, title, url],
+            )?;
+        }
+        self.set_setting("active_tab", &active_tab.to_string())?;
+        Ok(())
+    }
+
+    pub fn load_session(&self) -> Result<(Vec<(String, String)>, usize)> {
+        let mut statement = self.connection.prepare(
+            "SELECT title, url FROM session_tabs ORDER BY position ASC"
+        )?;
+        let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        let tabs = rows.collect::<rusqlite::Result<Vec<(String, String)>>>()?;
+        let active_tab = self.setting("active_tab")?
+            .and_then(|value| value.parse::<usize>().ok())
+            .unwrap_or(0);
+        Ok((tabs, active_tab))
     }
 
     pub fn setting(&self, key: &str) -> Result<Option<String>> {
@@ -145,6 +174,19 @@ mod tests {
                 "https://first.example".to_owned()
             ]
         );
+    }
+
+    #[test]
+    fn session_tabs_and_active_tab_are_restored() {
+        let storage = memory_storage();
+        let tabs = vec![
+            ("Example".to_owned(), "https://example.com".to_owned()),
+            ("Docs".to_owned(), "https://docs.rs".to_owned()),
+        ];
+        storage.save_session(&tabs, 1).unwrap();
+        let (restored, active) = storage.load_session().unwrap();
+        assert_eq!(restored, tabs);
+        assert_eq!(active, 1);
     }
 
     #[test]
