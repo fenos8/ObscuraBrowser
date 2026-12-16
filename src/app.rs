@@ -415,7 +415,8 @@ impl eframe::App for ObscuraApp {
 
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
-                    if ui.button("⌂").on_hover_text("Домашняя страница").clicked() {
+                    if ui.button("⌂").on_hover_text("Домашняя страница").clicked()
+                    {
                         self.address_input = self.home_url.clone();
                         self.navigate();
                     }
