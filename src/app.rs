@@ -36,6 +36,7 @@ pub struct ObscuraApp {
     cdp: HashMap<usize, CdpClient>,
     page_textures: HashMap<usize, egui::TextureHandle>,
     storage: Option<Storage>,
+    address_focus: bool,
 }
 
 impl ObscuraApp {
@@ -81,6 +82,7 @@ impl ObscuraApp {
             cdp: HashMap::new(),
             page_textures: HashMap::new(),
             storage,
+            address_focus: false,
         }
     }
 
@@ -315,6 +317,42 @@ impl eframe::App for ObscuraApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_engine();
         self.poll_cdp(ctx);
+
+        let shortcuts = ctx.input(|input| {
+            (
+                input.modifiers.ctrl && input.key_pressed(egui::Key::L),
+                input.modifiers.ctrl && input.key_pressed(egui::Key::T),
+                input.modifiers.ctrl && input.key_pressed(egui::Key::W),
+                input.modifiers.ctrl && input.key_pressed(egui::Key::R),
+                input.modifiers.alt && input.key_pressed(egui::Key::ArrowLeft),
+                input.modifiers.alt && input.key_pressed(egui::Key::ArrowRight),
+            )
+        });
+        if shortcuts.0 {
+            self.address_focus = true;
+        }
+        if shortcuts.1 {
+            self.new_tab();
+        }
+        if shortcuts.2 {
+            self.close_tab(self.active_tab);
+        }
+        if shortcuts.3 {
+            if let Some(cdp) = self.cdp.get(&self.active_tab) {
+                cdp.send(CdpCommand::Reload);
+            }
+        }
+        if shortcuts.4 {
+            if let Some(cdp) = self.cdp.get(&self.active_tab) {
+                cdp.send(CdpCommand::Back);
+            }
+        }
+        if shortcuts.5 {
+            if let Some(cdp) = self.cdp.get(&self.active_tab) {
+                cdp.send(CdpCommand::Forward);
+            }
+        }
+
         egui::TopBottomPanel::top("browser_chrome")
             .frame(
                 egui::Frame::default()
@@ -370,6 +408,10 @@ impl eframe::App for ObscuraApp {
                             .hint_text("Введите адрес сайта или поисковый запрос")
                             .desired_width(f32::INFINITY),
                     );
+                    if self.address_focus {
+                        address.request_focus();
+                        self.address_focus = false;
+                    }
                     if address.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter))
                     {
                         self.navigate();
@@ -532,16 +574,28 @@ impl eframe::App for ObscuraApp {
                                 cdp.send(CdpCommand::InsertText(text));
                             }
                         }
-                        egui::Event::Key { key, pressed, .. } if page_has_focus => {
-                            if let (Some((key, code, windows_virtual_key_code)), Some(cdp)) =
-                                (map_key(key), self.cdp.get(&self.active_tab))
-                            {
-                                cdp.send(CdpCommand::Key {
+                        egui::Event::Key {
+                            key,
+                            pressed,
+                            modifiers,
+                            ..
+                        } if page_has_focus => {
+                            let browser_shortcut = modifiers.ctrl
+                                && matches!(
                                     key,
-                                    code,
-                                    windows_virtual_key_code,
-                                    pressed,
-                                });
+                                    egui::Key::L | egui::Key::T | egui::Key::W | egui::Key::R
+                                );
+                            if !browser_shortcut {
+                                if let (Some((key, code, windows_virtual_key_code)), Some(cdp)) =
+                                    (map_key(key), self.cdp.get(&self.active_tab))
+                                {
+                                    cdp.send(CdpCommand::Key {
+                                        key,
+                                        code,
+                                        windows_virtual_key_code,
+                                        pressed,
+                                    });
+                                }
                             }
                         }
                         _ => {}
