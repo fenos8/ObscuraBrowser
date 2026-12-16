@@ -322,18 +322,26 @@ impl eframe::App for ObscuraApp {
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     let tab_count = self.tabs.len();
+                    let mut tab_to_close = None;
                     for index in 0..tab_count {
                         let title = self.tabs[index].title.chars().take(22).collect::<String>();
                         let selected = index == self.active_tab;
-                        if ui
-                            .selectable_label(selected, format!("{}  ×", title))
-                            .clicked()
-                        {
-                            self.active_tab = index;
-                            self.sync_address_from_tab();
-                        }
+                        ui.horizontal(|ui| {
+                            if ui.selectable_label(selected, title).clicked() {
+                                self.active_tab = index;
+                                self.sync_address_from_tab();
+                            }
+                            if ui.small_button("×").clicked() {
+                                tab_to_close = Some(index);
+                            }
+                        });
                     }
-                    if ui.button("+").on_hover_text("Новая вкладка").clicked() {
+                    if let Some(index) = tab_to_close {
+                        self.close_tab(index);
+                    }
+                    if self.tabs.len() < MAX_TABS
+                        && ui.button("+").on_hover_text("Новая вкладка").clicked()
+                    {
                         self.new_tab();
                     }
                 });
@@ -341,17 +349,17 @@ impl eframe::App for ObscuraApp {
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     if ui.button("←").on_hover_text("Назад").clicked() {
-                        if let Some(cdp) = &self.cdp {
+                        if let Some(cdp) = self.cdp.get(&self.active_tab) {
                             cdp.send(CdpCommand::Back);
                         }
                     }
                     if ui.button("→").on_hover_text("Вперёд").clicked() {
-                        if let Some(cdp) = &self.cdp {
+                        if let Some(cdp) = self.cdp.get(&self.active_tab) {
                             cdp.send(CdpCommand::Forward);
                         }
                     }
                     if ui.button("↻").on_hover_text("Обновить").clicked() {
-                        if let Some(cdp) = &self.cdp {
+                        if let Some(cdp) = self.cdp.get(&self.active_tab) {
                             cdp.send(CdpCommand::Reload);
                         }
                     }
