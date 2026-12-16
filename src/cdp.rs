@@ -58,7 +58,7 @@ pub struct CdpClient {
 }
 
 impl CdpClient {
-    pub fn connect(endpoint: String) -> Self {
+    pub fn connect(endpoint: String) -> Result<Self, String> {
         let (command_tx, command_rx) = mpsc::channel();
         let (event_tx, event_rx) = mpsc::channel();
         let latest_frame = Arc::new(Mutex::new(None));
@@ -67,13 +67,13 @@ impl CdpClient {
         thread::Builder::new()
             .name("obscura-cdp".to_owned())
             .spawn(move || run_cdp(endpoint, command_rx, event_tx, worker_frame))
-            .expect("failed to create CDP thread");
+            .map_err(|error| format!("Не удалось создать поток CDP: {error}"))?;
 
-        Self {
+        Ok(Self {
             command_tx,
             event_rx,
             latest_frame,
-        }
+        })
     }
 
     pub fn send(&self, command: CdpCommand) {
