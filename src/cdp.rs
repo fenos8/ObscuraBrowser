@@ -24,9 +24,22 @@ pub enum CdpCommand {
     Back,
     Forward,
     Reload,
-    MouseMoved { x: f64, y: f64 },
-    MouseButton { x: f64, y: f64, button: String, pressed: bool },
-    Wheel { x: f64, y: f64, delta_x: f64, delta_y: f64 },
+    MouseMoved {
+        x: f64,
+        y: f64,
+    },
+    MouseButton {
+        x: f64,
+        y: f64,
+        button: String,
+        pressed: bool,
+    },
+    Wheel {
+        x: f64,
+        y: f64,
+        delta_x: f64,
+        delta_y: f64,
+    },
     InsertText(String),
     Key {
         key: String,
@@ -221,7 +234,12 @@ fn run_session(
                     )?;
                     next_id += 1;
                 }
-                Ok(CdpCommand::MouseButton { x, y, button, pressed }) => {
+                Ok(CdpCommand::MouseButton {
+                    x,
+                    y,
+                    button,
+                    pressed,
+                }) => {
                     send_command(
                         &mut socket,
                         next_id,
@@ -237,7 +255,12 @@ fn run_session(
                     )?;
                     next_id += 1;
                 }
-                Ok(CdpCommand::Wheel { x, y, delta_x, delta_y }) => {
+                Ok(CdpCommand::Wheel {
+                    x,
+                    y,
+                    delta_x,
+                    delta_y,
+                }) => {
                     send_command(
                         &mut socket,
                         next_id,
@@ -263,7 +286,12 @@ fn run_session(
                     )?;
                     next_id += 1;
                 }
-                Ok(CdpCommand::Key { key, code, windows_virtual_key_code, pressed }) => {
+                Ok(CdpCommand::Key {
+                    key,
+                    code,
+                    windows_virtual_key_code,
+                    pressed,
+                }) => {
                     send_command(
                         &mut socket,
                         next_id,
@@ -391,7 +419,8 @@ fn wait_for_response(
             }
             Ok(_) => {}
             Err(tungstenite::Error::Io(error))
-                if error.kind() == ErrorKind::WouldBlock || error.kind() == ErrorKind::Interrupted =>
+                if error.kind() == ErrorKind::WouldBlock
+                    || error.kind() == ErrorKind::Interrupted =>
             {
                 thread::sleep(Duration::from_millis(10));
             }
