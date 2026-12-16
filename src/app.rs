@@ -137,8 +137,9 @@ impl ObscuraApp {
             tab.title = address.clone();
         }
         self.address_input = address.clone();
-        if self.history.last() != Some(&address) {
-            self.history.push(address.clone());
+        if self.history.first() != Some(&address) {
+            self.history.insert(0, address.clone());
+            self.history.truncate(200);
         }
         if let Some(storage) = &self.storage {
             if let Err(error) = storage.add_history(&address, &address) {
@@ -330,11 +331,9 @@ impl ObscuraApp {
                             } else {
                                 title.as_str()
                             };
-                            if self.history.last() != Some(&address) {
-                                self.history.push(address.clone());
-                                if self.history.len() > 200 {
-                                    self.history.remove(0);
-                                }
+                            if self.history.first() != Some(&address) {
+                                self.history.insert(0, address.clone());
+                                self.history.truncate(200);
                                 if let Some(storage) = &self.storage {
                                     if let Err(error) = storage.add_history(&address, history_title) {
                                         tracing::warn!("Failed to save page history: {error:#}");
