@@ -137,15 +137,6 @@ impl ObscuraApp {
             tab.title = address.clone();
         }
         self.address_input = address.clone();
-        if self.history.first() != Some(&address) {
-            self.history.insert(0, address.clone());
-            self.history.truncate(200);
-        }
-        if let Some(storage) = &self.storage {
-            if let Err(error) = storage.add_history(&address, &address) {
-                tracing::warn!("Failed to save browsing history: {error:#}");
-            }
-        }
         self.persist_session();
         if let Some(cdp) = self.cdp.get(&self.active_tab) {
             cdp.send(CdpCommand::Navigate(address));
