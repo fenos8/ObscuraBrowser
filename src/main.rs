@@ -1,5 +1,6 @@
 mod app;
 mod cdp;
+mod downloads;
 mod engine;
 mod navigation;
 mod storage;
