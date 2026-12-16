@@ -12,6 +12,17 @@ A native Windows desktop browser shell powered by the Obscura rendering engine (
 - Keep browser profile data local to the current Windows user.
 - Be transparent about engine limitations; do not claim Chromium feature parity or OS-level sandboxing.
 
+## Keyboard shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+L | Focus the address bar |
+| Ctrl+T | Open a new tab |
+| Ctrl+W | Close the current tab |
+| Ctrl+R | Reload the current page |
+| Alt+Left | Go back |
+| Alt+Right | Go forward |
+
 ## Development target
 
 - Windows 10/11, x64
