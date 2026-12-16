@@ -185,6 +185,8 @@ impl ObscuraApp {
         }
         self.engine_status = "Остановка…".to_owned();
         self.engine_endpoint = None;
+        self.cdp = None;
+        self.page_texture = None;
     }
 
     fn sync_address_from_tab(&mut self) {
