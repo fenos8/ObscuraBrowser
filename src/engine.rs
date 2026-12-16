@@ -102,6 +102,8 @@ fn launch_and_wait(
         .arg("0")
         .arg("--workers")
         .arg("1")
+        .arg("--max-connections")
+        .arg("4")
         .arg("--ready-file")
         .arg(&ready_path)
         .arg("--storage-dir")
