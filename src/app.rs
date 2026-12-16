@@ -319,7 +319,77 @@ impl eframe::App for ObscuraApp {
         egui::CentralPanel::default().show(ctx, |ui| {
             if let Some(texture) = &self.page_texture {
                 let available = ui.available_size();
-                ui.add(egui::Image::new((texture.id(), available)).fit_to_exact_size(available));
+                let response = ui.add(
+                    egui::Image::new((texture.id(), available))
+                        .fit_to_exact_size(available)
+                        .sense(egui::Sense::click_and_drag()),
+                );
+                if response.clicked() {
+                    response.request_focus();
+                }
+                let page_rect = response.rect;
+                let page_has_focus = response.has_focus();
+                let events = ctx.input(|input| input.events.clone());
+                for event in events {
+                    match event {
+                        egui::Event::PointerMoved(pos) if page_rect.contains(pos) => {
+                            if let Some(cdp) = &self.cdp {
+                                let (x, y) = page_coordinates(page_rect, pos);
+                                cdp.send(CdpCommand::MouseMoved { x, y });
+                            }
+                        }
+                        egui::Event::PointerButton { pos, button, pressed, .. }
+                            if page_rect.contains(pos) =>
+                        {
+                            if let Some(cdp) = &self.cdp {
+                                let (x, y) = page_coordinates(page_rect, pos);
+                                let button = match button {
+                                    egui::PointerButton::Primary => "left",
+                                    egui::PointerButton::Secondary => "right",
+                                    egui::PointerButton::Middle => "middle",
+                                };
+                                cdp.send(CdpCommand::MouseButton {
+                                    x,
+                                    y,
+                                    button: button.to_owned(),
+                                    pressed,
+                                });
+                            }
+                        }
+                        egui::Event::MouseWheel { delta, .. } => {
+                            let pointer = ctx.input(|input| input.pointer.hover_pos());
+                            if let (Some(pos), Some(cdp)) = (pointer, &self.cdp) {
+                                if page_rect.contains(pos) {
+                                    let (x, y) = page_coordinates(page_rect, pos);
+                                    cdp.send(CdpCommand::Wheel {
+                                        x,
+                                        y,
+                                        delta_x: delta.x as f64,
+                                        delta_y: delta.y as f64,
+                                    });
+                                }
+                            }
+                        }
+                        egui::Event::Text(text) if page_has_focus => {
+                            if let Some(cdp) = &self.cdp {
+                                cdp.send(CdpCommand::InsertText(text));
+                            }
+                        }
+                        egui::Event::Key { key, pressed, .. } if page_has_focus => {
+                            if let (Some((key, code, windows_virtual_key_code)), Some(cdp)) =
+                                (map_key(key), &self.cdp)
+                            {
+                                cdp.send(CdpCommand::Key {
+                                    key,
+                                    code,
+                                    windows_virtual_key_code,
+                                    pressed,
+                                });
+                            }
+                        }
+                        _ => {}
+                    }
+                }
             } else {
                 ui.vertical_centered(|ui| {
                     ui.add_space(ui.available_height() * 0.25);
@@ -341,4 +411,39 @@ impl eframe::App for ObscuraApp {
             }
         });
     }
+}
+
+
+fn page_coordinates(rect: egui::Rect, pos: egui::Pos2) -> (f64, f64) {
+    let width = rect.width().max(1.0);
+    let height = rect.height().max(1.0);
+    let x = ((pos.x - rect.left()) / width * 1280.0).clamp(0.0, 1279.0);
+    let y = ((pos.y - rect.top()) / height * 900.0).clamp(0.0, 899.0);
+    (x as f64, y as f64)
+}
+
+fn map_key(key: egui::Key) -> Option<(String, String, u32)> {
+    let name = format!("{key:?}");
+    if name.len() == 1 {
+        let character = name.chars().next()?;
+        return Some((
+            character.to_ascii_lowercase().to_string(),
+            format!("Key{character}"),
+            character.to_ascii_uppercase() as u32,
+        ));
+    }
+
+    let mapped = match key {
+        egui::Key::Enter => ("Enter", "Enter", 13),
+        egui::Key::Escape => ("Escape", "Escape", 27),
+        egui::Key::Backspace => ("Backspace", "Backspace", 8),
+        egui::Key::Tab => ("Tab", "Tab", 9),
+        egui::Key::Space => (" ", "Space", 32),
+        egui::Key::ArrowLeft => ("ArrowLeft", "ArrowLeft", 37),
+        egui::Key::ArrowUp => ("ArrowUp", "ArrowUp", 38),
+        egui::Key::ArrowRight => ("ArrowRight", "ArrowRight", 39),
+        egui::Key::ArrowDown => ("ArrowDown", "ArrowDown", 40),
+        _ => return None,
+    };
+    Some((mapped.0.to_owned(), mapped.1.to_owned(), mapped.2))
 }
