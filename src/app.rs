@@ -140,7 +140,7 @@ impl ObscuraApp {
             self.history.push(address.clone());
         }
         if let Some(storage) = &self.storage {
-            if let Err(error) = storage.add_history(&address, &address) {
+            if let Err(error) = storage.add_history(&address, &title) {
                 tracing::warn!("Failed to save browsing history: {error:#}");
             }
         }
@@ -304,9 +304,13 @@ impl ObscuraApp {
                     Some(CdpEvent::PageInfo { url, title }) => {
                         if url == "about:blank" {
                             if let Some(tab) = self.tabs.get_mut(tab_id) {
-                                tab.address = url;
+                                tab.address = url.clone();
                                 tab.title = "Новая вкладка".to_owned();
                             }
+                            if tab_id == self.active_tab {
+                                self.address_input = url;
+                            }
+                            self.persist_session();
                         } else if let Some(address) = normalize_address(&url, &self.search_provider)
                         {
                             if let Some(tab) = self.tabs.get_mut(tab_id) {
