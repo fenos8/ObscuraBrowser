@@ -94,6 +94,7 @@ impl ObscuraApp {
                 std::env::current_exe()
                     .ok()
                     .and_then(|exe| exe.parent().map(|dir| dir.join("obscura.exe")))
+                    .filter(|path| path.is_file())
             })
             .or_else(|| {
                 dirs::home_dir().map(|home| {
