@@ -165,7 +165,7 @@ fn run_session(
         Some(&session_id),
     )?;
     next_id += 1;
-    send_and_wait(
+    send_command(
         &mut socket,
         next_id,
         "Page.startScreencast",
