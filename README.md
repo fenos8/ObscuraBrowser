@@ -2,7 +2,7 @@
 
 A native Windows desktop browser shell powered by the Obscura rendering engine (not Chromium, Electron, CEF, or WebView2).
 
-> Status: early development. The native shell and initial Obscura/CDP rendering pipeline are being implemented. No tested release build is available yet.
+> Status: early development. The native shell, CDP rendering pipeline, multi-tab support, and local persistence are implemented. Windows CI checks pass, but the packaged app has not yet been runtime-tested on the target PC.
 
 ## Design goals
 
@@ -34,8 +34,8 @@ A native Windows desktop browser shell powered by the Obscura rendering engine (
 
 1. Native application shell and Obscura process lifecycle — initial implementation.
 2. CDP connection, page screencast rendering, and basic input forwarding — initial implementation; requires runtime validation.
-3. Independent per-tab CDP targets (up to four) and SQLite bookmarks/history — initial implementation.
-4. Downloads implementation, tab-session restoration, settings UI, and security hardening.
+3. Independent per-tab CDP targets (up to four), SQLite bookmarks/history, tab-session restoration, and basic settings UI — initial implementation.
+4. Downloads implementation and further security hardening.
 5. Formatting, unit tests, Windows checks, and optimized release builds run in CI; runtime packaging and release validation remain.
 
-See `docs/ARCHITECTURE.md` and `docs/KNOWN_LIMITATIONS.md` as they are added.
+See `docs/ARCHITECTURE.md`, `docs/KNOWN_LIMITATIONS.md`, `docs/BUILD_WINDOWS.md`, and `SECURITY.md`.
