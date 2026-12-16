@@ -568,13 +568,18 @@ impl eframe::App for ObscuraApp {
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
                             for index in 0..self.tabs.len() {
-                                let tab = &self.tabs[index];
-                                let title = tab.title.chars().take(22).collect::<String>();
-                                let selected = index == self.active_tab;
+                                let (title, tooltip, selected) = {
+                                    let tab = &self.tabs[index];
+                                    (
+                                        tab.title.chars().take(22).collect::<String>(),
+                                        format!("{}\n{}", tab.title, tab.address),
+                                        index == self.active_tab,
+                                    )
+                                };
                                 ui.horizontal(|ui| {
                                     let response = ui
                                         .selectable_label(selected, title)
-                                        .on_hover_text(format!("{}\n{}", tab.title, tab.address));
+                                        .on_hover_text(tooltip);
                                     if response.clicked() {
                                         self.active_tab = index;
                                         self.sync_address_from_tab();
