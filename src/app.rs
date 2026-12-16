@@ -74,18 +74,42 @@ impl ObscuraApp {
             .as_ref()
             .and_then(|storage| storage.setting("search_provider").ok().flatten())
             .unwrap_or_else(|| "google".to_owned());
+        let (saved_tabs, saved_active_tab) = storage
+            .as_ref()
+            .and_then(|storage| storage.load_session().ok())
+            .unwrap_or_default();
+        let mut tabs = saved_tabs
+            .into_iter()
+            .take(MAX_TABS)
+            .filter_map(|(title, address)| {
+                let address = normalize_address(&address, &search_provider)?;
+                Some(BrowserTab {
+                    title: if title.trim().is_empty() {
+                        address.clone()
+                    } else {
+                        title
+                    },
+                    address,
+                })
+            })
+            .collect::<Vec<_>>();
+        if tabs.is_empty() {
+            let mut initial_tab = BrowserTab::new();
+            initial_tab.address = home_url.clone();
+            tabs.push(initial_tab);
+        }
+        let active_tab = saved_active_tab.min(tabs.len().saturating_sub(1));
+        let address_input = tabs[active_tab].address.clone();
         let status = if storage.is_some() {
             "Интерфейс запущен. Подключите установленный движок Obscura.".to_owned()
         } else {
             "Локальное хранилище недоступно; закладки и история не будут сохранены.".to_owned()
         };
-        let mut initial_tab = BrowserTab::new();
-        initial_tab.address = home_url.clone();
 
         Self {
-            tabs: vec![initial_tab],
-            active_tab: 0,
-            address_input: home_url.clone(),
+            tabs,
+            active_tab,
+            address_input,
             bookmarks,
             history,
             status,
@@ -120,6 +144,7 @@ impl ObscuraApp {
                 tracing::warn!("Failed to save browsing history: {error:#}");
             }
         }
+        self.persist_session();
         if let Some(cdp) = self.cdp.get(&self.active_tab) {
             cdp.send(CdpCommand::Navigate(address));
             self.status = "Переход отправлен движку Obscura.".to_owned();
@@ -144,6 +169,7 @@ impl ObscuraApp {
             client.send(CdpCommand::Navigate(self.home_url.clone()));
             self.cdp.insert(tab_id, client);
         }
+        self.persist_session();
     }
 
     fn close_tab(&mut self, tab_id: usize) {
@@ -162,6 +188,7 @@ impl ObscuraApp {
                 self.cdp.insert(0, client);
             }
             self.active_tab = 0;
+            self.persist_session();
             return;
         }
 
@@ -190,6 +217,7 @@ impl ObscuraApp {
             self.active_tab -= 1;
         }
         self.sync_address_from_tab();
+        self.persist_session();
     }
 
     fn start_engine(&mut self) {
@@ -338,6 +366,19 @@ impl ObscuraApp {
             .map(|tab| tab.address.clone())
             .unwrap_or_default();
     }
+
+    fn persist_session(&self) {
+        if let Some(storage) = &self.storage {
+            let tabs = self
+                .tabs
+                .iter()
+                .map(|tab| (tab.title.clone(), tab.address.clone()))
+                .collect::<Vec<_>>();
+            if let Err(error) = storage.save_session(&tabs, self.active_tab) {
+                tracing::warn!("Failed to persist browser session: {error:#}");
+            }
+        }
+    }
 }
 
 impl eframe::App for ObscuraApp {
@@ -397,6 +438,7 @@ impl eframe::App for ObscuraApp {
                             if ui.selectable_label(selected, title).clicked() {
                                 self.active_tab = index;
                                 self.sync_address_from_tab();
+                                self.persist_session();
                             }
                             if ui.small_button("×").clicked() {
                                 tab_to_close = Some(index);
