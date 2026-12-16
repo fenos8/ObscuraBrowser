@@ -6,9 +6,23 @@ param(
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 $Dist = Join-Path $Root "dist\ObscuraBrowser"
+$RuntimeFiles = @(
+    "obscura.exe",
+    "obscura-worker.exe",
+    "vcruntime140.dll",
+    "vcruntime140_1.dll"
+)
 
 Push-Location $Root
 try {
+    # Validate every external input before building or changing the package directory.
+    foreach ($Name in $RuntimeFiles) {
+        $Source = Join-Path $ObscuraDir $Name
+        if (-not (Test-Path -LiteralPath $Source -PathType Leaf)) {
+            throw "Required Obscura runtime file is missing: $Source"
+        }
+    }
+
     cargo fmt --all -- --check
     if ($LASTEXITCODE -ne 0) { throw "Rust formatting check failed." }
 
@@ -19,18 +33,16 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Release build failed." }
 
     $AppExe = Join-Path $Root "target\$Target\release\obscura-browser.exe"
-    if (-not (Test-Path $AppExe)) { throw "Application executable not found: $AppExe" }
-    if (-not (Test-Path (Join-Path $ObscuraDir "obscura.exe"))) {
-        throw "Obscura runtime not found in $ObscuraDir. Install Obscura 0.2.9 or pass -ObscuraDir."
+    if (-not (Test-Path -LiteralPath $AppExe -PathType Leaf)) {
+        throw "Application executable not found: $AppExe"
     }
 
-    if (Test-Path $Dist) { Remove-Item $Dist -Recurse -Force }
+    # Never recursively delete dist\ObscuraBrowser: it may contain user files.
+    # Only the files owned by this packaging script are created or replaced.
     New-Item -ItemType Directory -Path $Dist -Force | Out-Null
-    Copy-Item $AppExe $Dist
-    foreach ($Name in @("obscura.exe", "obscura-worker.exe", "vcruntime140.dll", "vcruntime140_1.dll")) {
-        $Source = Join-Path $ObscuraDir $Name
-        if (-not (Test-Path $Source)) { throw "Required runtime file is missing: $Source" }
-        Copy-Item $Source $Dist
+    Copy-Item -LiteralPath $AppExe -Destination $Dist -Force
+    foreach ($Name in $RuntimeFiles) {
+        Copy-Item -LiteralPath (Join-Path $ObscuraDir $Name) -Destination $Dist -Force
     }
 
     @"
@@ -43,7 +55,7 @@ User profile and application state are stored in %LOCALAPPDATA%\ObscuraBrowser.
 This is an early development package. It is not a production-ready browser.
 "@ | Set-Content -Path (Join-Path $Dist "README.txt") -Encoding UTF8
 
-    Write-Host "Package created: $Dist"
+    Write-Host "Package created or updated: $Dist"
 }
 finally {
     Pop-Location
