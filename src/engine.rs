@@ -62,6 +62,42 @@ fn default_data_dir() -> Result<PathBuf, String> {
     Ok(root.join("ObscuraBrowser"))
 }
 
+
+#[cfg(windows)]
+fn secure_data_directory(path: &std::path::Path) -> Result<(), String> {
+    let username = std::env::var("USERNAME")
+        .map_err(|_| "Не удалось определить текущую учётную запись Windows.".to_owned())?;
+    let domain = std::env::var("USERDOMAIN").unwrap_or_default();
+    let account = if domain.is_empty() {
+        username
+    } else {
+        format!("{domain}\\{username}")
+    };
+
+    let output = Command::new("icacls")
+        .arg(path)
+        .arg("/inheritance:r")
+        .arg("/grant:r")
+        .arg(format!("{account}:(OI)(CI)F"))
+        .arg("/grant:r")
+        .arg("*S-1-5-18:(OI)(CI)F")
+        .arg("/T")
+        .arg("/C")
+        .output()
+        .map_err(|error| format!("Не удалось запустить icacls для защиты профиля: {error}"))?;
+
+    if !output.status.success() {
+        let detail = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("Не удалось ограничить доступ к данным браузера: {detail}"));
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn secure_data_directory(_path: &std::path::Path) -> Result<(), String> {
+    Ok(())
+}
+
 fn run_engine(executable: PathBuf, stop_rx: Receiver<()>, event_tx: Sender<EngineEvent>) {
     if !executable.is_file() {
         let _ = event_tx.send(EngineEvent::Failed {
@@ -90,6 +126,7 @@ fn launch_and_wait(
     fs::create_dir_all(&profile_dir).map_err(|e| format!("Не удалось создать профиль: {e}"))?;
     fs::create_dir_all(&runtime_dir)
         .map_err(|e| format!("Не удалось создать runtime-папку: {e}"))?;
+    secure_data_directory(&app_dir)?;
 
     let ready_path = runtime_dir.join("ready.json");
     let _ = fs::remove_file(&ready_path);
