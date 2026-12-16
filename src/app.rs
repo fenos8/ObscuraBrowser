@@ -1,6 +1,7 @@
 use crate::cdp::{CdpClient, CdpCommand, CdpEvent};
 use crate::engine::{EngineEvent, EngineSupervisor};
 use crate::navigation::normalize_address;
+use crate::storage::Storage;
 use eframe::egui;
 use std::path::PathBuf;
 
@@ -31,6 +32,7 @@ pub struct ObscuraApp {
     engine_status: String,
     cdp: Option<CdpClient>,
     page_texture: Option<egui::TextureHandle>,
+    storage: Option<Storage>,
 }
 
 impl ObscuraApp {
@@ -42,18 +44,40 @@ impl ObscuraApp {
         style.spacing.item_spacing = egui::vec2(8.0, 8.0);
         cc.egui_ctx.set_style(style);
 
+        let storage = match Storage::open() {
+            Ok(storage) => Some(storage),
+            Err(error) => {
+                tracing::error!("Browser storage unavailable: {error:#}");
+                None
+            }
+        };
+        let bookmarks = storage
+            .as_ref()
+            .and_then(|storage| storage.load_bookmarks().ok())
+            .unwrap_or_default();
+        let history = storage
+            .as_ref()
+            .and_then(|storage| storage.load_history().ok())
+            .unwrap_or_default();
+        let status = if storage.is_some() {
+            "Интерфейс запущен. Подключите установленный движок Obscura.".to_owned()
+        } else {
+            "Локальное хранилище недоступно; закладки и история не будут сохранены.".to_owned()
+        };
+
         Self {
             tabs: vec![BrowserTab::new()],
             active_tab: 0,
             address_input: String::new(),
-            bookmarks: Vec::new(),
-            history: Vec::new(),
-            status: "Интерфейс запущен. Подключите установленный движок Obscura.".to_owned(),
+            bookmarks,
+            history,
+            status,
             engine: None,
             engine_endpoint: None,
             engine_status: "Не подключён".to_owned(),
             cdp: None,
             page_texture: None,
+            storage,
         }
     }
 
@@ -69,6 +93,11 @@ impl ObscuraApp {
         self.address_input = address.clone();
         if self.history.last() != Some(&address) {
             self.history.push(address.clone());
+        }
+        if let Some(storage) = &self.storage {
+            if let Err(error) = storage.add_history(&address, &address) {
+                tracing::warn!("Failed to save browsing history: {error:#}");
+            }
         }
         if let Some(cdp) = &self.cdp {
             cdp.send(CdpCommand::Navigate(address));
@@ -256,9 +285,21 @@ impl eframe::App for ObscuraApp {
                     if ui.button("☆").on_hover_text("Добавить закладку").clicked()
                     {
                         if let Some(tab) = self.tabs.get(self.active_tab) {
-                            if !tab.address.is_empty() && !self.bookmarks.contains(&tab.address) {
-                                self.bookmarks.push(tab.address.clone());
-                                self.status = "Добавлено в закладки.".to_owned();
+                            let address = tab.address.clone();
+                            if !address.is_empty() && !self.bookmarks.contains(&address) {
+                                if let Some(storage) = &self.storage {
+                                    match storage.add_bookmark(&address) {
+                                        Ok(()) => {
+                                            self.bookmarks.push(address);
+                                            self.status = "Добавлено в закладки.".to_owned();
+                                        }
+                                        Err(error) => {
+                                            self.status = format!("Не удалось сохранить закладку: {error}");
+                                        }
+                                    }
+                                } else {
+                                    self.status = "Хранилище недоступно.".to_owned();
+                                }
                             }
                         }
                     }
