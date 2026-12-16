@@ -68,7 +68,7 @@ impl ObscuraApp {
         }
         self.address_input = address.clone();
         if self.history.last() != Some(&address) {
-            self.history.push(address);
+            self.history.push(address.clone());
         }
         if let Some(cdp) = &self.cdp {
             cdp.send(CdpCommand::Navigate(address));
@@ -200,7 +200,7 @@ impl eframe::App for ObscuraApp {
             .frame(
                 egui::Frame::default()
                     .fill(egui::Color32::from_rgb(20, 22, 27))
-                    .inner_margin(egui::Margin::same(10)),
+                    .inner_margin(egui::Margin::same(10.0)),
             )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
