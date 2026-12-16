@@ -1,5 +1,6 @@
 use crate::cdp::{CdpClient, CdpCommand, CdpEvent};
 use crate::engine::{EngineEvent, EngineSupervisor};
+use crate::navigation::normalize_address;
 use eframe::egui;
 use std::path::PathBuf;
 
@@ -57,20 +58,8 @@ impl ObscuraApp {
     }
 
     fn navigate(&mut self) {
-        let entered = self.address_input.trim();
-        if entered.is_empty() {
+        let Some(address) = normalize_address(&self.address_input) else {
             return;
-        }
-
-        let address = if entered.contains("://") {
-            entered.to_owned()
-        } else if entered.contains('.') && !entered.contains(' ') {
-            format!("https://{entered}")
-        } else {
-            format!(
-                "https://www.google.com/search?q={}",
-                entered.replace(' ', "+")
-            )
         };
 
         if let Some(tab) = self.tabs.get_mut(self.active_tab) {
