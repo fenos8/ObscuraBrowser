@@ -294,6 +294,34 @@ impl ObscuraApp {
         let mut closed_tabs = Vec::new();
 
         for tab_id in tab_ids {
+            let latest_frame = self
+                .cdp
+                .get(&tab_id)
+                .and_then(CdpClient::take_latest_frame);
+            if let Some(bytes) = latest_frame {
+                if let Ok(decoded) = image::load_from_memory(&bytes) {
+                    let rgba = decoded.to_rgba8();
+                    let size = [rgba.width() as usize, rgba.height() as usize];
+                    let color_image =
+                        egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
+                    if let Some(texture) = self.page_textures.get_mut(&tab_id) {
+                        texture.set(color_image, egui::TextureOptions::LINEAR);
+                    } else {
+                        self.page_textures.insert(
+                            tab_id,
+                            ctx.load_texture(
+                                format!("obscura-page-{tab_id}"),
+                                color_image,
+                                egui::TextureOptions::LINEAR,
+                            ),
+                        );
+                    }
+                    if tab_id == active_tab {
+                        ctx.request_repaint();
+                    }
+                }
+            }
+
             loop {
                 let event = self.cdp.get(&tab_id).and_then(CdpClient::try_event);
                 match event {
@@ -347,29 +375,6 @@ impl ObscuraApp {
                                 }
                             }
                             self.persist_session();
-                        }
-                    }
-                    Some(CdpEvent::Frame(bytes)) => {
-                        if let Ok(decoded) = image::load_from_memory(&bytes) {
-                            let rgba = decoded.to_rgba8();
-                            let size = [rgba.width() as usize, rgba.height() as usize];
-                            let color_image =
-                                egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
-                            if let Some(texture) = self.page_textures.get_mut(&tab_id) {
-                                texture.set(color_image, egui::TextureOptions::LINEAR);
-                            } else {
-                                self.page_textures.insert(
-                                    tab_id,
-                                    ctx.load_texture(
-                                        format!("obscura-page-{tab_id}"),
-                                        color_image,
-                                        egui::TextureOptions::LINEAR,
-                                    ),
-                                );
-                            }
-                            if tab_id == active_tab {
-                                ctx.request_repaint();
-                            }
                         }
                     }
                     Some(CdpEvent::Failed(reason)) => {
