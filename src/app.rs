@@ -349,6 +349,8 @@ impl eframe::App for ObscuraApp {
                                     egui::PointerButton::Primary => "left",
                                     egui::PointerButton::Secondary => "right",
                                     egui::PointerButton::Middle => "middle",
+                                    egui::PointerButton::Extra1 => "back",
+                                    egui::PointerButton::Extra2 => "forward",
                                 };
                                 cdp.send(CdpCommand::MouseButton {
                                     x,
