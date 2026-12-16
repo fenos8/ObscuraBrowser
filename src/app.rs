@@ -157,10 +157,16 @@ impl ObscuraApp {
         self.tabs.push(tab);
         self.active_tab = tab_id;
         self.address_input = self.home_url.clone();
-        if let Some(endpoint) = &self.engine_endpoint {
-            let client = CdpClient::connect(endpoint.clone());
-            client.send(CdpCommand::Navigate(self.home_url.clone()));
-            self.cdp.insert(tab_id, client);
+        if let Some(endpoint) = self.engine_endpoint.clone() {
+            match CdpClient::connect(endpoint) {
+                Ok(client) => {
+                    client.send(CdpCommand::Navigate(self.home_url.clone()));
+                    self.cdp.insert(tab_id, client);
+                }
+                Err(error) => {
+                    self.status = format!("Не удалось открыть вкладку: {error}");
+                }
+            }
         }
         self.persist_session();
     }
@@ -175,10 +181,16 @@ impl ObscuraApp {
             self.address_input = self.home_url.clone();
             self.cdp.remove(&0);
             self.page_textures.remove(&0);
-            if let Some(endpoint) = &self.engine_endpoint {
-                let client = CdpClient::connect(endpoint.clone());
-                client.send(CdpCommand::Navigate(self.home_url.clone()));
-                self.cdp.insert(0, client);
+            if let Some(endpoint) = self.engine_endpoint.clone() {
+                match CdpClient::connect(endpoint) {
+                    Ok(client) => {
+                        client.send(CdpCommand::Navigate(self.home_url.clone()));
+                        self.cdp.insert(0, client);
+                    }
+                    Err(error) => {
+                        self.status = format!("Не удалось восстановить вкладку: {error}");
+                    }
+                }
             }
             self.active_tab = 0;
             self.persist_session();
@@ -238,7 +250,13 @@ impl ObscuraApp {
 
         self.engine_status = "Запуск…".to_owned();
         self.status = format!("Запускается {}", executable.display());
-        self.engine = Some(EngineSupervisor::start(executable));
+        match EngineSupervisor::start(executable) {
+            Ok(engine) => self.engine = Some(engine),
+            Err(error) => {
+                self.engine_status = "Ошибка запуска".to_owned();
+                self.status = error;
+            }
+        }
     }
 
     fn poll_engine(&mut self) {
@@ -250,14 +268,25 @@ impl ObscuraApp {
                 self.status = format!("Obscura запущен: {websocket_url}");
                 self.cdp.clear();
                 self.page_textures.clear();
+                let mut connection_errors = Vec::new();
                 for tab_id in 0..self.tabs.len().min(MAX_TABS) {
-                    let client = CdpClient::connect(websocket_url.clone());
-                    if let Some(tab) = self.tabs.get(tab_id) {
-                        if !tab.address.is_empty() {
-                            client.send(CdpCommand::Navigate(tab.address.clone()));
+                    match CdpClient::connect(websocket_url.clone()) {
+                        Ok(client) => {
+                            if let Some(tab) = self.tabs.get(tab_id) {
+                                if !tab.address.is_empty() {
+                                    client.send(CdpCommand::Navigate(tab.address.clone()));
+                                }
+                            }
+                            self.cdp.insert(tab_id, client);
                         }
+                        Err(error) => connection_errors.push(format!("Вкладка {}: {error}", tab_id + 1)),
                     }
-                    self.cdp.insert(tab_id, client);
+                }
+                if !connection_errors.is_empty() {
+                    self.status = format!(
+                        "Движок запущен, но не все вкладки подключились: {}",
+                        connection_errors.join("; ")
+                    );
                 }
             }
             Some(EngineEvent::Failed { reason }) => {
