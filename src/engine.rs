@@ -1,0 +1,194 @@
+use serde::Deserialize;
+use std::fs;
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::thread;
+use std::time::{Duration, Instant};
+
+const STARTUP_TIMEOUT: Duration = Duration::from_secs(45);
+const POLL_INTERVAL: Duration = Duration::from_millis(200);
+
+#[derive(Debug)]
+pub enum EngineEvent {
+    Ready { websocket_url: String },
+    Failed { reason: String },
+    Stopped,
+}
+
+#[derive(Deserialize)]
+struct ReadyFile {
+    host: String,
+    port: u16,
+    websocket_path: String,
+}
+
+pub struct EngineSupervisor {
+    stop_tx: Sender<()>,
+    event_rx: Receiver<EngineEvent>,
+}
+
+impl EngineSupervisor {
+    pub fn start(executable: PathBuf) -> Self {
+        let (stop_tx, stop_rx) = mpsc::channel();
+        let (event_tx, event_rx) = mpsc::channel();
+
+        thread::Builder::new()
+            .name("obscura-engine".to_owned())
+            .spawn(move || run_engine(executable, stop_rx, event_tx))
+            .expect("failed to create Obscura supervisor thread");
+
+        Self { stop_tx, event_rx }
+    }
+
+    pub fn try_event(&self) -> Option<EngineEvent> {
+        self.event_rx.try_recv().ok()
+    }
+
+    pub fn stop(&self) {
+        let _ = self.stop_tx.send(());
+    }
+}
+
+impl Drop for EngineSupervisor {
+    fn drop(&mut self) {
+        let _ = self.stop_tx.send(());
+    }
+}
+
+fn default_data_dir() -> Result<PathBuf, String> {
+    let root = dirs::data_local_dir()
+        .ok_or_else(|| "Windows не сообщил путь Local AppData".to_owned())?;
+    Ok(root.join("ObscuraBrowser"))
+}
+
+fn run_engine(executable: PathBuf, stop_rx: Receiver<()>, event_tx: Sender<EngineEvent>) {
+    if !executable.is_file() {
+        let _ = event_tx.send(EngineEvent::Failed {
+            reason: format!(
+                "Не найден Obscura: {}. Установите Obscura 0.2.9 или задайте OBSCURA_EXE.",
+                executable.display()
+            ),
+        });
+        return;
+    }
+
+    let result = launch_and_wait(&executable, &stop_rx, &event_tx);
+    if let Err(reason) = result {
+        let _ = event_tx.send(EngineEvent::Failed { reason });
+    }
+}
+
+fn launch_and_wait(
+    executable: &PathBuf,
+    stop_rx: &Receiver<()>,
+    event_tx: &Sender<EngineEvent>,
+) -> Result<(), String> {
+    let app_dir = default_data_dir()?;
+    let profile_dir = app_dir.join("Profile");
+    let runtime_dir = app_dir.join("Runtime");
+    fs::create_dir_all(&profile_dir).map_err(|e| format!("Не удалось создать профиль: {e}"))?;
+    fs::create_dir_all(&runtime_dir).map_err(|e| format!("Не удалось создать runtime-папку: {e}"))?;
+
+    let ready_path = runtime_dir.join("ready.json");
+    let _ = fs::remove_file(&ready_path);
+
+    let mut child = Command::new(executable)
+        .arg("serve")
+        .arg("--host")
+        .arg("127.0.0.1")
+        .arg("--port")
+        .arg("0")
+        .arg("--workers")
+        .arg("1")
+        .arg("--ready-file")
+        .arg(&ready_path)
+        .arg("--storage-dir")
+        .arg(&profile_dir)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("Не удалось запустить Obscura: {e}"))?;
+
+    let deadline = Instant::now() + STARTUP_TIMEOUT;
+    let websocket_url = loop {
+        if stop_requested(stop_rx) {
+            terminate(&mut child);
+            let _ = event_tx.send(EngineEvent::Stopped);
+            return Ok(());
+        }
+
+        if let Some(url) = read_ready_endpoint(&ready_path)? {
+            break url;
+        }
+
+        if let Some(status) = child
+            .try_wait()
+            .map_err(|e| format!("Не удалось проверить процесс Obscura: {e}"))?
+        {
+            return Err(format!("Obscura завершился до готовности (код: {status})."));
+        }
+
+        if Instant::now() >= deadline {
+            terminate(&mut child);
+            return Err("Obscura не опубликовал ready-файл за 45 секунд.".to_owned());
+        }
+
+        thread::sleep(POLL_INTERVAL);
+    };
+
+    let _ = event_tx.send(EngineEvent::Ready {
+        websocket_url,
+    });
+
+    loop {
+        match stop_rx.recv_timeout(POLL_INTERVAL) {
+            Ok(()) | Err(RecvTimeoutError::Disconnected) => {
+                terminate(&mut child);
+                let _ = event_tx.send(EngineEvent::Stopped);
+                return Ok(());
+            }
+            Err(RecvTimeoutError::Timeout) => {
+                if let Some(status) = child
+                    .try_wait()
+                    .map_err(|e| format!("Не удалось проверить процесс Obscura: {e}"))?
+                {
+                    return Err(format!("Процесс Obscura завершился: {status}."));
+                }
+            }
+        }
+    }
+}
+
+fn read_ready_endpoint(path: &PathBuf) -> Result<Option<String>, String> {
+    let bytes = match fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(format!("Не удалось прочитать ready-файл: {error}")),
+    };
+
+    let ready: ReadyFile = serde_json::from_slice(&bytes)
+        .map_err(|e| format!("Некорректный ready-файл Obscura: {e}"))?;
+
+    if ready.host != "127.0.0.1" || ready.port == 0 || ready.websocket_path != "/devtools/browser" {
+        return Err("Obscura вернул неожиданный CDP endpoint; соединение отклонено.".to_owned());
+    }
+
+    Ok(Some(format!(
+        "ws://{}:{}{}",
+        ready.host, ready.port, ready.websocket_path
+    )))
+}
+
+fn stop_requested(stop_rx: &Receiver<()>) -> bool {
+    matches!(
+        stop_rx.try_recv(),
+        Ok(()) | Err(mpsc::TryRecvError::Disconnected)
+    )
+}
+
+fn terminate(child: &mut Child) {
+    let _ = child.kill();
+    let _ = child.wait();
+}
