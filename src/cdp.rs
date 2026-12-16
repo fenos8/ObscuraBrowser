@@ -15,7 +15,7 @@ const FRAME_HEIGHT: u32 = 900;
 pub enum CdpEvent {
     Connected,
     PageInfo { url: String, title: String },
-     Failed(String),
+    Failed(String),
     Closed,
 }
 
