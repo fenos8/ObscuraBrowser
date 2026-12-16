@@ -407,7 +407,6 @@ impl eframe::App for ObscuraApp {
     }
 }
 
-
 fn page_coordinates(rect: egui::Rect, pos: egui::Pos2) -> (f64, f64) {
     let width = rect.width().max(1.0);
     let height = rect.height().max(1.0);
