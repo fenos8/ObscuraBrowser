@@ -13,6 +13,7 @@ const FRAME_HEIGHT: u32 = 900;
 #[derive(Debug)]
 pub enum CdpEvent {
     Connected,
+    PageInfo { url: String, title: String },
     Frame(Vec<u8>),
     Failed(String),
     Closed,
@@ -180,6 +181,7 @@ fn run_session(
     )?;
     next_id += 1;
     let _ = event_tx.send(CdpEvent::Connected);
+    let mut pending_page_info = None;
 
     loop {
         loop {
@@ -326,7 +328,34 @@ fn run_session(
             Ok(Message::Text(text)) => {
                 let message: Value = serde_json::from_str(&text)
                     .map_err(|error| format!("Некорректное CDP-сообщение: {error}"))?;
-                if message["method"] == "Page.screencastFrame" {
+                if message["method"] == "Page.loadEventFired" && pending_page_info.is_none() {
+                    let metadata_id = next_id;
+                    if send_command(
+                        &mut socket,
+                        metadata_id,
+                        "Runtime.evaluate",
+                        json!({
+                            "expression": "({ url: window.location.href, title: document.title })",
+                            "returnByValue": true
+                        }),
+                        Some(&session_id),
+                    ).is_ok() {
+                        pending_page_info = Some(metadata_id);
+                        next_id += 1;
+                    }
+                } else if message["id"].as_u64() == pending_page_info {
+                    let value = &message["result"]["result"]["value"];
+                    if let (Some(url), Some(title)) = (
+                        value["url"].as_str(),
+                        value["title"].as_str(),
+                    ) {
+                        let _ = event_tx.send(CdpEvent::PageInfo {
+                            url: url.to_owned(),
+                            title: title.to_owned(),
+                        });
+                    }
+                    pending_page_info = None;
+                } else if message["method"] == "Page.screencastFrame" {
                     if let (Some(data), Some(frame_id)) = (
                         message["params"]["data"].as_str(),
                         message["params"]["sessionId"].as_u64(),
