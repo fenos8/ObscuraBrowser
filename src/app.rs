@@ -577,9 +577,8 @@ impl eframe::App for ObscuraApp {
                                     )
                                 };
                                 ui.horizontal(|ui| {
-                                    let response = ui
-                                        .selectable_label(selected, title)
-                                        .on_hover_text(tooltip);
+                                    let response =
+                                        ui.selectable_label(selected, title).on_hover_text(tooltip);
                                     if response.clicked() {
                                         self.active_tab = index;
                                         self.sync_address_from_tab();
