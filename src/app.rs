@@ -279,7 +279,10 @@ impl ObscuraApp {
                             }
                             self.cdp.insert(tab_id, client);
                         }
-                        Err(error) => connection_errors.push(format!("Вкладка {}: {error}", tab_id + 1)),
+                        Err(error) => {
+                            connection_errors
+                                .push(format!("Вкладка {}: {error}", tab_id + 1))
+                        }
                     }
                 }
                 if !connection_errors.is_empty() {
