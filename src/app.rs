@@ -341,7 +341,9 @@ impl ObscuraApp {
                                     }
                                 }
                             } else if let Some(storage) = &self.storage {
-                                if let Err(error) = storage.update_latest_history_title(&address, history_title) {
+                                if let Err(error) =
+                                    storage.update_latest_history_title(&address, history_title)
+                                {
                                     tracing::warn!("Failed to update page title in history: {error:#}");
                                 }
                             }
