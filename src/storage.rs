@@ -2,6 +2,7 @@ use anyhow::{Context, Result};
 use rusqlite::{params, Connection, OptionalExtension};
 use std::fs;
 
+use crate::downloads::DownloadRecord;
 use crate::engine::secure_data_directory;
 
 pub struct Storage {
@@ -26,6 +27,10 @@ impl Storage {
             "
             PRAGMA foreign_keys = ON;
             PRAGMA journal_mode = WAL;
+            PRAGMA synchronous = NORMAL;
+            PRAGMA secure_delete = ON;
+            PRAGMA temp_store = MEMORY;
+            PRAGMA busy_timeout = 5000;
             CREATE TABLE IF NOT EXISTS bookmarks (
                 id INTEGER PRIMARY KEY,
                 url TEXT NOT NULL UNIQUE,
@@ -47,6 +52,14 @@ impl Storage {
                 title TEXT NOT NULL,
                 url TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS downloads (
+                id INTEGER PRIMARY KEY,
+                filename TEXT NOT NULL,
+                path TEXT NOT NULL,
+                size INTEGER NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE INDEX IF NOT EXISTS idx_downloads_created_at ON downloads(created_at DESC, id DESC);
             ",
         )?;
         Ok(Self { connection })
@@ -149,6 +162,28 @@ impl Storage {
         Ok((tabs, active_tab))
     }
 
+    pub fn add_download(&self, download: &DownloadRecord) -> Result<()> {
+        self.connection.execute(
+            "INSERT INTO downloads (filename, path, size) VALUES (?1, ?2, ?3)",
+            params![download.filename, download.path, download.size as i64],
+        )?;
+        Ok(())
+    }
+
+    pub fn load_downloads(&self) -> Result<Vec<DownloadRecord>> {
+        let mut statement = self.connection.prepare(
+            "SELECT filename, path, size FROM downloads ORDER BY id DESC LIMIT 100",
+        )?;
+        let rows = statement.query_map([], |row| {
+            Ok(DownloadRecord {
+                filename: row.get(0)?,
+                path: row.get(1)?,
+                size: row.get::<_, i64>(2)?.max(0) as u64,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<Vec<DownloadRecord>>>()?)
+    }
+
     pub fn setting(&self, key: &str) -> Result<Option<String>> {
         let value = self
             .connection
@@ -173,7 +208,7 @@ impl Storage {
 
 #[cfg(test)]
 mod tests {
-    use super::Storage;
+    use super::{DownloadRecord, Storage};
     use rusqlite::{params, Connection};
 
     fn memory_storage() -> Storage {
@@ -275,6 +310,27 @@ mod tests {
         let (restored, active) = storage.load_session().unwrap();
         assert_eq!(restored, tabs);
         assert_eq!(active, 1);
+    }
+
+    #[test]
+    fn downloads_are_persisted_newest_first() {
+        let storage = memory_storage();
+        let first = DownloadRecord {
+            filename: "first.txt".to_owned(),
+            path: "C:\\Downloads\\first.txt".to_owned(),
+            size: 12,
+        };
+        let second = DownloadRecord {
+            filename: "second.pdf".to_owned(),
+            path: "C:\\Downloads\\second.pdf".to_owned(),
+            size: 2048,
+        };
+        storage.add_download(&first).unwrap();
+        storage.add_download(&second).unwrap();
+        let downloads = storage.load_downloads().unwrap();
+        assert_eq!(downloads.len(), 2);
+        assert_eq!(downloads[0].filename, "second.pdf");
+        assert_eq!(downloads[1].filename, "first.txt");
     }
 
     #[test]
