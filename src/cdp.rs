@@ -366,8 +366,7 @@ fn run_session(
                             next_id += 1;
                         }
                     }
-                } else if pending_page_info.is_some()
-                    && message["id"].as_u64() == pending_page_info
+                } else if pending_page_info.is_some() && message["id"].as_u64() == pending_page_info
                 {
                     let value = &message["result"]["result"]["value"];
                     if let (Some(url), Some(title)) =
