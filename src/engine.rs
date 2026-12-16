@@ -204,16 +204,16 @@ mod tests {
     use super::read_ready_endpoint;
     use std::fs;
 
-    fn temporary_ready_file() -> std::path::PathBuf {
+    fn temporary_ready_file(name: &str) -> std::path::PathBuf {
         std::env::temp_dir().join(format!(
-            "obscura-browser-ready-{}.json",
+            "obscura-browser-ready-{}-{name}.json",
             std::process::id()
         ))
     }
 
     #[test]
     fn builds_only_loopback_browser_websocket_endpoint() {
-        let path = temporary_ready_file();
+        let path = temporary_ready_file("loopback");
         fs::write(
             &path,
             r#"{"pid":123,"host":"127.0.0.1","port":43127,"websocket_path":"/devtools/browser"}"#,
@@ -230,7 +230,7 @@ mod tests {
 
     #[test]
     fn rejects_non_loopback_ready_file() {
-        let path = temporary_ready_file();
+        let path = temporary_ready_file("reject");
         fs::write(
             &path,
             r#"{"pid":123,"host":"0.0.0.0","port":43127,"websocket_path":"/devtools/browser"}"#,
