@@ -23,8 +23,10 @@ pub fn normalize_address(input: &str) -> Option<String> {
         return Some(format!("https://{value}"));
     }
 
-    let encoded = url::form_urlencoded::byte_serialize(value.as_bytes()).collect::<String>();
-    Some(format!("https://www.google.com/search?q={encoded}"))
+    let encoded = url::form_urlencoded::Serializer::new(String::new())
+        .append_pair("q", value)
+        .finish();
+    Some(format!("https://www.google.com/search?{encoded}"))
 }
 
 #[cfg(test)]
