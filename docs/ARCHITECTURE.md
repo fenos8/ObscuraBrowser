@@ -1,0 +1,33 @@
+# Architecture
+
+## Product boundary
+
+Obscura is the page-rendering engine. ObscuraBrowser is a native desktop shell that owns browser chrome, application state, persistence, and user interaction. The project must not silently replace the renderer with Chromium, Electron, CEF, or WebView2.
+
+## Target process model
+
+1. The Rust desktop process starts the installed Obscura executable as a child process.
+2. Obscura is launched with a loopback-only CDP endpoint and a per-user storage directory.
+3. The application discovers the endpoint from Obscura's ready-file mechanism.
+4. The application creates and attaches to page targets over CDP.
+5. The engine streams page frames to the native window; the shell acknowledges frames and forwards pointer, keyboard, and wheel events.
+6. The shell stores bookmarks, history, and preferences in an application-owned local database. Engine-managed cookies and local storage remain in the engine profile.
+
+The CDP endpoint must remain bound to 127.0.0.1. Do not expose it on a LAN interface.
+
+## Planned modules
+
+- `app`: native window, tabs, toolbar, side panel, and status.
+- `engine`: Obscura process lifecycle, readiness, shutdown, and version checks.
+- `cdp`: WebSocket transport, request correlation, target lifecycle, screencast and input.
+- `storage`: SQLite history, bookmarks, and preferences.
+- `downloads`: application-managed downloads, because the engine's CDP download behavior is not a usable implementation.
+- `security`: profile directory permissions, safe URL handling, and local endpoint restrictions.
+
+## Current implementation
+
+The first commit contains a Rust/egui desktop shell with tab chrome and an address bar. It does not yet start Obscura, render web pages, or persist browser data. The UI intentionally labels the engine as disconnected instead of showing a fake web page.
+
+## Build target
+
+Windows x64, Rust stable. The installed Obscura 0.2.9 runtime is an external dependency during development. Packaging must include the engine executable, worker executable, and required runtime DLLs only after license and redistribution checks.
