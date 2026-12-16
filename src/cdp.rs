@@ -1,3 +1,6 @@
+use crate::downloads::{
+    filename_from_content_disposition, save_download, MAX_DOWNLOAD_BYTES,
+};
 use base64::Engine as _;
 use serde_json::{json, Value};
 use std::io::ErrorKind;
@@ -15,6 +18,8 @@ const FRAME_HEIGHT: u32 = 900;
 pub enum CdpEvent {
     Connected,
     PageInfo { url: String, title: String },
+    DownloadCompleted { filename: String, path: String, size: u64 },
+    DownloadFailed { filename: String, reason: String },
     Failed(String),
     Closed,
 }
@@ -49,6 +54,10 @@ pub enum CdpCommand {
         pressed: bool,
     },
     Close,
+}
+
+struct PendingDownload {
+    filename: String,
 }
 
 pub struct CdpClient {
@@ -162,6 +171,14 @@ fn run_session(
     send_and_wait(
         &mut socket,
         next_id,
+        "Network.enable",
+        json!({}),
+        Some(&session_id),
+    )?;
+    next_id += 1;
+    send_and_wait(
+        &mut socket,
+        next_id,
         "Runtime.enable",
         json!({}),
         Some(&session_id),
@@ -197,6 +214,10 @@ fn run_session(
     let _ = event_tx.send(CdpEvent::Connected);
     let mut pending_page_info = None;
     let mut page_info_refresh_pending = false;
+    let mut pending_downloads: std::collections::HashMap<String, PendingDownload> =
+        std::collections::HashMap::new();
+    let mut pending_download_responses: std::collections::HashMap<u64, PendingDownload> =
+        std::collections::HashMap::new();
 
     loop {
         loop {
@@ -343,6 +364,95 @@ fn run_session(
             Ok(Message::Text(text)) => {
                 let message: Value = serde_json::from_str(&text)
                     .map_err(|error| format!("Некорректное CDP-сообщение: {error}"))?;
+
+                if let Some(response_id) = message["id"].as_u64() {
+                    if let Some(download) = pending_download_responses.remove(&response_id) {
+                        finish_download_response(&message, download, event_tx);
+                        continue;
+                    }
+                }
+
+                if message["method"] == "Network.responseReceived" {
+                    let response = &message["params"]["response"];
+                    let headers = response["headers"].as_object();
+                    let content_disposition = headers.and_then(|headers| {
+                        headers
+                            .iter()
+                            .find(|(name, _)| name.eq_ignore_ascii_case("content-disposition"))
+                            .and_then(|(_, value)| value.as_str())
+                    });
+                    if let Some(disposition) = content_disposition
+                        .filter(|value| value.to_ascii_lowercase().contains("attachment"))
+                    {
+                        let request_id = message["params"]["requestId"]
+                            .as_str()
+                            .unwrap_or_default()
+                            .to_owned();
+                        if !request_id.is_empty() {
+                            let content_length = headers.and_then(|headers| {
+                                headers
+                                    .iter()
+                                    .find(|(name, _)| name.eq_ignore_ascii_case("content-length"))
+                                    .and_then(|(_, value)| value.as_str())
+                                    .and_then(|value| value.parse::<u64>().ok())
+                            });
+                            let response_url = response["url"].as_str().unwrap_or_default();
+                            let filename = filename_from_content_disposition(disposition)
+                                .unwrap_or_else(|| fallback_download_filename(response_url));
+                            if content_length.is_some_and(|size| size > MAX_DOWNLOAD_BYTES) {
+                                let _ = event_tx.send(CdpEvent::DownloadFailed {
+                                    filename,
+                                    reason: format!(
+                                        "Файл превышает лимит {} МБ.",
+                                        MAX_DOWNLOAD_BYTES / (1024 * 1024)
+                                    ),
+                                });
+                            } else {
+                                pending_downloads
+                                    .insert(request_id, PendingDownload { filename });
+                            }
+                        }
+                    }
+                } else if message["method"] == "Network.loadingFinished" {
+                    let request_id = message["params"]["requestId"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .to_owned();
+                    if let Some(download) = pending_downloads.remove(&request_id) {
+                        let response_id = next_id;
+                        match send_command(
+                            &mut socket,
+                            response_id,
+                            "Network.getResponseBody",
+                            json!({ "requestId": request_id }),
+                            Some(&session_id),
+                        ) {
+                            Ok(()) => {
+                                pending_download_responses.insert(response_id, download);
+                                next_id += 1;
+                            }
+                            Err(reason) => {
+                                let _ = event_tx.send(CdpEvent::DownloadFailed {
+                                    filename: download.filename,
+                                    reason,
+                                });
+                            }
+                        }
+                    }
+                } else if message["method"] == "Network.loadingFailed" {
+                    let request_id = message["params"]["requestId"].as_str().unwrap_or_default();
+                    if let Some(download) = pending_downloads.remove(request_id) {
+                        let reason = message["params"]["errorText"]
+                            .as_str()
+                            .unwrap_or("Сетевая загрузка прервана.")
+                            .to_owned();
+                        let _ = event_tx.send(CdpEvent::DownloadFailed {
+                            filename: download.filename,
+                            reason,
+                        });
+                    }
+                }
+
                 let is_navigation_event = message["method"] == "Page.loadEventFired"
                     || message["method"] == "Page.navigatedWithinDocument";
                 if is_navigation_event {
@@ -441,6 +551,78 @@ fn run_session(
     }
 }
 
+fn fallback_download_filename(url: &str) -> String {
+    url::Url::parse(url)
+        .ok()
+        .and_then(|parsed| {
+            parsed
+                .path_segments()
+                .and_then(|mut segments| segments.next_back().map(ToOwned::to_owned))
+        })
+        .filter(|filename| !filename.is_empty())
+        .unwrap_or_else(|| "download.bin".to_owned())
+}
+
+fn finish_download_response(
+    message: &Value,
+    download: PendingDownload,
+    event_tx: &Sender<CdpEvent>,
+) {
+    if let Some(error) = message.get("error") {
+        let _ = event_tx.send(CdpEvent::DownloadFailed {
+            filename: download.filename,
+            reason: format!("Obscura не вернул тело файла: {error}"),
+        });
+        return;
+    }
+    let Some(body) = message["result"]["body"].as_str() else {
+        let _ = event_tx.send(CdpEvent::DownloadFailed {
+            filename: download.filename,
+            reason: "Obscura не вернул содержимое файла.".to_owned(),
+        });
+        return;
+    };
+    let bytes = if message["result"]["base64Encoded"].as_bool() == Some(true) {
+        match base64::engine::general_purpose::STANDARD.decode(body) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                let _ = event_tx.send(CdpEvent::DownloadFailed {
+                    filename: download.filename,
+                    reason: format!("Не удалось декодировать файл: {error}"),
+                });
+                return;
+            }
+        }
+    } else {
+        body.as_bytes().to_vec()
+    };
+    if bytes.len() as u64 > MAX_DOWNLOAD_BYTES {
+        let _ = event_tx.send(CdpEvent::DownloadFailed {
+            filename: download.filename,
+            reason: format!(
+                "Файл превышает лимит загрузки {} МБ.",
+                MAX_DOWNLOAD_BYTES / (1024 * 1024)
+            ),
+        });
+        return;
+    }
+    match save_download(&download.filename, &bytes) {
+        Ok(saved) => {
+            let _ = event_tx.send(CdpEvent::DownloadCompleted {
+                filename: saved.filename,
+                path: saved.path,
+                size: saved.size,
+            });
+        }
+        Err(reason) => {
+            let _ = event_tx.send(CdpEvent::DownloadFailed {
+                filename: download.filename,
+                reason,
+            });
+        }
+    }
+}
+
 fn send_command(
     socket: &mut WebSocket<MaybeTlsStream<std::net::TcpStream>>,
     id: u64,
@@ -496,7 +678,7 @@ fn wait_for_response(
                 }
             }
             Ok(Message::Ping(payload)) => {
-                let _ = socket.write_message(Message::Pong(payload));
+                let _ = socket.send(Message::Pong(payload));
             }
             Ok(Message::Close(_)) => {
                 return Err("CDP закрыл соединение при инициализации.".to_owned())
