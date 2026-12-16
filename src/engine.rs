@@ -57,8 +57,8 @@ impl Drop for EngineSupervisor {
 }
 
 fn default_data_dir() -> Result<PathBuf, String> {
-    let root = dirs::data_local_dir()
-        .ok_or_else(|| "Windows не сообщил путь Local AppData".to_owned())?;
+    let root =
+        dirs::data_local_dir().ok_or_else(|| "Windows не сообщил путь Local AppData".to_owned())?;
     Ok(root.join("ObscuraBrowser"))
 }
 
@@ -88,7 +88,8 @@ fn launch_and_wait(
     let profile_dir = app_dir.join("Profile");
     let runtime_dir = app_dir.join("Runtime");
     fs::create_dir_all(&profile_dir).map_err(|e| format!("Не удалось создать профиль: {e}"))?;
-    fs::create_dir_all(&runtime_dir).map_err(|e| format!("Не удалось создать runtime-папку: {e}"))?;
+    fs::create_dir_all(&runtime_dir)
+        .map_err(|e| format!("Не удалось создать runtime-папку: {e}"))?;
 
     let ready_path = runtime_dir.join("ready.json");
     let _ = fs::remove_file(&ready_path);
@@ -138,9 +139,7 @@ fn launch_and_wait(
         thread::sleep(POLL_INTERVAL);
     };
 
-    let _ = event_tx.send(EngineEvent::Ready {
-        websocket_url,
-    });
+    let _ = event_tx.send(EngineEvent::Ready { websocket_url });
 
     loop {
         match stop_rx.recv_timeout(POLL_INTERVAL) {
