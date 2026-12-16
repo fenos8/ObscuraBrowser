@@ -64,20 +64,27 @@ fn default_data_dir() -> Result<PathBuf, String> {
 
 #[cfg(windows)]
 pub(crate) fn secure_data_directory(path: &std::path::Path) -> Result<(), String> {
-    let username = std::env::var("USERNAME")
-        .map_err(|_| "Не удалось определить текущую учётную запись Windows.".to_owned())?;
-    let domain = std::env::var("USERDOMAIN").unwrap_or_default();
-    let account = if domain.is_empty() {
-        username
-    } else {
-        format!("{domain}\\{username}")
-    };
+    let identity = Command::new("whoami")
+        .args(["/user", "/fo", "csv", "/nh"])
+        .output()
+        .map_err(|error| format!("Не удалось определить SID текущей учётной записи: {error}"))?;
+    if !identity.status.success() {
+        return Err("Windows не смог определить SID текущей учётной записи.".to_owned());
+    }
+    let identity_line = String::from_utf8_lossy(&identity.stdout);
+    let user_sid = identity_line
+        .lines()
+        .next()
+        .and_then(|line| line.split(',').nth(1))
+        .map(|value| value.trim().trim_matches('"'))
+        .filter(|value| value.starts_with("S-1-"))
+        .ok_or_else(|| "Windows вернул некорректный SID текущей учётной записи.".to_owned())?;
 
     let output = Command::new("icacls")
         .arg(path)
         .arg("/inheritance:r")
         .arg("/grant:r")
-        .arg(format!("{account}:(OI)(CI)F"))
+        .arg(format!("*{user_sid}:(OI)(CI)F"))
         .arg("/grant:r")
         .arg("*S-1-5-18:(OI)(CI)F")
         .arg("/T")
