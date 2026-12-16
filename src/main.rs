@@ -1,6 +1,7 @@
 mod app;
 mod cdp;
 mod engine;
+mod navigation;
 
 fn main() -> eframe::Result<()> {
     tracing_subscriber::fmt()
