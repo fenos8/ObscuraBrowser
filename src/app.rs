@@ -338,9 +338,12 @@ impl eframe::App for ObscuraApp {
                                 cdp.send(CdpCommand::MouseMoved { x, y });
                             }
                         }
-                        egui::Event::PointerButton { pos, button, pressed, .. }
-                            if page_rect.contains(pos) =>
-                        {
+                        egui::Event::PointerButton {
+                            pos,
+                            button,
+                            pressed,
+                            ..
+                        } if page_rect.contains(pos) => {
                             if let Some(cdp) = &self.cdp {
                                 let (x, y) = page_coordinates(page_rect, pos);
                                 let button = match button {
