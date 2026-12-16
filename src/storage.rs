@@ -87,6 +87,12 @@ impl Storage {
             "INSERT INTO history (url, title) VALUES (?1, ?2)",
             params![url, title],
         )?;
+        self.connection.execute(
+            "DELETE FROM history WHERE id NOT IN (
+                SELECT id FROM history ORDER BY id DESC LIMIT 5000
+            )",
+            [],
+        )?;
         Ok(())
     }
 
@@ -196,6 +202,27 @@ mod tests {
                 "https://first.example".to_owned()
             ]
         );
+    }
+
+    #[test]
+    fn history_storage_is_bounded_to_5000_entries() {
+        let storage = memory_storage();
+        for index in 0..5005 {
+            let url = format!("https://example-{index}.com");
+            storage.add_history(&url, &url).unwrap();
+        }
+        let count: i64 = storage
+            .connection
+            .query_row("SELECT COUNT(*) FROM history", [], |row| row.get(0))
+            .unwrap();
+        let oldest: String = storage
+            .connection
+            .query_row("SELECT url FROM history ORDER BY id ASC LIMIT 1", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(count, 5000);
+        assert_eq!(oldest, "https://example-5.com");
     }
 
     #[test]
