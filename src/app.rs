@@ -120,7 +120,8 @@ impl ObscuraApp {
         self.active_tab = tab_id;
         self.address_input.clear();
         if let Some(endpoint) = &self.engine_endpoint {
-            self.cdp.insert(tab_id, CdpClient::connect(endpoint.clone()));
+            self.cdp
+                .insert(tab_id, CdpClient::connect(endpoint.clone()));
         }
     }
 
@@ -239,7 +240,8 @@ impl ObscuraApp {
                 match event {
                     Some(CdpEvent::Connected) => {
                         if tab_id == active_tab {
-                            self.status = "CDP подключён. Ожидается первый кадр страницы.".to_owned();
+                            self.status =
+                                "CDP подключён. Ожидается первый кадр страницы.".to_owned();
                         }
                     }
                     Some(CdpEvent::Frame(bytes)) => {
@@ -511,7 +513,9 @@ impl eframe::App for ObscuraApp {
                         }
                         egui::Event::MouseWheel { delta, .. } => {
                             let pointer = ctx.input(|input| input.pointer.hover_pos());
-                            if let (Some(pos), Some(cdp)) = (pointer, self.cdp.get(&self.active_tab)) {
+                            if let (Some(pos), Some(cdp)) =
+                                (pointer, self.cdp.get(&self.active_tab))
+                            {
                                 if page_rect.contains(pos) {
                                     let (x, y) = page_coordinates(page_rect, pos);
                                     cdp.send(CdpCommand::Wheel {
