@@ -74,7 +74,10 @@ pub fn sanitize_filename(input: &str) -> String {
         .chars()
         .filter(|character| {
             !character.is_control()
-                && !matches!(*character, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*')
+                && !matches!(
+                    *character,
+                    '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*'
+                )
         })
         .collect::<String>();
     filename = filename.trim().trim_end_matches('.').to_owned();
@@ -89,9 +92,28 @@ pub fn sanitize_filename(input: &str) -> String {
         .to_ascii_uppercase();
     if matches!(
         stem.as_str(),
-        "CON" | "PRN" | "AUX" | "NUL" | "COM1" | "COM2" | "COM3" | "COM4" | "COM5"
-            | "COM6" | "COM7" | "COM8" | "COM9" | "LPT1" | "LPT2" | "LPT3" | "LPT4"
-            | "LPT5" | "LPT6" | "LPT7" | "LPT8" | "LPT9"
+        "CON"
+            | "PRN"
+            | "AUX"
+            | "NUL"
+            | "COM1"
+            | "COM2"
+            | "COM3"
+            | "COM4"
+            | "COM5"
+            | "COM6"
+            | "COM7"
+            | "COM8"
+            | "COM9"
+            | "LPT1"
+            | "LPT2"
+            | "LPT3"
+            | "LPT4"
+            | "LPT5"
+            | "LPT6"
+            | "LPT7"
+            | "LPT8"
+            | "LPT9"
     ) {
         filename.insert(0, '_');
     }
@@ -143,7 +165,10 @@ pub fn save_download(filename: &str, bytes: &[u8]) -> Result<DownloadRecord, Str
 
 fn unique_destination(directory: &Path, filename: &str) -> PathBuf {
     let original = Path::new(filename);
-    let stem = original.file_stem().and_then(|value| value.to_str()).unwrap_or("download");
+    let stem = original
+        .file_stem()
+        .and_then(|value| value.to_str())
+        .unwrap_or("download");
     let extension = original.extension().and_then(|value| value.to_str());
     for index in 0..10_000 {
         let candidate_name = if index == 0 {
@@ -179,7 +204,9 @@ mod tests {
     #[test]
     fn decodes_utf8_attachment_filename() {
         assert_eq!(
-            filename_from_content_disposition("attachment; filename*=UTF-8''%D1%82%D0%B5%D1%81%D1%82.txt"),
+            filename_from_content_disposition(
+                "attachment; filename*=UTF-8''%D1%82%D0%B5%D1%81%D1%82.txt"
+            ),
             Some("тест.txt".to_owned())
         );
     }
@@ -187,7 +214,10 @@ mod tests {
     #[test]
     fn sanitizes_path_traversal_and_windows_reserved_names() {
         assert_eq!(sanitize_filename("../../CON.txt"), "_CON.txt");
-        assert_eq!(sanitize_filename("folder\\..\\bad:name?.zip"), "badname.zip");
+        assert_eq!(
+            sanitize_filename("folder\\..\\bad:name?.zip"),
+            "badname.zip"
+        );
     }
 
     #[test]

@@ -865,7 +865,15 @@ impl eframe::App for ObscuraApp {
                             let browser_shortcut = (modifiers.ctrl
                                 && matches!(
                                     key,
-                                    egui::Key::L | egui::Key::T | egui::Key::W | egui::Key::R
+                                    egui::Key::L
+                                        | egui::Key::T
+                                        | egui::Key::W
+                                        | egui::Key::R
+                                        | egui::Key::Tab
+                                        | egui::Key::Num1
+                                        | egui::Key::Num2
+                                        | egui::Key::Num3
+                                        | egui::Key::Num4
                                 ))
                                 || (modifiers.alt
                                     && matches!(key, egui::Key::ArrowLeft | egui::Key::ArrowRight));
@@ -903,22 +911,6 @@ impl eframe::App for ObscuraApp {
                         self.new_tab();
                     }
                 });
-            } else {
-                ui.vertical_centered(|ui| {
-                    ui.add_space(90.0);
-                    ui.heading("ObscuraBrowser");
-                    ui.label("Нативная оболочка браузера на движке Obscura.");
-                    ui.add_space(12.0);
-                    if self.engine.is_none() {
-                        if ui.button("Запустить движок").clicked() {
-                            self.start_engine();
-                        }
-                    } else {
-                        ui.label("Ожидание первого кадра страницы…");
-                    }
-                    ui.small("Ctrl+L — адрес · Ctrl+T — вкладка · Ctrl+Tab — переключение");
-                });
-            }
         });
 
         if self.settings_open {
