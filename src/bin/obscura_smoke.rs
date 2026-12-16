@@ -2,6 +2,8 @@
 
 #[path = "../cdp.rs"]
 mod cdp;
+#[path = "../downloads.rs"]
+mod downloads;
 #[path = "../engine.rs"]
 mod engine;
 
@@ -34,47 +36,60 @@ fn main() -> Result<()> {
         thread::sleep(Duration::from_millis(50));
     };
 
-    let client = CdpClient::connect(websocket_url).map_err(anyhow::Error::msg)?;
-    client.send(CdpCommand::Navigate("https://example.com".to_owned()));
+    const STRESS_TABS: usize = 4;
+    let mut clients = Vec::with_capacity(STRESS_TABS);
+    for index in 0..STRESS_TABS {
+        let client = CdpClient::connect(websocket_url.clone()).map_err(anyhow::Error::msg)?;
+        client.send(CdpCommand::Navigate(format!(
+            "https://example.com/?obscura_stress_tab={index}"
+        )));
+        clients.push(client);
+    }
 
-    let navigation_deadline = Instant::now() + Duration::from_secs(60);
-    let mut connected = false;
-    let mut page_loaded = false;
-    let mut rendered_frame = false;
+    let navigation_deadline = Instant::now() + Duration::from_secs(90);
+    let mut connected = vec![false; STRESS_TABS];
+    let mut page_loaded = vec![false; STRESS_TABS];
+    let mut rendered_frame = vec![false; STRESS_TABS];
 
     while Instant::now() < navigation_deadline {
-        while let Some(event) = client.try_event() {
-            match event {
-                CdpEvent::Connected => connected = true,
-                CdpEvent::PageInfo { url, title } => {
-                    if url.starts_with("https://example.com") && !title.trim().is_empty() {
-                        page_loaded = true;
-                        println!("Page loaded: {title} ({url})");
+        for (index, client) in clients.iter().enumerate() {
+            while let Some(event) = client.try_event() {
+                match event {
+                    CdpEvent::Connected => connected[index] = true,
+                    CdpEvent::PageInfo { url, title } => {
+                        if url.contains(&format!("obscura_stress_tab={index}"))
+                            && !title.trim().is_empty()
+                        {
+                            page_loaded[index] = true;
+                            println!("Tab {} loaded: {title} ({url})", index + 1);
+                        }
                     }
+                    CdpEvent::DownloadCompleted { .. } | CdpEvent::DownloadFailed { .. } => {}
+                    CdpEvent::Failed(reason) => bail!("CDP session {} failed: {reason}", index + 1),
+                    CdpEvent::Closed => bail!("CDP session {} closed unexpectedly", index + 1),
                 }
-                CdpEvent::Failed(reason) => bail!("CDP session failed: {reason}"),
-                CdpEvent::Closed => bail!("CDP session closed unexpectedly"),
+            }
+            if client.take_latest_frame().is_some() {
+                rendered_frame[index] = true;
             }
         }
 
-        if client.take_latest_frame().is_some() {
-            rendered_frame = true;
-        }
-
-        if connected && page_loaded && rendered_frame {
+        if connected.iter().all(|value| *value)
+            && page_loaded.iter().all(|value| *value)
+            && rendered_frame.iter().all(|value| *value)
+        {
             break;
         }
         thread::sleep(Duration::from_millis(20));
     }
 
-    ensure!(connected, "CDP client did not connect");
-    ensure!(
-        page_loaded,
-        "Obscura did not report the Example Domain page"
-    );
-    ensure!(rendered_frame, "Obscura did not produce a screencast frame");
+    for index in 0..STRESS_TABS {
+        ensure!(connected[index], "CDP client {} did not connect", index + 1);
+        ensure!(page_loaded[index], "Tab {} did not load its URL", index + 1);
+        ensure!(rendered_frame[index], "Tab {} did not render a frame", index + 1);
+    }
 
-    drop(client);
+    drop(clients);
     engine.stop();
 
     let shutdown_deadline = Instant::now() + Duration::from_secs(15);
@@ -94,6 +109,6 @@ fn main() -> Result<()> {
     }
     ensure!(stopped, "Obscura did not stop within 15 seconds");
 
-    println!("Obscura CDP smoke test passed.");
+    println!("Obscura four-tab CDP stress smoke test passed.");
     Ok(())
 }
