@@ -26,7 +26,9 @@ The CDP endpoint must remain bound to 127.0.0.1. Do not expose it on a LAN inter
 
 ## Current implementation
 
-The first commit contains a Rust/egui desktop shell with tab chrome and an address bar. It does not yet start Obscura, render web pages, or persist browser data. The UI intentionally labels the engine as disconnected instead of showing a fake web page.
+The current branch contains a Rust/egui desktop shell, an Obscura process supervisor, CDP browser-target initialization, activity-driven JPEG screencast decoding, and basic forwarding of pointer, keyboard text, and wheel events. Address normalization and loopback ready-file validation have unit tests.
+
+The application currently uses one live CDP page target. The visible tab strip, bookmarks, and history are still in-memory UI scaffolding; independent per-tab CDP targets and durable storage are not complete. Downloads are not implemented. Do not treat this stage as a beta-ready browser.
 
 ## Build target
 
