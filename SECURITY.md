@@ -17,7 +17,7 @@ ObscuraBrowser is an early-development desktop shell around the Obscura 0.2.9 en
 - The inspected Obscura 0.2.9 permission grant/reset CDP methods are stubs. Do not assume normal browser permission prompts or enforcement.
 - Cookies and web storage in the engine profile are not encrypted by this application. Local history and bookmarks in SQLite are also stored unencrypted; Windows ACLs restrict ordinary access to the current account and SYSTEM but do not protect data from malware running as that user or an administrator.
 - The CDP endpoint is not authenticated because it is restricted to loopback. Do not change the host to a LAN interface.
-- Download handling is not implemented. Do not rely on this application to safely inspect or manage downloaded files.
+- Attachment downloads are captured from Obscura's Network response events and saved under the user's Downloads/ObscuraBrowser folder. Filenames are sanitized, files are written through a temporary file and atomically renamed, and files larger than 50 MiB are rejected. Downloads are not malware-scanned; treat downloaded files as untrusted.
 - This project has not undergone an independent security audit.
 
 ## Safe development defaults
