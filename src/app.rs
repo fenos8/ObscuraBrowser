@@ -325,18 +325,23 @@ impl ObscuraApp {
                             if tab_id == self.active_tab {
                                 self.address_input = address.clone();
                             }
+                            let history_title = if title.trim().is_empty() {
+                                address.as_str()
+                            } else {
+                                title.as_str()
+                            };
                             if self.history.last() != Some(&address) {
                                 self.history.push(address.clone());
                                 if self.history.len() > 200 {
                                     self.history.remove(0);
                                 }
                                 if let Some(storage) = &self.storage {
-                                    if let Err(error) = storage.add_history(&address, &title) {
+                                    if let Err(error) = storage.add_history(&address, history_title) {
                                         tracing::warn!("Failed to save page history: {error:#}");
                                     }
                                 }
                             } else if let Some(storage) = &self.storage {
-                                if let Err(error) = storage.update_latest_history_title(&address, &title) {
+                                if let Err(error) = storage.update_latest_history_title(&address, history_title) {
                                     tracing::warn!("Failed to update page title in history: {error:#}");
                                 }
                             }
