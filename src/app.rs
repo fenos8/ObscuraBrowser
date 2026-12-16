@@ -245,24 +245,24 @@ impl ObscuraApp {
                         }
                     }
                     Some(CdpEvent::Frame(bytes)) => {
-                        if tab_id == active_tab {
-                            if let Ok(decoded) = image::load_from_memory(&bytes) {
-                                let rgba = decoded.to_rgba8();
-                                let size = [rgba.width() as usize, rgba.height() as usize];
-                                let color_image =
-                                    egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
-                                if let Some(texture) = self.page_textures.get_mut(&tab_id) {
-                                    texture.set(color_image, egui::TextureOptions::LINEAR);
-                                } else {
-                                    self.page_textures.insert(
-                                        tab_id,
-                                        ctx.load_texture(
-                                            format!("obscura-page-{tab_id}"),
-                                            color_image,
-                                            egui::TextureOptions::LINEAR,
-                                        ),
-                                    );
-                                }
+                        if let Ok(decoded) = image::load_from_memory(&bytes) {
+                            let rgba = decoded.to_rgba8();
+                            let size = [rgba.width() as usize, rgba.height() as usize];
+                            let color_image =
+                                egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
+                            if let Some(texture) = self.page_textures.get_mut(&tab_id) {
+                                texture.set(color_image, egui::TextureOptions::LINEAR);
+                            } else {
+                                self.page_textures.insert(
+                                    tab_id,
+                                    ctx.load_texture(
+                                        format!("obscura-page-{tab_id}"),
+                                        color_image,
+                                        egui::TextureOptions::LINEAR,
+                                    ),
+                                );
+                            }
+                            if tab_id == active_tab {
                                 ctx.request_repaint();
                             }
                         }
