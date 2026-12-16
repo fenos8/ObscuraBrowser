@@ -28,7 +28,7 @@ The CDP endpoint must remain bound to 127.0.0.1. Do not expose it on a LAN inter
 
 The current branch contains a Rust/egui desktop shell, an Obscura process supervisor, CDP browser-target initialization, activity-driven JPEG screencast decoding, and basic forwarding of pointer, keyboard text, and wheel events. Bookmarks, browsing history, and preferences are stored in a local SQLite database under `%LOCALAPPDATA%\\ObscuraBrowser`. Address normalization, loopback ready-file validation, and SQLite behavior have unit tests.
 
-The application currently uses one live CDP page target. The visible tab strip is still UI scaffolding: independent per-tab CDP targets and tab-specific page textures are not complete. Downloads are not implemented. Do not treat this stage as a beta-ready browser.
+Each visible tab now owns a separate CDP WebSocket connection and page target, with its own rendered texture and navigation state. The first implementation caps the browser at four tabs using Obscura's `--max-connections 4` limit. Separate CDP connections also mean separate engine-side execution contexts, so the cap is intentional for memory control on modest hardware. Bookmarks and history are persisted in SQLite; the current UI shows recent entries in the sidebar. Downloads, tab-session restoration, and a complete settings screen are not implemented. Do not treat this stage as a beta-ready browser.
 
 ## Build target
 
