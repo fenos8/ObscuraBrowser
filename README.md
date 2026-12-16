@@ -20,6 +20,8 @@ A native Windows desktop browser shell powered by the Obscura rendering engine (
 | Ctrl+T | Open a new tab |
 | Ctrl+W | Close the current tab |
 | Ctrl+R | Reload the current page |
+| Ctrl+Tab / Ctrl+Shift+Tab | Switch tabs |
+| Ctrl+1 … Ctrl+4 | Select a tab |
 | Alt+Left | Go back |
 | Alt+Right | Go forward |
 
@@ -35,7 +37,7 @@ A native Windows desktop browser shell powered by the Obscura rendering engine (
 1. Native application shell and Obscura process lifecycle — initial implementation.
 2. CDP connection, page screencast rendering, and basic input forwarding — initial implementation; requires runtime validation.
 3. Independent per-tab CDP targets (up to four), SQLite bookmarks/history, tab-session restoration, and basic settings UI — initial implementation.
-4. Downloads implementation and further security hardening.
+4. Attachment download manager, safe filename handling, four-tab runtime stress test, and further security hardening.
 5. Formatting, unit tests, Windows checks, and optimized release builds run in CI; runtime packaging and release validation remain.
 
 See `docs/ARCHITECTURE.md`, `docs/KNOWN_LIMITATIONS.md`, `docs/BUILD_WINDOWS.md`, and `SECURITY.md`.
