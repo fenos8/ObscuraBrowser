@@ -202,60 +202,91 @@ impl ObscuraApp {
                 self.engine_endpoint = Some(websocket_url.clone());
                 self.engine_status = "Запущен · CDP готов".to_owned();
                 self.status = format!("Obscura запущен: {websocket_url}");
-                self.cdp = Some(CdpClient::connect(websocket_url));
+                self.cdp.clear();
+                self.page_textures.clear();
+                for tab_id in 0..self.tabs.len().min(MAX_TABS) {
+                    self.cdp
+                        .insert(tab_id, CdpClient::connect(websocket_url.clone()));
+                }
             }
             Some(EngineEvent::Failed { reason }) => {
                 self.engine_status = "Ошибка".to_owned();
                 self.status = reason;
                 self.engine = None;
                 self.engine_endpoint = None;
-                self.cdp = None;
+                self.cdp.clear();
+                self.page_textures.clear();
             }
             Some(EngineEvent::Stopped) => {
                 self.engine_status = "Остановлен".to_owned();
                 self.engine_endpoint = None;
                 self.engine = None;
-                self.cdp = None;
-                self.page_texture = None;
+                self.cdp.clear();
+                self.page_textures.clear();
             }
             None => {}
         }
     }
 
     fn poll_cdp(&mut self, ctx: &egui::Context) {
-        let event = self.cdp.as_ref().and_then(CdpClient::try_event);
-        match event {
-            Some(CdpEvent::Connected) => {
-                self.status = "CDP подключён. Ожидается первый кадр страницы.".to_owned();
-            }
-            Some(CdpEvent::Frame(bytes)) => {
-                if let Ok(decoded) = image::load_from_memory(&bytes) {
-                    let rgba = decoded.to_rgba8();
-                    let size = [rgba.width() as usize, rgba.height() as usize];
-                    let color_image = egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
-                    if let Some(texture) = &mut self.page_texture {
-                        texture.set(color_image, egui::TextureOptions::LINEAR);
-                    } else {
-                        self.page_texture = Some(ctx.load_texture(
-                            "obscura-page",
-                            color_image,
-                            egui::TextureOptions::LINEAR,
-                        ));
+        let active_tab = self.active_tab;
+        let tab_ids = self.cdp.keys().copied().collect::<Vec<_>>();
+        let mut closed_tabs = Vec::new();
+
+        for tab_id in tab_ids {
+            loop {
+                let event = self.cdp.get(&tab_id).and_then(CdpClient::try_event);
+                match event {
+                    Some(CdpEvent::Connected) => {
+                        if tab_id == active_tab {
+                            self.status = "CDP подключён. Ожидается первый кадр страницы.".to_owned();
+                        }
                     }
-                    ctx.request_repaint();
+                    Some(CdpEvent::Frame(bytes)) => {
+                        if tab_id == active_tab {
+                            if let Ok(decoded) = image::load_from_memory(&bytes) {
+                                let rgba = decoded.to_rgba8();
+                                let size = [rgba.width() as usize, rgba.height() as usize];
+                                let color_image =
+                                    egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
+                                if let Some(texture) = self.page_textures.get_mut(&tab_id) {
+                                    texture.set(color_image, egui::TextureOptions::LINEAR);
+                                } else {
+                                    self.page_textures.insert(
+                                        tab_id,
+                                        ctx.load_texture(
+                                            format!("obscura-page-{tab_id}"),
+                                            color_image,
+                                            egui::TextureOptions::LINEAR,
+                                        ),
+                                    );
+                                }
+                                ctx.request_repaint();
+                            }
+                        }
+                    }
+                    Some(CdpEvent::Failed(reason)) => {
+                        if tab_id == active_tab {
+                            self.status = reason;
+                        }
+                        closed_tabs.push(tab_id);
+                        break;
+                    }
+                    Some(CdpEvent::Closed) => {
+                        if tab_id == active_tab {
+                            self.status = "CDP-соединение вкладки закрыто.".to_owned();
+                        }
+                        closed_tabs.push(tab_id);
+                        break;
+                    }
+                    None => break,
                 }
             }
-            Some(CdpEvent::Failed(reason)) => {
-                self.status = reason;
-                self.cdp = None;
-                self.page_texture = None;
-            }
-            Some(CdpEvent::Closed) => {
-                self.status = "CDP-соединение закрыто.".to_owned();
-                self.cdp = None;
-                self.page_texture = None;
-            }
-            None => {}
+        }
+
+        for tab_id in closed_tabs {
+            self.cdp.remove(&tab_id);
+            self.page_textures.remove(&tab_id);
         }
     }
 
@@ -265,8 +296,8 @@ impl ObscuraApp {
         }
         self.engine_status = "Остановка…".to_owned();
         self.engine_endpoint = None;
-        self.cdp = None;
-        self.page_texture = None;
+        self.cdp.clear();
+        self.page_textures.clear();
     }
 
     fn sync_address_from_tab(&mut self) {
