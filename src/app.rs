@@ -465,7 +465,7 @@ impl eframe::App for ObscuraApp {
         });
 
         egui::CentralPanel::default().show(ctx, |ui| {
-            if let Some(texture) = &self.page_texture {
+            if let Some(texture) = self.page_textures.get(&self.active_tab) {
                 let available = ui.available_size();
                 let response = ui.add(
                     egui::Image::new((texture.id(), available))
@@ -481,7 +481,7 @@ impl eframe::App for ObscuraApp {
                 for event in events {
                     match event {
                         egui::Event::PointerMoved(pos) if page_rect.contains(pos) => {
-                            if let Some(cdp) = &self.cdp {
+                            if let Some(cdp) = self.cdp.get(&self.active_tab) {
                                 let (x, y) = page_coordinates(page_rect, pos);
                                 cdp.send(CdpCommand::MouseMoved { x, y });
                             }
@@ -511,7 +511,7 @@ impl eframe::App for ObscuraApp {
                         }
                         egui::Event::MouseWheel { delta, .. } => {
                             let pointer = ctx.input(|input| input.pointer.hover_pos());
-                            if let (Some(pos), Some(cdp)) = (pointer, &self.cdp) {
+                            if let (Some(pos), Some(cdp)) = (pointer, self.cdp.get(&self.active_tab)) {
                                 if page_rect.contains(pos) {
                                     let (x, y) = page_coordinates(page_rect, pos);
                                     cdp.send(CdpCommand::Wheel {
@@ -530,7 +530,7 @@ impl eframe::App for ObscuraApp {
                         }
                         egui::Event::Key { key, pressed, .. } if page_has_focus => {
                             if let (Some((key, code, windows_virtual_key_code)), Some(cdp)) =
-                                (map_key(key), &self.cdp)
+                                (map_key(key), self.cdp.get(&self.active_tab))
                             {
                                 cdp.send(CdpCommand::Key {
                                     key,
