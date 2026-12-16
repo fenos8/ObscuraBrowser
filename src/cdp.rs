@@ -74,8 +74,8 @@ fn run_session(
     command_rx: Receiver<CdpCommand>,
     event_tx: &Sender<CdpEvent>,
 ) -> Result<(), String> {
-    let (mut socket, _) = connect(endpoint)
-        .map_err(|error| format!("Не удалось подключиться к CDP: {error}"))?;
+    let (mut socket, _) =
+        connect(endpoint).map_err(|error| format!("Не удалось подключиться к CDP: {error}"))?;
 
     match socket.get_mut() {
         MaybeTlsStream::Plain(stream) => stream
@@ -113,9 +113,21 @@ fn run_session(
         .ok_or_else(|| "CDP не вернул sessionId для вкладки.".to_owned())?
         .to_owned();
 
-    send_command(&mut socket, next_id, "Page.enable", json!({}), Some(&session_id))?;
+    send_command(
+        &mut socket,
+        next_id,
+        "Page.enable",
+        json!({}),
+        Some(&session_id),
+    )?;
     next_id += 1;
-    send_command(&mut socket, next_id, "Runtime.enable", json!({}), Some(&session_id))?;
+    send_command(
+        &mut socket,
+        next_id,
+        "Runtime.enable",
+        json!({}),
+        Some(&session_id),
+    )?;
     next_id += 1;
     send_command(
         &mut socket,
@@ -224,7 +236,8 @@ fn run_session(
             }
             Ok(_) => {}
             Err(tungstenite::Error::Io(error))
-                if error.kind() == ErrorKind::WouldBlock || error.kind() == ErrorKind::Interrupted =>
+                if error.kind() == ErrorKind::WouldBlock
+                    || error.kind() == ErrorKind::Interrupted =>
             {
                 thread::sleep(Duration::from_millis(8));
             }
@@ -265,7 +278,9 @@ fn wait_for_response(
     let deadline = Instant::now() + timeout;
     loop {
         if Instant::now() >= deadline {
-            return Err(format!("Тайм-аут ожидания ответа CDP на запрос {expected_id}."));
+            return Err(format!(
+                "Тайм-аут ожидания ответа CDP на запрос {expected_id}."
+            ));
         }
         match socket.read_message() {
             Ok(Message::Text(text)) => {
@@ -281,7 +296,9 @@ fn wait_for_response(
             Ok(Message::Ping(payload)) => {
                 let _ = socket.write_message(Message::Pong(payload));
             }
-            Ok(Message::Close(_)) => return Err("CDP закрыл соединение при инициализации.".to_owned()),
+            Ok(Message::Close(_)) => {
+                return Err("CDP закрыл соединение при инициализации.".to_owned())
+            }
             Ok(_) => {}
             Err(tungstenite::Error::Io(error))
                 if error.kind() == ErrorKind::WouldBlock || error.kind() == ErrorKind::Interrupted =>
