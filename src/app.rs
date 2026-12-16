@@ -301,6 +301,35 @@ impl ObscuraApp {
                                 "CDP подключён. Ожидается первый кадр страницы.".to_owned();
                         }
                     }
+                    Some(CdpEvent::PageInfo { url, title }) => {
+                        if url == "about:blank" {
+                            if let Some(tab) = self.tabs.get_mut(tab_id) {
+                                tab.address = url;
+                                tab.title = "Новая вкладка".to_owned();
+                            }
+                        } else if let Some(address) = normalize_address(&url, &self.search_provider) {
+                            if let Some(tab) = self.tabs.get_mut(tab_id) {
+                                tab.address = address.clone();
+                                tab.title = if title.trim().is_empty() {
+                                    address.clone()
+                                } else {
+                                    title
+                                };
+                            }
+                            if tab_id == self.active_tab {
+                                self.address_input = address.clone();
+                            }
+                            if self.history.last() != Some(&address) {
+                                self.history.push(address.clone());
+                                if let Some(storage) = &self.storage {
+                                    if let Err(error) = storage.add_history(&address, &address) {
+                                        tracing::warn!("Failed to save page history: {error:#}");
+                                    }
+                                }
+                            }
+                            self.persist_session();
+                        }
+                    }
                     Some(CdpEvent::Frame(bytes)) => {
                         if let Ok(decoded) = image::load_from_memory(&bytes) {
                             let rgba = decoded.to_rgba8();
