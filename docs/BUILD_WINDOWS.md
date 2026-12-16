@@ -17,6 +17,7 @@ From the repository root:
 cargo fmt --all -- --check
 cargo check --all-targets --target x86_64-pc-windows-msvc
 cargo test --all-targets --target x86_64-pc-windows-msvc
+cargo clippy --all-targets --target x86_64-pc-windows-msvc -- -D warnings
 cargo run
 ```
 
@@ -44,6 +45,16 @@ Or pass the folder containing the Obscura runtime files:
 ```
 
 The script runs formatting and tests, builds the release executable, then creates `dist\ObscuraBrowser` containing the application and the expected Obscura runtime files. It intentionally fails if a required runtime file is missing.
+
+## Automated verification
+
+Run the repository verification script to execute formatting, compilation, unit tests, Clippy, the four-tab Obscura runtime smoke test, and the optimized build:
+
+```powershell
+.\scripts\verify-windows.ps1
+```
+
+Add `-LaunchGui` to open the built app after automated checks. Interactive page input, downloads, tab switching, and close/reopen behavior must still be checked manually on the target PC.
 
 ## Current release status
 
