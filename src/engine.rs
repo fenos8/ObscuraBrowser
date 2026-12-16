@@ -64,7 +64,7 @@ fn default_data_dir() -> Result<PathBuf, String> {
 
 
 #[cfg(windows)]
-fn secure_data_directory(path: &std::path::Path) -> Result<(), String> {
+pub(crate) fn secure_data_directory(path: &std::path::Path) -> Result<(), String> {
     let username = std::env::var("USERNAME")
         .map_err(|_| "Не удалось определить текущую учётную запись Windows.".to_owned())?;
     let domain = std::env::var("USERDOMAIN").unwrap_or_default();
@@ -94,7 +94,7 @@ fn secure_data_directory(path: &std::path::Path) -> Result<(), String> {
 }
 
 #[cfg(not(windows))]
-fn secure_data_directory(_path: &std::path::Path) -> Result<(), String> {
+pub(crate) fn secure_data_directory(_path: &std::path::Path) -> Result<(), String> {
     Ok(())
 }
 
