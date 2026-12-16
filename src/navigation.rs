@@ -70,7 +70,6 @@ mod tests {
         assert!(result.starts_with("https://www.google.com/search?q="));
     }
 
-
     #[test]
     fn supports_alternate_search_providers() {
         assert_eq!(
