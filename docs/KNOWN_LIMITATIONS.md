@@ -5,7 +5,7 @@ These limitations are based on the upstream Obscura 0.2.9 interface and document
 - Obscura is a headless browser engine, not a complete desktop browser. This application supplies the desktop shell.
 - It does not provide Chromium feature parity. Some Web APIs, CSS behavior, service-worker behavior, native media, and compositor features may be incomplete.
 - CDP page screencasting is activity-driven. The application must acknowledge frames and handle missing or delayed frames.
-- JavaScript work on pages sharing one CDP connection can serialize; a CPU-heavy page can affect responsiveness.
+- Obscura serializes some JavaScript work within a shared CDP connection. ObscuraBrowser currently gives each tab its own CDP connection to keep tabs independent, which uses more engine resources; the UI and server are capped at four simultaneous tabs/connections.
 - The upstream CDP permission grant/reset methods are stubs. The application must not claim that normal browser permission prompts are enforced until this is implemented and tested.
 - The upstream CDP download behavior method is a stub. A real download manager requires application-side implementation.
 - Touch input is not implemented in the inspected upstream input domain; mouse, keyboard, and wheel input are the initial desktop target.
