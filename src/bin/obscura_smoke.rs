@@ -86,7 +86,11 @@ fn main() -> Result<()> {
     for index in 0..STRESS_TABS {
         ensure!(connected[index], "CDP client {} did not connect", index + 1);
         ensure!(page_loaded[index], "Tab {} did not load its URL", index + 1);
-        ensure!(rendered_frame[index], "Tab {} did not render a frame", index + 1);
+        ensure!(
+            rendered_frame[index],
+            "Tab {} did not render a frame",
+            index + 1
+        );
     }
 
     drop(clients);

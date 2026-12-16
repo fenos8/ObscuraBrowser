@@ -171,9 +171,9 @@ impl Storage {
     }
 
     pub fn load_downloads(&self) -> Result<Vec<DownloadRecord>> {
-        let mut statement = self.connection.prepare(
-            "SELECT filename, path, size FROM downloads ORDER BY id DESC LIMIT 100",
-        )?;
+        let mut statement = self
+            .connection
+            .prepare("SELECT filename, path, size FROM downloads ORDER BY id DESC LIMIT 100")?;
         let rows = statement.query_map([], |row| {
             Ok(DownloadRecord {
                 filename: row.get(0)?,

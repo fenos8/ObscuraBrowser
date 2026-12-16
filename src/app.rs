@@ -410,7 +410,11 @@ impl ObscuraApp {
                             self.persist_session();
                         }
                     }
-                    Some(CdpEvent::DownloadCompleted { filename, path, size }) => {
+                    Some(CdpEvent::DownloadCompleted {
+                        filename,
+                        path,
+                        size,
+                    }) => {
                         let download = DownloadRecord {
                             filename: filename.clone(),
                             path,
@@ -576,13 +580,20 @@ impl eframe::App for ObscuraApp {
                                         self.sync_address_from_tab();
                                         self.persist_session();
                                     }
-                                    if ui.small_button("×").on_hover_text("Закрыть вкладку").clicked() {
+                                    if ui
+                                        .small_button("×")
+                                        .on_hover_text("Закрыть вкладку")
+                                        .clicked()
+                                    {
                                         tab_to_close = Some(index);
                                     }
                                 });
                             }
                             if self.tabs.len() < MAX_TABS
-                                && ui.button("+").on_hover_text("Новая вкладка (Ctrl+T)").clicked()
+                                && ui
+                                    .button("+")
+                                    .on_hover_text("Новая вкладка (Ctrl+T)")
+                                    .clicked()
                             {
                                 self.new_tab();
                             }
@@ -738,7 +749,11 @@ impl eframe::App for ObscuraApp {
                             let label = download.filename.chars().take(18).collect::<String>();
                             ui.label(label).on_hover_text(&download.path);
                             ui.small(format_download_size(download.size));
-                            if ui.small_button("↗").on_hover_text("Показать файл в папке").clicked() {
+                            if ui
+                                .small_button("↗")
+                                .on_hover_text("Показать файл в папке")
+                                .clicked()
+                            {
                                 if let Err(error) = reveal_download(&download.path) {
                                     self.status = error;
                                 }
@@ -749,7 +764,8 @@ impl eframe::App for ObscuraApp {
                         match download_directory() {
                             Ok(path) => {
                                 if let Err(error) = Command::new("explorer.exe").arg(path).spawn() {
-                                    self.status = format!("Не удалось открыть папку загрузок: {error}");
+                                    self.status =
+                                        format!("Не удалось открыть папку загрузок: {error}");
                                 }
                             }
                             Err(error) => self.status = error,

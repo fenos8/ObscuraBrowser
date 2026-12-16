@@ -1,6 +1,4 @@
-use crate::downloads::{
-    filename_from_content_disposition, save_download, MAX_DOWNLOAD_BYTES,
-};
+use crate::downloads::{filename_from_content_disposition, save_download, MAX_DOWNLOAD_BYTES};
 use base64::Engine as _;
 use serde_json::{json, Value};
 use std::io::ErrorKind;
@@ -17,9 +15,19 @@ const FRAME_HEIGHT: u32 = 900;
 #[derive(Debug)]
 pub enum CdpEvent {
     Connected,
-    PageInfo { url: String, title: String },
-    DownloadCompleted { filename: String, path: String, size: u64 },
-    DownloadFailed { filename: String, reason: String },
+    PageInfo {
+        url: String,
+        title: String,
+    },
+    DownloadCompleted {
+        filename: String,
+        path: String,
+        size: u64,
+    },
+    DownloadFailed {
+        filename: String,
+        reason: String,
+    },
     Failed(String),
     Closed,
 }
@@ -408,8 +416,7 @@ fn run_session(
                                     ),
                                 });
                             } else {
-                                pending_downloads
-                                    .insert(request_id, PendingDownload { filename });
+                                pending_downloads.insert(request_id, PendingDownload { filename });
                             }
                         }
                     }
