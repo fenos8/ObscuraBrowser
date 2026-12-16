@@ -209,7 +209,9 @@ mod tests {
     #[test]
     fn latest_history_title_can_be_updated_after_page_load() {
         let storage = memory_storage();
-        storage.add_history("https://example.com", "https://example.com").unwrap();
+        storage
+            .add_history("https://example.com", "https://example.com")
+            .unwrap();
         storage
             .update_latest_history_title("https://example.com", "Example Domain")
             .unwrap();
