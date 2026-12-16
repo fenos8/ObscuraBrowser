@@ -1,0 +1,13 @@
+/target
+/dist
+*.log
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3
+*.db
+/profile/
+/data/
+.DS_Store
+Thumbs.db
