@@ -62,7 +62,6 @@ fn default_data_dir() -> Result<PathBuf, String> {
     Ok(root.join("ObscuraBrowser"))
 }
 
-
 #[cfg(windows)]
 pub(crate) fn secure_data_directory(path: &std::path::Path) -> Result<(), String> {
     let username = std::env::var("USERNAME")
@@ -88,7 +87,9 @@ pub(crate) fn secure_data_directory(path: &std::path::Path) -> Result<(), String
 
     if !output.status.success() {
         let detail = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("Не удалось ограничить доступ к данным браузера: {detail}"));
+        return Err(format!(
+            "Не удалось ограничить доступ к данным браузера: {detail}"
+        ));
     }
     Ok(())
 }
