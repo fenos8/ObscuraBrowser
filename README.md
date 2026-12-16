@@ -23,8 +23,8 @@ A native Windows desktop browser shell powered by the Obscura rendering engine (
 
 1. Native application shell and Obscura process lifecycle — initial implementation.
 2. CDP connection, page screencast rendering, and basic input forwarding — initial implementation; requires runtime validation.
-3. Independent tabs, durable bookmarks/history, and settings.
+3. Independent per-tab CDP targets and tab-specific page state; bookmarks/history persistence is implemented.
 4. Downloads implementation and security hardening.
-5. Automated tests, Windows packaging, and release validation.
+5. Automated tests and Windows release build checks are in CI; runtime packaging and release validation remain.
 
 See `docs/ARCHITECTURE.md` and `docs/KNOWN_LIMITATIONS.md` as they are added.
