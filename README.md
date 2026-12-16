@@ -2,7 +2,7 @@
 
 A native Windows desktop browser shell powered by the Obscura rendering engine (not Chromium, Electron, CEF, or WebView2).
 
- > Status: early development. The native shell and initial Obscura/CDP rendering pipeline are being implemented. No tested release build is available yet.
+> Status: early development. The native shell and initial Obscura/CDP rendering pipeline are being implemented. No tested release build is available yet.
 
 ## Design goals
 
