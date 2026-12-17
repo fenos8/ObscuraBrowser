@@ -770,7 +770,11 @@ impl eframe::App for ObscuraApp {
                     } else {
                         "Добавить закладку (Ctrl+D)"
                     };
-                    if ui.button(bookmark_label).on_hover_text(bookmark_hint).clicked() {
+                    if ui
+                        .button(bookmark_label)
+                        .on_hover_text(bookmark_hint)
+                        .clicked()
+                    {
                         self.toggle_current_bookmark();
                     }
                 });
