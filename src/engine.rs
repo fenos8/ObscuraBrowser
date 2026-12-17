@@ -327,7 +327,6 @@ mod tests {
     }
 }
 
-
 #[cfg(test)]
 mod event_channel_tests {
     use super::{receive_engine_event, EngineEvent};
