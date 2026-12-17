@@ -23,6 +23,7 @@ The project is an early native Windows desktop shell powered by the Obscura 0.2.
 - Reduced CDP screencast workload (JPEG quality 68, every second frame) and aligned the browser viewport/input mapping to 1280×720 (16:9).
 - Added a collapsible library sidebar so the page can use the full window width.
 - SQLite bookmarks, history, download index, settings, and persisted tab sessions.
+- Bookmark toolbar control now reflects the current page's saved state and toggles add/remove; Ctrl+D provides the same action.
 - History bounded to 5,000 records.
 - Windows profile-directory ACL restriction to the current account and SYSTEM.
 - SQLite secure-delete, in-memory temp storage, WAL, and busy-timeout defaults.
