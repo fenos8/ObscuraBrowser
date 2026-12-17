@@ -10,7 +10,7 @@ use tungstenite::stream::MaybeTlsStream;
 use tungstenite::{connect, Message, WebSocket};
 
 const FRAME_WIDTH: u32 = 1280;
-const FRAME_HEIGHT: u32 = 900;
+const FRAME_HEIGHT: u32 = 720;
 
 #[derive(Debug)]
 pub enum CdpEvent {
@@ -211,10 +211,10 @@ fn run_session(
         "Page.startScreencast",
         json!({
             "format": "jpeg",
-            "quality": 78,
+            "quality": 68,
             "maxWidth": FRAME_WIDTH,
             "maxHeight": FRAME_HEIGHT,
-            "everyNthFrame": 1
+            "everyNthFrame": 2
         }),
         Some(&session_id),
     )?;
