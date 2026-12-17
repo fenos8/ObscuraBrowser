@@ -269,6 +269,47 @@ impl ObscuraApp {
         }
     }
 
+    fn reconnect_missing_tabs(&mut self) {
+        let Some(endpoint) = self.engine_endpoint.clone() else {
+            self.status = "Сначала запустите движок Obscura.".to_owned();
+            return;
+        };
+
+        let missing_tabs = (0..self.tabs.len())
+            .filter(|tab_id| !self.cdp.contains_key(tab_id))
+            .collect::<Vec<_>>();
+        if missing_tabs.is_empty() {
+            self.status = "Все вкладки уже подключены к CDP.".to_owned();
+            return;
+        }
+
+        let mut errors = Vec::new();
+        let mut connected = 0;
+        for tab_id in missing_tabs {
+            match CdpClient::connect(endpoint.clone()) {
+                Ok(client) => {
+                    if let Some(tab) = self.tabs.get(tab_id) {
+                        if !tab.address.is_empty() {
+                            client.send(CdpCommand::Navigate(tab.address.clone()));
+                        }
+                    }
+                    self.cdp.insert(tab_id, client);
+                    connected += 1;
+                }
+                Err(error) => errors.push(format!("Вкладка {}: {error}", tab_id + 1)),
+            }
+        }
+
+        if errors.is_empty() {
+            self.status = format!("Переподключено вкладок: {connected}.");
+        } else {
+            self.status = format!(
+                "Переподключено вкладок: {connected}. Ошибки: {}",
+                errors.join("; ")
+            );
+        }
+    }
+
     fn poll_engine(&mut self) {
         let event = self.engine.as_ref().and_then(EngineSupervisor::try_event);
         match event {
@@ -813,6 +854,16 @@ impl eframe::App for ObscuraApp {
                     if let Some(endpoint) = &self.engine_endpoint {
                         ui.small("Локальный CDP endpoint:");
                         ui.small(endpoint);
+                        ui.small(format!(
+                            "Подключено вкладок: {} из {}",
+                            self.cdp.len(),
+                            self.tabs.len()
+                        ));
+                        if self.cdp.len() < self.tabs.len()
+                            && ui.button("Переподключить потерянные вкладки").clicked()
+                        {
+                            self.reconnect_missing_tabs();
+                        }
                     }
                     ui.small("Obscura 0.2.9");
                 });
