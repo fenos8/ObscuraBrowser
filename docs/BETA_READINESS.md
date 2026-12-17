@@ -1,6 +1,6 @@
 # Beta readiness report
 
-**Snapshot date:** 2026-12-16  
+**Snapshot date:** 2026-12-17  
 **Project:** ObscuraBrowser  
 **Branch:** \`feature/native-browser-shell\`  
 **Pull request:** #1 (draft)
@@ -18,6 +18,8 @@ The project is an early native Windows desktop shell powered by the Obscura 0.2.
 - Obscura process supervision, ready-file validation, loopback-only CDP, and process-tree shutdown.
 - CDP navigation, page metadata, screencast frames, pointer/keyboard/wheel forwarding, and SPA same-document navigation tracking.
 - Active-tab-only JPEG decoding to reduce unnecessary CPU work on background tabs.
+- Reduced CDP screencast workload (JPEG quality 68, every second frame) and aligned the browser viewport/input mapping to 1280×720 (16:9).
+- Added a collapsible library sidebar so the page can use the full window width.
 - SQLite bookmarks, history, download index, settings, and persisted tab sessions.
 - History bounded to 5,000 records.
 - Windows profile-directory ACL restriction to the current account and SYSTEM.
@@ -30,7 +32,7 @@ The project is an early native Windows desktop shell powered by the Obscura 0.2.
 
 - Previous completed runtime/build validation: [run 49783970727](https://github.com/fenos8/ObscuraBrowser/actions/runs/49783970727), commit \`085d98c2e8c3ed83a7cd9a184654ee3ae7f3b8af\`, passed formatting, compilation, 18 tests, Obscura 0.2.9 runtime verification, single-tab CDP navigation/rendering smoke test, release build, and artifact upload.
 - Run [49814619302](https://github.com/fenos8/ObscuraBrowser/actions/runs/49814619302), commit \`11d9931c5653dcd29e169f373a6d7e47422914c8\`, passed formatting, compilation, and all 18 tests. It failed Clippy because the CDP initialization path still used deprecated \`WebSocket::write_message\`; this has been replaced with \`send\`.
-- The new four-tab stress smoke test and download-manager changes require a fresh completed green CI run. They are not yet validated by this report.
+- The latest screencast, viewport, and sidebar changes require a fresh completed green CI run and local GUI retest. They are not yet validated by this report.
 
 ## Remaining beta blockers
 
