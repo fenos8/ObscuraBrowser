@@ -50,9 +50,23 @@ impl ObscuraApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let mut style = (*cc.egui_ctx.style()).clone();
         style.visuals = egui::Visuals::dark();
-        style.visuals.window_fill = egui::Color32::from_rgb(20, 22, 27);
-        style.visuals.panel_fill = egui::Color32::from_rgb(20, 22, 27);
-        style.spacing.item_spacing = egui::vec2(8.0, 8.0);
+        style.visuals.window_fill = egui::Color32::from_rgb(29, 27, 33);
+        style.visuals.panel_fill = egui::Color32::from_rgb(25, 24, 30);
+        style.visuals.extreme_bg_color = egui::Color32::from_rgb(17, 17, 22);
+        style.visuals.faint_bg_color = egui::Color32::from_rgb(38, 35, 43);
+        style.visuals.selection.bg_fill = egui::Color32::from_rgb(171, 105, 83);
+        style.visuals.selection.stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(245, 220, 202));
+        style.visuals.widgets.noninteractive.bg_fill = egui::Color32::from_rgb(31, 29, 36);
+        style.visuals.widgets.inactive.bg_fill = egui::Color32::from_rgb(48, 44, 53);
+        style.visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(68, 54, 57);
+        style.visuals.widgets.active.bg_fill = egui::Color32::from_rgb(112, 72, 65);
+        style.visuals.widgets.inactive.rounding = egui::Rounding::same(8.0);
+        style.visuals.widgets.hovered.rounding = egui::Rounding::same(8.0);
+        style.visuals.widgets.active.rounding = egui::Rounding::same(8.0);
+        style.visuals.window_rounding = egui::Rounding::same(12.0);
+        style.spacing.item_spacing = egui::vec2(9.0, 9.0);
+        style.spacing.button_padding = egui::vec2(12.0, 7.0);
+        style.spacing.interact_size.y = 34.0;
         cc.egui_ctx.set_style(style);
 
         let storage = match Storage::open() {
@@ -982,22 +996,156 @@ impl eframe::App for ObscuraApp {
                     }
                 }
             } else {
+                let bookmarks = self.bookmarks.iter().take(6).cloned().collect::<Vec<_>>();
                 ui.vertical_centered(|ui| {
-                    ui.add_space(ui.available_height() * 0.25);
-                    ui.heading("ObscuraBrowser");
-                    ui.add_space(8.0);
-                    ui.label("Нативная оболочка для движка Obscura");
-                    ui.add_space(20.0);
-                    ui.label("Подключите Obscura и откройте сайт через адресную строку.");
-                    ui.add_space(8.0);
-                    ui.colored_label(
-                        egui::Color32::from_rgb(220, 180, 110),
-                        "Рендеринг страниц выполняется самим движком Obscura.",
+                    ui.add_space((ui.available_height() * 0.16).clamp(48.0, 120.0));
+                    ui.label(
+                        egui::RichText::new("◈  OBSCURA")
+                            .size(15.0)
+                            .strong()
+                            .color(egui::Color32::from_rgb(222, 157, 125)),
                     );
-                    ui.add_space(18.0);
-                    if ui.button("Открыть новую вкладку").clicked() {
-                        self.new_tab();
+                    ui.add_space(10.0);
+                    ui.heading(
+                        egui::RichText::new("Всё начинается здесь")
+                            .size(30.0)
+                            .strong()
+                            .color(egui::Color32::from_rgb(245, 239, 233)),
+                    );
+                    ui.add_space(8.0);
+                    ui.label(
+                        egui::RichText::new("Ваше пространство для спокойного и удобного веб-сёрфинга")
+                            .size(14.0)
+                            .color(egui::Color32::from_rgb(171, 165, 174)),
+                    );
+                    ui.add_space(26.0);
+                    ui.set_max_width(620.0);
+                    egui::Frame::group(ui.style())
+                        .fill(egui::Color32::from_rgb(38, 35, 43))
+                        .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(67, 59, 67)))
+                        .inner_margin(egui::Margin::same(14.0))
+                        .rounding(egui::Rounding::same(14.0))
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                ui.label(
+                                    egui::RichText::new("⌕")
+                                        .size(22.0)
+                                        .color(egui::Color32::from_rgb(222, 157, 125)),
+                                );
+                                let search = ui.add(
+                                    egui::TextEdit::singleline(&mut self.address_input)
+                                        .hint_text("Найти в интернете или ввести адрес")
+                                        .desired_width(f32::INFINITY)
+                                        .margin(egui::vec2(8.0, 10.0)),
+                                );
+                                if search.lost_focus()
+                                    && ui.input(|input| input.key_pressed(egui::Key::Enter))
+                                {
+                                    self.navigate();
+                                }
+                                if ui.button("Перейти  →").clicked() {
+                                    self.navigate();
+                                }
+                                if self.address_focus {
+                                    search.request_focus();
+                                    self.address_focus = false;
+                                }
+                            });
+                        });
+                    ui.add_space(26.0);
+                    ui.with_layout(
+                        egui::Layout::left_to_right(egui::Align::Center)
+                            .with_main_justify(egui::Align::Center),
+                        |ui| {
+                            ui.label(
+                                egui::RichText::new("БЫСТРЫЙ ДОСТУП")
+                                    .size(10.0)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(156, 147, 158)),
+                            );
+                        },
+                    );
+                    ui.add_space(10.0);
+                    if bookmarks.is_empty() {
+                        ui.label(
+                            egui::RichText::new("Добавляйте сайты в закладки — они появятся здесь.")
+                                .color(egui::Color32::from_rgb(151, 145, 154)),
+                        );
+                    } else {
+                        ui.horizontal_wrapped(|ui| {
+                            for address in &bookmarks {
+                                let label = address
+                                    .trim_start_matches("https://")
+                                    .trim_start_matches("http://")
+                                    .split('/')
+                                    .next()
+                                    .unwrap_or(address);
+                                if ui
+                                    .add(
+                                        egui::Button::new(
+                                            egui::RichText::new(format!("◇  {}", label))
+                                                .color(egui::Color32::from_rgb(225, 215, 210)),
+                                        )
+                                        .fill(egui::Color32::from_rgb(43, 39, 47)),
+                                    )
+                                    .clicked()
+                                {
+                                    self.address_input = address.clone();
+                                    self.navigate();
+                                }
+                            }
+                        });
                     }
+                    ui.add_space(28.0);
+                    egui::Frame::group(ui.style())
+                        .fill(egui::Color32::from_rgb(32, 30, 37))
+                        .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(57, 51, 60)))
+                        .inner_margin(egui::Margin::same(16.0))
+                        .rounding(egui::Rounding::same(12.0))
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                ui.vertical(|ui| {
+                                    ui.label(
+                                        egui::RichText::new("Движок Obscura")
+                                            .strong()
+                                            .color(egui::Color32::from_rgb(238, 230, 225)),
+                                    );
+                                    ui.label(
+                                        egui::RichText::new(if self.engine_endpoint.is_some() {
+                                            "Готов к работе · можно открывать сайты"
+                                        } else {
+                                            "Подключите движок, чтобы загружать веб-страницы"
+                                        })
+                                        .size(12.0)
+                                        .color(egui::Color32::from_rgb(157, 150, 160)),
+                                    );
+                                });
+                                ui.with_layout(
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| {
+                                        if self.engine.is_none() {
+                                            if ui.button("Запустить движок").clicked() {
+                                                self.start_engine();
+                                            }
+                                        } else {
+                                            ui.label(
+                                                egui::RichText::new(&self.engine_status)
+                                                    .color(egui::Color32::from_rgb(169, 205, 166)),
+                                            );
+                                        }
+                                        if ui.button("Новая вкладка  +").clicked() {
+                                            self.new_tab();
+                                        }
+                                    },
+                                );
+                            });
+                        });
+                    ui.add_space(18.0);
+                    ui.label(
+                        egui::RichText::new("Приватность и управление данными остаются под вашим контролем.")
+                            .size(11.0)
+                            .color(egui::Color32::from_rgb(126, 120, 132)),
+                    );
                 });
             }
         });
