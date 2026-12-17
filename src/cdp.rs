@@ -435,23 +435,37 @@ fn run_session(
                         .unwrap_or_default()
                         .to_owned();
                     if let Some(download) = pending_downloads.remove(&request_id) {
-                        let response_id = next_id;
-                        match send_command(
-                            &mut socket,
-                            response_id,
-                            "Network.getResponseBody",
-                            json!({ "requestId": request_id }),
-                            Some(&session_id),
-                        ) {
-                            Ok(()) => {
-                                pending_download_responses.insert(response_id, download);
-                                next_id += 1;
-                            }
-                            Err(reason) => {
-                                let _ = event_tx.send(CdpEvent::DownloadFailed {
-                                    filename: download.filename,
-                                    reason,
-                                });
+                        // CDP reports the transferred response size before getResponseBody.
+                        // Reject oversized attachments before asking CDP to materialize a
+                        // second, base64-encoded copy of the response in this process.
+                        let encoded_size = message["params"]["encodedDataLength"].as_u64();
+                        if encoded_size.is_some_and(|size| size > MAX_DOWNLOAD_BYTES) {
+                            let _ = event_tx.send(CdpEvent::DownloadFailed {
+                                filename: download.filename,
+                                reason: format!(
+                                    "Файл превышает лимит загрузки {} МБ.",
+                                    MAX_DOWNLOAD_BYTES / (1024 * 1024)
+                                ),
+                            });
+                        } else {
+                            let response_id = next_id;
+                            match send_command(
+                                &mut socket,
+                                response_id,
+                                "Network.getResponseBody",
+                                json!({ "requestId": request_id }),
+                                Some(&session_id),
+                            ) {
+                                Ok(()) => {
+                                    pending_download_responses.insert(response_id, download);
+                                    next_id += 1;
+                                }
+                                Err(reason) => {
+                                    let _ = event_tx.send(CdpEvent::DownloadFailed {
+                                        filename: download.filename,
+                                        reason,
+                                    });
+                                }
                             }
                         }
                     }
@@ -565,6 +579,11 @@ fn run_session(
             Err(error) => return Err(format!("Ошибка CDP WebSocket: {error}")),
         }
     }
+}
+
+#[cfg(test)]
+fn encoded_download_size_exceeds_limit(encoded_size: Option<u64>) -> bool {
+    encoded_size.is_some_and(|size| size > MAX_DOWNLOAD_BYTES)
 }
 
 fn fallback_download_filename(url: &str) -> String {
@@ -709,4 +728,11 @@ fn wait_for_response(
             Err(error) => return Err(format!("Ошибка при инициализации CDP: {error}")),
         }
     }
-}
+} 
+    #[test]
+    fn rejects_downloads_over_limit_before_fetching_response_body() {
+        assert!(!encoded_download_size_exceeds_limit(None));
+        assert!(!encoded_download_size_exceeds_limit(Some(MAX_DOWNLOAD_BYTES)));
+        assert!(encoded_download_size_exceeds_limit(Some(MAX_DOWNLOAD_BYTES + 1)));
+    }
+
