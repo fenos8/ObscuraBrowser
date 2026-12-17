@@ -755,7 +755,6 @@ mod tests {
     }
 }
 
-
 #[cfg(test)]
 mod event_channel_tests {
     use super::{receive_cdp_event, CdpEvent};
