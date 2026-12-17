@@ -611,7 +611,11 @@ impl eframe::App for ObscuraApp {
 
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
-                    if ui.button("☰").on_hover_text("Показать или скрыть боковую панель").clicked() {
+                    if ui
+                        .button("☰")
+                        .on_hover_text("Показать или скрыть боковую панель")
+                        .clicked()
+                    {
                         self.sidebar_open = !self.sidebar_open;
                     }
                     if ui.button("⌂").on_hover_text("Домашняя страница").clicked()
@@ -680,10 +684,10 @@ impl eframe::App for ObscuraApp {
 
         if self.sidebar_open {
             egui::SidePanel::left("sidebar")
-            .resizable(true)
-            .default_width(190.0)
-            .width_range(145.0..=280.0)
-            .show(ctx, |ui| {
+                .resizable(true)
+                .default_width(190.0)
+                .width_range(145.0..=280.0)
+                .show(ctx, |ui| {
                 ui.heading("Obscura");
                 ui.separator();
                 ui.label("Библиотека");
