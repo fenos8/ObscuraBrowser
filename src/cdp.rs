@@ -439,7 +439,7 @@ fn run_session(
                         // Reject oversized attachments before asking CDP to materialize a
                         // second, base64-encoded copy of the response in this process.
                         let encoded_size = message["params"]["encodedDataLength"].as_u64();
-                        if encoded_size.is_some_and(|size| size > MAX_DOWNLOAD_BYTES) {
+                        if encoded_download_size_exceeds_limit(encoded_size) {
                             let _ = event_tx.send(CdpEvent::DownloadFailed {
                                 filename: download.filename,
                                 reason: format!(
