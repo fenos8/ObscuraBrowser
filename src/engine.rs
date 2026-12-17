@@ -2,7 +2,7 @@ use serde::Deserialize;
 use std::fs;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -42,7 +42,7 @@ impl EngineSupervisor {
     }
 
     pub fn try_event(&self) -> Option<EngineEvent> {
-        self.event_rx.try_recv().ok()
+        receive_engine_event(&self.event_rx)
     }
 
     pub fn stop(&self) {
@@ -53,6 +53,16 @@ impl EngineSupervisor {
 impl Drop for EngineSupervisor {
     fn drop(&mut self) {
         let _ = self.stop_tx.send(());
+    }
+}
+
+fn receive_engine_event(receiver: &Receiver<EngineEvent>) -> Option<EngineEvent> {
+    match receiver.try_recv() {
+        Ok(event) => Some(event),
+        Err(TryRecvError::Empty) => None,
+        Err(TryRecvError::Disconnected) => Some(EngineEvent::Failed {
+            reason: "Поток управления движком неожиданно завершился.".to_owned(),
+        }),
     }
 }
 
@@ -314,5 +324,31 @@ mod tests {
         let result = read_ready_endpoint(&path);
         let _ = fs::remove_file(path);
         assert!(result.is_err());
+    }
+}
+
+
+#[cfg(test)]
+mod event_channel_tests {
+    use super::{receive_engine_event, EngineEvent};
+    use std::sync::mpsc;
+
+    #[test]
+    fn reports_unexpected_supervisor_channel_disconnect() {
+        let (sender, receiver) = mpsc::channel();
+        drop(sender);
+
+        match receive_engine_event(&receiver) {
+            Some(EngineEvent::Failed { reason }) => {
+                assert!(reason.contains("неожиданно завершился"));
+            }
+            _ => panic!("Ожидалось событие об аварийном завершении супервизора."),
+        }
+    }
+
+    #[test]
+    fn keeps_empty_event_channel_non_blocking() {
+        let (_sender, receiver) = mpsc::channel();
+        assert!(receive_engine_event(&receiver).is_none());
     }
 }
