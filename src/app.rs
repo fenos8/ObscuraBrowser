@@ -43,6 +43,7 @@ pub struct ObscuraApp {
     home_url: String,
     search_provider: String,
     settings_open: bool,
+    sidebar_open: bool,
 }
 
 impl ObscuraApp {
@@ -132,6 +133,7 @@ impl ObscuraApp {
             home_url,
             search_provider,
             settings_open: false,
+            sidebar_open: false,
         }
     }
 
@@ -609,6 +611,9 @@ impl eframe::App for ObscuraApp {
 
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
+                    if ui.button("☰").on_hover_text("Показать или скрыть боковую панель").clicked() {
+                        self.sidebar_open = !self.sidebar_open;
+                    }
                     if ui.button("⌂").on_hover_text("Домашняя страница").clicked()
                     {
                         self.address_input = self.home_url.clone();
@@ -673,7 +678,8 @@ impl eframe::App for ObscuraApp {
                 });
             });
 
-        egui::SidePanel::left("sidebar")
+        if self.sidebar_open {
+            egui::SidePanel::left("sidebar")
             .resizable(true)
             .default_width(190.0)
             .width_range(145.0..=280.0)
@@ -800,6 +806,7 @@ impl eframe::App for ObscuraApp {
                 }
                 ui.small("Obscura 0.2.9");
             });
+        }
 
         egui::TopBottomPanel::bottom("status_bar").show(ctx, |ui| {
             ui.horizontal(|ui| {
