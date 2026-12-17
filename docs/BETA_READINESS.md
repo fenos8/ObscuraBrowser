@@ -33,14 +33,14 @@ The project is an early native Windows desktop shell powered by the Obscura 0.2.
 - Previous completed runtime/build validation: [run 49783970727](https://github.com/fenos8/ObscuraBrowser/actions/runs/49783970727), commit \`085d98c2e8c3ed83a7cd9a184654ee3ae7f3b8af\`, passed formatting, compilation, 18 tests, Obscura 0.2.9 runtime verification, single-tab CDP navigation/rendering smoke test, release build, and artifact upload.
 - Run [49814619302](https://github.com/fenos8/ObscuraBrowser/actions/runs/49814619302), commit \`11d9931c5653dcd29e169f373a6d7e47422914c8\`, passed formatting, compilation, and all 18 tests. It failed Clippy because the CDP initialization path still used deprecated \`WebSocket::write_message\`; this has been replaced with \`send\`.
 - CI run [50051028346](https://github.com/fenos8/ObscuraBrowser/actions/runs/50051028346), commit `acf927ea0ee1f6fabf257d008002b014a6eff29f`, completed successfully: formatting, application check, tests, Clippy, Obscura 0.2.9 runtime verification, four-tab CDP/rendering smoke test, Release build, and Windows executable artifact upload all passed. This does not replace local GUI, clean-machine, security, performance, or legal validation.
-- Attachment bookkeeping is now capped at four concurrent pending downloads. The 50 MiB post-body check still occurs after CDP returns the response body; streaming-to-disk and a hard pre-allocation memory bound remain unresolved.
+- Attachment bookkeeping is capped at four concurrent pending downloads. The CDP flow now checks `Network.loadingFinished.encodedDataLength` and rejects responses above 50 MiB before issuing `Network.getResponseBody`, avoiding an additional large response-body copy in the application. This is not a hard network-memory bound: the engine may already have buffered response data internally, and unknown/missing size metadata still falls back to the existing post-body check. Streaming-to-disk remains unresolved.
 
 ## Remaining beta blockers
 
 | Area | State | Required evidence |
 |---|---|---|
 | Final CI | Passed on commit `acf927ea0ee1f6fabf257d008002b014a6eff29f` (run 50051028346) | Re-run after any subsequent source change; local GUI, clean-machine, security, performance, and legal validation remain separate gates |
-| Downloads | Limited attachment support | Test real attachment responses, filename edge cases, duplicate names, interrupted transfers, and files over the size cap |
+| Downloads | Limited attachment support; pre-body CDP size check added | Test real attachment responses, confirm `encodedDataLength` behavior in Obscura 0.2.9, filename edge cases, duplicate names, interrupted transfers, and files over the size cap |
 | Download lifecycle | No pause/resume/cancel or streaming-to-disk | Decide whether these are beta requirements; implement before claiming full download-manager parity |
 | Local Windows test | Not performed by the assistant | Run \`scripts/verify-windows.ps1\` on the target PC and manually test GUI, navigation, input, tabs, downloads, and shutdown |
 | Clean-machine install | Not performed | Test package on a clean Windows account without Rust development tools |
