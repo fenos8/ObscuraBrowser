@@ -163,10 +163,18 @@ impl Storage {
     }
 
     pub fn add_download(&self, download: &DownloadRecord) -> Result<()> {
-        self.connection.execute(
+        let transaction = self.connection.unchecked_transaction()?;
+        transaction.execute(
             "INSERT INTO downloads (filename, path, size) VALUES (?1, ?2, ?3)",
             params![download.filename, download.path, download.size as i64],
         )?;
+        transaction.execute(
+            "DELETE FROM downloads WHERE id NOT IN (
+                SELECT id FROM downloads ORDER BY id DESC LIMIT 500
+            )",
+            [],
+        )?;
+        transaction.commit()?;
         Ok(())
     }
 
@@ -331,6 +339,30 @@ mod tests {
         assert_eq!(downloads.len(), 2);
         assert_eq!(downloads[0].filename, "second.pdf");
         assert_eq!(downloads[1].filename, "first.txt");
+    }
+
+    #[test]
+    fn download_history_is_bounded_to_500_records() {
+        let storage = memory_storage();
+        for index in 0..505 {
+            let download = DownloadRecord {
+                filename: format!("file-{index}.txt"),
+                path: format!("C:\\Downloads\\file-{index}.txt"),
+                size: index,
+            };
+            storage.add_download(&download).unwrap();
+        }
+
+        let count: i64 = storage
+            .connection
+            .query_row("SELECT COUNT(*) FROM downloads", [], |row| row.get(0))
+            .unwrap();
+        let downloads = storage.load_downloads().unwrap();
+
+        assert_eq!(count, 500);
+        assert_eq!(downloads.len(), 100);
+        assert_eq!(downloads[0].filename, "file-504.txt");
+        assert_eq!(downloads[99].filename, "file-405.txt");
     }
 
     #[test]
