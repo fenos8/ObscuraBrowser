@@ -1010,7 +1010,7 @@ fn page_coordinates(rect: egui::Rect, pos: egui::Pos2) -> (f64, f64) {
     let width = rect.width().max(1.0);
     let height = rect.height().max(1.0);
     let x = ((pos.x - rect.left()) / width * 1280.0).clamp(0.0, 1279.0);
-    let y = ((pos.y - rect.top()) / height * 900.0).clamp(0.0, 899.0);
+    let y = ((pos.y - rect.top()) / height * 720.0).clamp(0.0, 719.0);
     (x as f64, y as f64)
 }
 
