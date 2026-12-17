@@ -11,6 +11,8 @@ use tungstenite::{connect, Message, WebSocket};
 
 const FRAME_WIDTH: u32 = 1280;
 const FRAME_HEIGHT: u32 = 720;
+// Bound attachment bookkeeping so a page cannot accumulate unlimited pending requests.
+const MAX_PENDING_DOWNLOADS: usize = 4;
 
 #[derive(Debug)]
 pub enum CdpEvent {
@@ -414,6 +416,13 @@ fn run_session(
                                         "Файл превышает лимит {} МБ.",
                                         MAX_DOWNLOAD_BYTES / (1024 * 1024)
                                     ),
+                                });
+                            } else if pending_downloads.len() + pending_download_responses.len()
+                                >= MAX_PENDING_DOWNLOADS
+                            {
+                                let _ = event_tx.send(CdpEvent::DownloadFailed {
+                                    filename,
+                                    reason: "Слишком много одновременных загрузок. Дождитесь завершения текущих.".to_owned(),
                                 });
                             } else {
                                 pending_downloads.insert(request_id, PendingDownload { filename });
