@@ -32,7 +32,8 @@ The project is an early native Windows desktop shell powered by the Obscura 0.2.
 
 - Previous completed runtime/build validation: [run 49783970727](https://github.com/fenos8/ObscuraBrowser/actions/runs/49783970727), commit \`085d98c2e8c3ed83a7cd9a184654ee3ae7f3b8af\`, passed formatting, compilation, 18 tests, Obscura 0.2.9 runtime verification, single-tab CDP navigation/rendering smoke test, release build, and artifact upload.
 - Run [49814619302](https://github.com/fenos8/ObscuraBrowser/actions/runs/49814619302), commit \`11d9931c5653dcd29e169f373a6d7e47422914c8\`, passed formatting, compilation, and all 18 tests. It failed Clippy because the CDP initialization path still used deprecated \`WebSocket::write_message\`; this has been replaced with \`send\`.
-- The latest screencast, viewport, and sidebar changes require a fresh completed green CI run and local GUI retest. They are not yet validated by this report.
+- CI run [50051028346](https://github.com/fenos8/ObscuraBrowser/actions/runs/50051028346), commit `acf927ea0ee1f6fabf257d008002b014a6eff29f`, completed successfully: formatting, application check, tests, Clippy, Obscura 0.2.9 runtime verification, four-tab CDP/rendering smoke test, Release build, and Windows executable artifact upload all passed. This does not replace local GUI, clean-machine, security, performance, or legal validation.
+- Attachment bookkeeping is now capped at four concurrent pending downloads. The 50 MiB post-body check still occurs after CDP returns the response body; streaming-to-disk and a hard pre-allocation memory bound remain unresolved.
 
 ## Remaining beta blockers
 
