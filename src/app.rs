@@ -55,7 +55,8 @@ impl ObscuraApp {
         style.visuals.extreme_bg_color = egui::Color32::from_rgb(17, 17, 22);
         style.visuals.faint_bg_color = egui::Color32::from_rgb(38, 35, 43);
         style.visuals.selection.bg_fill = egui::Color32::from_rgb(171, 105, 83);
-        style.visuals.selection.stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(245, 220, 202));
+        style.visuals.selection.stroke =
+            egui::Stroke::new(1.0, egui::Color32::from_rgb(245, 220, 202));
         style.visuals.widgets.noninteractive.bg_fill = egui::Color32::from_rgb(31, 29, 36);
         style.visuals.widgets.inactive.bg_fill = egui::Color32::from_rgb(48, 44, 53);
         style.visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(68, 54, 57);
@@ -1014,9 +1015,11 @@ impl eframe::App for ObscuraApp {
                     );
                     ui.add_space(8.0);
                     ui.label(
-                        egui::RichText::new("Ваше пространство для спокойного и удобного веб-сёрфинга")
-                            .size(14.0)
-                            .color(egui::Color32::from_rgb(171, 165, 174)),
+                        egui::RichText::new(
+                            "Ваше пространство для спокойного и удобного веб-сёрфинга",
+                        )
+                        .size(14.0)
+                        .color(egui::Color32::from_rgb(171, 165, 174)),
                     );
                     ui.add_space(26.0);
                     ui.set_max_width(620.0);
@@ -1068,8 +1071,10 @@ impl eframe::App for ObscuraApp {
                     ui.add_space(10.0);
                     if bookmarks.is_empty() {
                         ui.label(
-                            egui::RichText::new("Добавляйте сайты в закладки — они появятся здесь.")
-                                .color(egui::Color32::from_rgb(151, 145, 154)),
+                            egui::RichText::new(
+                                "Добавляйте сайты в закладки — они появятся здесь.",
+                            )
+                            .color(egui::Color32::from_rgb(151, 145, 154)),
                         );
                     } else {
                         ui.horizontal_wrapped(|ui| {
@@ -1124,7 +1129,8 @@ impl eframe::App for ObscuraApp {
                                     egui::Layout::right_to_left(egui::Align::Center),
                                     |ui| {
                                         if self.engine.is_none() {
-                                            if ui.button("Запустить движок").clicked() {
+                                            if ui.button("Запустить движок").clicked()
+                                            {
                                                 self.start_engine();
                                             }
                                         } else {
@@ -1142,9 +1148,11 @@ impl eframe::App for ObscuraApp {
                         });
                     ui.add_space(18.0);
                     ui.label(
-                        egui::RichText::new("Приватность и управление данными остаются под вашим контролем.")
-                            .size(11.0)
-                            .color(egui::Color32::from_rgb(126, 120, 132)),
+                        egui::RichText::new(
+                            "Приватность и управление данными остаются под вашим контролем.",
+                        )
+                        .size(11.0)
+                        .color(egui::Color32::from_rgb(126, 120, 132)),
                     );
                 });
             }
