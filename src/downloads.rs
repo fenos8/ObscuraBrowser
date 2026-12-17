@@ -66,10 +66,7 @@ fn percent_decode(value: &str) -> String {
 }
 
 pub fn sanitize_filename(input: &str) -> String {
-    let component = input
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or("download");
+    let component = input.rsplit(['/', '\\']).next().unwrap_or("download");
     let mut filename = component
         .chars()
         .filter(|character| {
