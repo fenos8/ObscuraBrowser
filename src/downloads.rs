@@ -25,24 +25,89 @@ pub fn download_directory() -> Result<PathBuf, String> {
 
 pub fn filename_from_content_disposition(value: &str) -> Option<String> {
     let mut fallback = None;
-    for parameter in value.split(';').skip(1) {
-        let Some((name, raw_value)) = parameter.trim().split_once('=') else {
+    let mut extended = None;
+
+    for parameter in split_header_parameters(value).into_iter().skip(1) {
+        let Some((name, raw_value)) = parameter.split_once('=') else {
             continue;
         };
         let name = name.trim();
-        let raw_value = raw_value.trim().trim_matches('"');
+        let raw_value = unquote_header_value(raw_value.trim());
+
         if name.eq_ignore_ascii_case("filename*") {
-            let encoded = raw_value
-                .split_once("''")
-                .map(|(_, encoded)| encoded)
-                .unwrap_or(raw_value);
-            return Some(sanitize_filename(&percent_decode(encoded)));
-        }
-        if name.eq_ignore_ascii_case("filename") {
-            fallback = Some(sanitize_filename(raw_value));
+            extended = decode_extended_filename(&raw_value);
+        } else if name.eq_ignore_ascii_case("filename") {
+            fallback = Some(sanitize_filename(&raw_value));
         }
     }
-    fallback
+
+    extended.or(fallback)
+}
+
+fn split_header_parameters(value: &str) -> Vec<String> {
+    let mut parameters = Vec::new();
+    let mut current = String::new();
+    let mut quoted = false;
+    let mut escaped = false;
+
+    for character in value.chars() {
+        if escaped {
+            current.push(character);
+            escaped = false;
+            continue;
+        }
+        match character {
+            '\\\\' if quoted => {
+                current.push(character);
+                escaped = true;
+            }
+            '"' => {
+                quoted = !quoted;
+                current.push(character);
+            }
+            ';' if !quoted => {
+                parameters.push(std::mem::take(&mut current));
+            }
+            _ => current.push(character),
+        }
+    }
+    parameters.push(current);
+    parameters
+}
+
+fn unquote_header_value(value: &str) -> String {
+    let value = value.trim();
+    let Some(inner) = value.strip_prefix('"').and_then(|v| v.strip_suffix('"')) else {
+        return value.to_owned();
+    };
+
+    let mut unquoted = String::with_capacity(inner.len());
+    let mut escaped = false;
+    for character in inner.chars() {
+        if escaped {
+            unquoted.push(character);
+            escaped = false;
+        } else if character == '\\\\' {
+            escaped = true;
+        } else {
+            unquoted.push(character);
+        }
+    }
+    if escaped {
+        unquoted.push('\\\\');
+    }
+    unquoted
+}
+
+fn decode_extended_filename(value: &str) -> Option<String> {
+    let mut parts = value.splitn(3, '\\'');
+    let charset = parts.next()?;
+    let _language = parts.next()?;
+    let encoded = parts.next()?;
+    if !charset.eq_ignore_ascii_case("utf-8") {
+        return None;
+    }
+    Some(sanitize_filename(&percent_decode(encoded)))
 }
 
 fn percent_decode(value: &str) -> String {
@@ -205,6 +270,36 @@ mod tests {
                 "attachment; filename*=UTF-8''%D1%82%D0%B5%D1%81%D1%82.txt"
             ),
             Some("тест.txt".to_owned())
+        );
+    }
+
+    #[test]
+    fn parses_quoted_filename_with_semicolon_and_escaped_quote() {
+        assert_eq!(
+            filename_from_content_disposition(
+                r#"attachment; filename="quarter; \\"final\\".pdf""#
+            ),
+            Some("quarter; \\"final\\".pdf".to_owned())
+        );
+    }
+
+    #[test]
+    fn prefers_valid_utf8_extended_filename_over_fallback() {
+        assert_eq!(
+            filename_from_content_disposition(
+                "attachment; filename=plain.txt; filename*=UTF-8''%D1%82%D0%B5%D1%81%D1%82.txt"
+            ),
+            Some("тест.txt".to_owned())
+        );
+    }
+
+    #[test]
+    fn uses_fallback_for_unsupported_extended_charset() {
+        assert_eq!(
+            filename_from_content_disposition(
+                "attachment; filename=plain.txt; filename*=ISO-8859-1''caf%E9.txt"
+            ),
+            Some("plain.txt".to_owned())
         );
     }
 
