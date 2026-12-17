@@ -100,7 +100,7 @@ impl CdpClient {
     }
 
     pub fn try_event(&self) -> Option<CdpEvent> {
-        self.event_rx.try_recv().ok()
+        receive_cdp_event(&self.event_rx)
     }
 
     pub fn take_latest_frame(&self) -> Option<Vec<u8>> {
@@ -111,6 +111,16 @@ impl CdpClient {
 impl Drop for CdpClient {
     fn drop(&mut self) {
         let _ = self.command_tx.send(CdpCommand::Close);
+    }
+}
+
+fn receive_cdp_event(receiver: &Receiver<CdpEvent>) -> Option<CdpEvent> {
+    match receiver.try_recv() {
+        Ok(event) => Some(event),
+        Err(TryRecvError::Empty) => None,
+        Err(TryRecvError::Disconnected) => Some(CdpEvent::Failed(
+            "CDP-поток вкладки неожиданно завершился.".to_owned(),
+        )),
     }
 }
 
@@ -742,5 +752,31 @@ mod tests {
         assert!(encoded_download_size_exceeds_limit(Some(
             MAX_DOWNLOAD_BYTES + 1
         )));
+    }
+}
+
+
+#[cfg(test)]
+mod event_channel_tests {
+    use super::{receive_cdp_event, CdpEvent};
+    use std::sync::mpsc;
+
+    #[test]
+    fn reports_unexpected_cdp_worker_exit() {
+        let (sender, receiver) = mpsc::channel();
+        drop(sender);
+
+        match receive_cdp_event(&receiver) {
+            Some(CdpEvent::Failed(reason)) => {
+                assert!(reason.contains("CDP-поток"));
+            }
+            _ => panic!("Ожидалось событие об аварийном завершении CDP."),
+        }
+    }
+
+    #[test]
+    fn keeps_empty_cdp_event_channel_non_blocking() {
+        let (_sender, receiver) = mpsc::channel();
+        assert!(receive_cdp_event(&receiver).is_none());
     }
 }
