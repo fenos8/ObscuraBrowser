@@ -39,7 +39,7 @@ The project is an early native Windows desktop shell powered by the Obscura 0.2.
 
 | Area | State | Required evidence |
 |---|---|---|
-| Final CI | Pending after current changes | One completed green run on the final branch head, including Clippy, four-tab smoke test, release build, and artifact upload |
+| Final CI | Passed on commit `acf927ea0ee1f6fabf257d008002b014a6eff29f` (run 50051028346) | Re-run after any subsequent source change; local GUI, clean-machine, security, performance, and legal validation remain separate gates |
 | Downloads | Limited attachment support | Test real attachment responses, filename edge cases, duplicate names, interrupted transfers, and files over the size cap |
 | Download lifecycle | No pause/resume/cancel or streaming-to-disk | Decide whether these are beta requirements; implement before claiming full download-manager parity |
 | Local Windows test | Not performed by the assistant | Run \`scripts/verify-windows.ps1\` on the target PC and manually test GUI, navigation, input, tabs, downloads, and shutdown |
