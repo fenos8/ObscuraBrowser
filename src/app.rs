@@ -1057,8 +1057,7 @@ impl eframe::App for ObscuraApp {
                         });
                     ui.add_space(26.0);
                     ui.with_layout(
-                        egui::Layout::left_to_right(egui::Align::Center)
-                            .with_main_justify(true),
+                        egui::Layout::left_to_right(egui::Align::Center).with_main_justify(true),
                         |ui| {
                             ui.label(
                                 egui::RichText::new("БЫСТРЫЙ ДОСТУП")
