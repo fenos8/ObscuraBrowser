@@ -688,128 +688,134 @@ impl eframe::App for ObscuraApp {
                 .default_width(190.0)
                 .width_range(145.0..=280.0)
                 .show(ctx, |ui| {
-                ui.heading("Obscura");
-                ui.separator();
-                ui.label("Библиотека");
-                let bookmarks = self.bookmarks.clone();
-                ui.collapsing(format!("Закладки ({})", bookmarks.len()), |ui| {
-                    let mut remove_bookmark = None;
-                    for address in bookmarks.iter().take(20) {
-                        let label = address.chars().take(30).collect::<String>();
-                        ui.horizontal(|ui| {
+                    ui.heading("Obscura");
+                    ui.separator();
+                    ui.label("Библиотека");
+                    let bookmarks = self.bookmarks.clone();
+                    ui.collapsing(format!("Закладки ({})", bookmarks.len()), |ui| {
+                        let mut remove_bookmark = None;
+                        for address in bookmarks.iter().take(20) {
+                            let label = address.chars().take(30).collect::<String>();
+                            ui.horizontal(|ui| {
+                                if ui.small_button(label).clicked() {
+                                    self.address_input = address.clone();
+                                    self.navigate();
+                                }
+                                if ui
+                                    .small_button("×")
+                                    .on_hover_text("Удалить закладку")
+                                    .clicked()
+                                {
+                                    remove_bookmark = Some(address.clone());
+                                }
+                            });
+                        }
+                        if let Some(address) = remove_bookmark {
+                            if let Some(storage) = &self.storage {
+                                match storage.remove_bookmark(&address) {
+                                    Ok(()) => {
+                                        self.bookmarks.retain(|item| item != &address);
+                                        self.status = "Закладка удалена.".to_owned();
+                                    }
+                                    Err(error) => {
+                                        self.status =
+                                            format!("Не удалось удалить закладку: {error}")
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    let history = self.history.clone();
+                    ui.collapsing(format!("История ({})", history.len()), |ui| {
+                        for address in history.iter().take(20) {
+                            let label = address.chars().take(30).collect::<String>();
                             if ui.small_button(label).clicked() {
                                 self.address_input = address.clone();
                                 self.navigate();
                             }
-                            if ui
-                                .small_button("×")
-                                .on_hover_text("Удалить закладку")
-                                .clicked()
-                            {
-                                remove_bookmark = Some(address.clone());
-                            }
-                        });
-                    }
-                    if let Some(address) = remove_bookmark {
-                        if let Some(storage) = &self.storage {
-                            match storage.remove_bookmark(&address) {
-                                Ok(()) => {
-                                    self.bookmarks.retain(|item| item != &address);
-                                    self.status = "Закладка удалена.".to_owned();
-                                }
-                                Err(error) => {
-                                    self.status = format!("Не удалось удалить закладку: {error}")
-                                }
-                            }
                         }
-                    }
-                });
-                let history = self.history.clone();
-                ui.collapsing(format!("История ({})", history.len()), |ui| {
-                    for address in history.iter().take(20) {
-                        let label = address.chars().take(30).collect::<String>();
-                        if ui.small_button(label).clicked() {
-                            self.address_input = address.clone();
-                            self.navigate();
-                        }
-                    }
-                    if !history.is_empty() && ui.small_button("Очистить историю").clicked()
-                    {
-                        if let Some(storage) = &self.storage {
-                            match storage.clear_history() {
-                                Ok(()) => {
-                                    self.history.clear();
-                                    self.status = "История очищена.".to_owned();
+                        if !history.is_empty() && ui.small_button("Очистить историю").clicked()
+                        {
+                            if let Some(storage) = &self.storage {
+                                match storage.clear_history() {
+                                    Ok(()) => {
+                                        self.history.clear();
+                                        self.status = "История очищена.".to_owned();
+                                    }
+                                    Err(error) => {
+                                        self.status =
+                                            format!("Не удалось очистить историю: {error}")
+                                    }
                                 }
-                                Err(error) => {
-                                    self.status = format!("Не удалось очистить историю: {error}")
-                                }
-                            }
-                        } else {
-                            self.history.clear();
-                            self.status =
+                            } else {
+                                self.history.clear();
+                                self.status =
                                 "Локальное хранилище недоступно; очищена только история в памяти."
                                     .to_owned();
-                        }
-                    }
-                });
-                let downloads = self.downloads.clone();
-                ui.collapsing(format!("Загрузки ({})", downloads.len()), |ui| {
-                    if downloads.is_empty() {
-                        ui.small("Здесь появятся файлы, загруженные со страниц.");
-                    }
-                    for download in downloads.iter().take(12) {
-                        ui.horizontal(|ui| {
-                            let label = download.filename.chars().take(18).collect::<String>();
-                            ui.label(label).on_hover_text(&download.path);
-                            ui.small(format_download_size(download.size));
-                            if ui
-                                .small_button("↗")
-                                .on_hover_text("Показать файл в папке")
-                                .clicked()
-                            {
-                                if let Err(error) = reveal_download(&download.path) {
-                                    self.status = error;
-                                }
                             }
-                        });
-                    }
-                    if ui.button("Открыть папку загрузок").clicked() {
-                        match download_directory() {
-                            Ok(path) => {
-                                if let Err(error) = Command::new("explorer.exe").arg(path).spawn() {
-                                    self.status =
-                                        format!("Не удалось открыть папку загрузок: {error}");
-                                }
-                            }
-                            Err(error) => self.status = error,
                         }
+                    });
+                    let downloads = self.downloads.clone();
+                    ui.collapsing(format!("Загрузки ({})", downloads.len()), |ui| {
+                        if downloads.is_empty() {
+                            ui.small("Здесь появятся файлы, загруженные со страниц.");
+                        }
+                        for download in downloads.iter().take(12) {
+                            ui.horizontal(|ui| {
+                                let label = download.filename.chars().take(18).collect::<String>();
+                                ui.label(label).on_hover_text(&download.path);
+                                ui.small(format_download_size(download.size));
+                                if ui
+                                    .small_button("↗")
+                                    .on_hover_text("Показать файл в папке")
+                                    .clicked()
+                                {
+                                    if let Err(error) = reveal_download(&download.path) {
+                                        self.status = error;
+                                    }
+                                }
+                            });
+                        }
+                        if ui.button("Открыть папку загрузок").clicked() {
+                            match download_directory() {
+                                Ok(path) => {
+                                    if let Err(error) =
+                                        Command::new("explorer.exe").arg(path).spawn()
+                                    {
+                                        self.status =
+                                            format!("Не удалось открыть папку загрузок: {error}");
+                                    }
+                                }
+                                Err(error) => self.status = error,
+                            }
+                        }
+                        ui.small(
+                            "Автосохранение вложений до 50 МБ с Content-Disposition: attachment.",
+                        );
+                    });
+                    ui.separator();
+                    ui.label("Движок Obscura");
+                    let engine_color = if self.engine_endpoint.is_some() {
+                        egui::Color32::LIGHT_GREEN
+                    } else if self.engine_status == "Ошибка" {
+                        egui::Color32::LIGHT_RED
+                    } else {
+                        egui::Color32::YELLOW
+                    };
+                    ui.colored_label(engine_color, &self.engine_status);
+                    if self.engine.is_none() {
+                        if ui.button("Запустить движок").clicked() {
+                            self.start_engine();
+                        }
+                    } else if ui.button("Остановить движок").clicked() {
+                        self.stop_engine();
                     }
-                    ui.small("Автосохранение вложений до 50 МБ с Content-Disposition: attachment.");
+                    if let Some(endpoint) = &self.engine_endpoint {
+                        ui.small("Локальный CDP endpoint:");
+                        ui.small(endpoint);
+                    }
+                    ui.small("Obscura 0.2.9");
                 });
-                ui.separator();
-                ui.label("Движок Obscura");
-                let engine_color = if self.engine_endpoint.is_some() {
-                    egui::Color32::LIGHT_GREEN
-                } else if self.engine_status == "Ошибка" {
-                    egui::Color32::LIGHT_RED
-                } else {
-                    egui::Color32::YELLOW
-                };
-                ui.colored_label(engine_color, &self.engine_status);
-                if self.engine.is_none() {
-                    if ui.button("Запустить движок").clicked() {
-                        self.start_engine();
-                    }
-                } else if ui.button("Остановить движок").clicked() {
-                    self.stop_engine();
-                }
-                if let Some(endpoint) = &self.engine_endpoint {
-                    ui.small("Локальный CDP endpoint:");
-                    ui.small(endpoint);
-                }
-                ui.small("Obscura 0.2.9");
-            });
         }
 
         egui::TopBottomPanel::bottom("status_bar").show(ctx, |ui| {
