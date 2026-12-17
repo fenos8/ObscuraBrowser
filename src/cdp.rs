@@ -581,7 +581,6 @@ fn run_session(
     }
 }
 
-#[cfg(test)]
 fn encoded_download_size_exceeds_limit(encoded_size: Option<u64>) -> bool {
     encoded_size.is_some_and(|size| size > MAX_DOWNLOAD_BYTES)
 }
@@ -729,10 +728,15 @@ fn wait_for_response(
         }
     }
 } 
+#[cfg(test)]
+mod tests {
+    use super::encoded_download_size_exceeds_limit;
+    use crate::downloads::MAX_DOWNLOAD_BYTES;
+
     #[test]
     fn rejects_downloads_over_limit_before_fetching_response_body() {
         assert!(!encoded_download_size_exceeds_limit(None));
         assert!(!encoded_download_size_exceeds_limit(Some(MAX_DOWNLOAD_BYTES)));
         assert!(encoded_download_size_exceeds_limit(Some(MAX_DOWNLOAD_BYTES + 1)));
     }
-
+}
