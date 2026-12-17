@@ -57,7 +57,7 @@ fn split_header_parameters(value: &str) -> Vec<String> {
             continue;
         }
         match character {
-            '\\\\' if quoted => {
+            '\\' if quoted => {
                 current.push(character);
                 escaped = true;
             }
@@ -87,20 +87,20 @@ fn unquote_header_value(value: &str) -> String {
         if escaped {
             unquoted.push(character);
             escaped = false;
-        } else if character == '\\\\' {
+        } else if character == '\\' {
             escaped = true;
         } else {
             unquoted.push(character);
         }
     }
     if escaped {
-        unquoted.push('\\\\');
+        unquoted.push('\\');
     }
     unquoted
 }
 
 fn decode_extended_filename(value: &str) -> Option<String> {
-    let mut parts = value.splitn(3, '\\'');
+    let mut parts = value.splitn(3, '\'');
     let charset = parts.next()?;
     let _language = parts.next()?;
     let encoded = parts.next()?;
