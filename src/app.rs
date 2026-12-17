@@ -1025,7 +1025,10 @@ impl eframe::App for ObscuraApp {
                     ui.set_max_width(620.0);
                     egui::Frame::group(ui.style())
                         .fill(egui::Color32::from_rgb(38, 35, 43))
-                        .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(67, 59, 67)))
+                        .stroke(egui::Stroke::new(
+                            1.0_f32,
+                            egui::Color32::from_rgb(67, 59, 67),
+                        ))
                         .inner_margin(egui::Margin::same(14.0))
                         .rounding(egui::Rounding::same(14.0))
                         .show(ui, |ui| {
@@ -1103,7 +1106,10 @@ impl eframe::App for ObscuraApp {
                     ui.add_space(28.0);
                     egui::Frame::group(ui.style())
                         .fill(egui::Color32::from_rgb(32, 30, 37))
-                        .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(57, 51, 60)))
+                        .stroke(egui::Stroke::new(
+                            1.0_f32,
+                            egui::Color32::from_rgb(57, 51, 60),
+                        ))
                         .inner_margin(egui::Margin::same(16.0))
                         .rounding(egui::Rounding::same(12.0))
                         .show(ui, |ui| {
