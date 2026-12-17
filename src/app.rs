@@ -1010,6 +1010,7 @@ impl eframe::App for ObscuraApp {
                                         | egui::Key::T
                                         | egui::Key::W
                                         | egui::Key::R
+                                        | egui::Key::D
                                         | egui::Key::Tab
                                         | egui::Key::Num1
                                         | egui::Key::Num2
