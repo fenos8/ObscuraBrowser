@@ -284,6 +284,48 @@ impl ObscuraApp {
         }
     }
 
+    fn toggle_current_bookmark(&mut self) {
+        let Some(address) = self
+            .tabs
+            .get(self.active_tab)
+            .map(|tab| tab.address.clone())
+            .filter(|address| !address.is_empty())
+        else {
+            self.status = "Сначала откройте страницу, которую хотите сохранить.".to_owned();
+            return;
+        };
+
+        if self.bookmarks.iter().any(|bookmark| bookmark == &address) {
+            let Some(storage) = &self.storage else {
+                self.status = "Хранилище недоступно.".to_owned();
+                return;
+            };
+            match storage.remove_bookmark(&address) {
+                Ok(()) => {
+                    self.bookmarks.retain(|bookmark| bookmark != &address);
+                    self.status = "Закладка удалена.".to_owned();
+                }
+                Err(error) => {
+                    self.status = format!("Не удалось удалить закладку: {error}");
+                }
+            }
+        } else {
+            let Some(storage) = &self.storage else {
+                self.status = "Хранилище недоступно.".to_owned();
+                return;
+            };
+            match storage.add_bookmark(&address) {
+                Ok(()) => {
+                    self.bookmarks.push(address);
+                    self.status = "Страница добавлена в закладки.".to_owned();
+                }
+                Err(error) => {
+                    self.status = format!("Не удалось сохранить закладку: {error}");
+                }
+            }
+        }
+    }
+
     fn reconnect_missing_tabs(&mut self) {
         let Some(endpoint) = self.engine_endpoint.clone() else {
             self.status = "Сначала запустите движок Obscura.".to_owned();
@@ -566,6 +608,7 @@ impl eframe::App for ObscuraApp {
                 input.modifiers.ctrl && input.key_pressed(egui::Key::Num2),
                 input.modifiers.ctrl && input.key_pressed(egui::Key::Num3),
                 input.modifiers.ctrl && input.key_pressed(egui::Key::Num4),
+                input.modifiers.ctrl && input.key_pressed(egui::Key::D),
             )
         });
         if shortcuts.0 {
@@ -611,6 +654,10 @@ impl eframe::App for ObscuraApp {
                 self.sync_address_from_tab();
                 self.persist_session();
             }
+        }
+
+        if shortcuts.12 {
+            self.toggle_current_bookmark();
         }
 
         egui::TopBottomPanel::top("browser_chrome")
@@ -713,27 +760,18 @@ impl eframe::App for ObscuraApp {
                     if ui.button("Перейти").clicked() {
                         self.navigate();
                     }
-                    if ui.button("☆").on_hover_text("Добавить закладку").clicked()
-                    {
-                        if let Some(tab) = self.tabs.get(self.active_tab) {
-                            let address = tab.address.clone();
-                            if !address.is_empty() && !self.bookmarks.contains(&address) {
-                                if let Some(storage) = &self.storage {
-                                    match storage.add_bookmark(&address) {
-                                        Ok(()) => {
-                                            self.bookmarks.push(address);
-                                            self.status = "Добавлено в закладки.".to_owned();
-                                        }
-                                        Err(error) => {
-                                            self.status =
-                                                format!("Не удалось сохранить закладку: {error}");
-                                        }
-                                    }
-                                } else {
-                                    self.status = "Хранилище недоступно.".to_owned();
-                                }
-                            }
-                        }
+                    let is_bookmarked = self
+                        .tabs
+                        .get(self.active_tab)
+                        .is_some_and(|tab| self.bookmarks.contains(&tab.address));
+                    let bookmark_label = if is_bookmarked { "★" } else { "☆" };
+                    let bookmark_hint = if is_bookmarked {
+                        "Удалить закладку (Ctrl+D)"
+                    } else {
+                        "Добавить закладку (Ctrl+D)"
+                    };
+                    if ui.button(bookmark_label).on_hover_text(bookmark_hint).clicked() {
+                        self.toggle_current_bookmark();
                     }
                 });
             });
