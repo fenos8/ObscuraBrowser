@@ -727,7 +727,7 @@ fn wait_for_response(
             Err(error) => return Err(format!("Ошибка при инициализации CDP: {error}")),
         }
     }
-} 
+}
 #[cfg(test)]
 mod tests {
     use super::encoded_download_size_exceeds_limit;
@@ -736,7 +736,11 @@ mod tests {
     #[test]
     fn rejects_downloads_over_limit_before_fetching_response_body() {
         assert!(!encoded_download_size_exceeds_limit(None));
-        assert!(!encoded_download_size_exceeds_limit(Some(MAX_DOWNLOAD_BYTES)));
-        assert!(encoded_download_size_exceeds_limit(Some(MAX_DOWNLOAD_BYTES + 1)));
+        assert!(!encoded_download_size_exceeds_limit(Some(
+            MAX_DOWNLOAD_BYTES
+        )));
+        assert!(encoded_download_size_exceeds_limit(Some(
+            MAX_DOWNLOAD_BYTES + 1
+        )));
     }
 }
