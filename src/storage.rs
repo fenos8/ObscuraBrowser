@@ -1,6 +1,8 @@
 use anyhow::{Context, Result};
 use rusqlite::{backup::Backup, params, Connection, OptionalExtension};
-use std::fs::{self, OpenOptions};
+use sha2::{Digest, Sha256};
+use std::fs::{self, File, OpenOptions};
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -9,6 +11,24 @@ use crate::engine::secure_data_directory;
 
 const SCHEMA_VERSION: i64 = 1;
 const MAX_BACKUPS: usize = 10;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BackupVerification {
+    Verified,
+    MissingChecksum,
+    ChecksumMismatch,
+    InvalidDatabase,
+    Unreadable,
+}
+
+#[derive(Debug, Clone)]
+pub struct BackupInfo {
+    pub path: PathBuf,
+    pub created_at: Option<SystemTime>,
+    pub size_bytes: u64,
+    pub checksum: Option<String>,
+    pub verification: BackupVerification,
+}
 
 pub struct Storage {
     connection: Connection,
@@ -251,6 +271,12 @@ impl Storage {
         Ok(rows.collect::<rusqlite::Result<Vec<DownloadRecord>>>()?)
     }
 
+    /// Lists generated local SQLite backups, including files that fail verification.
+    /// Invalid backups are reported but never removed by listing or rotation.
+    pub fn list_backups(backup_dir: &Path) -> Result<Vec<BackupInfo>> {
+        list_backup_files(backup_dir)
+    }
+
     pub fn setting(&self, key: &str) -> Result<Option<String>> {
         let value = self
             .connection
@@ -286,6 +312,123 @@ fn validate_integrity(connection: &Connection) -> Result<()> {
     }
 }
 
+fn backup_timestamp(path: &Path) -> Option<u128> {
+    let name = path.file_name()?.to_str()?;
+    let stem = name.strip_prefix("browser-")?.strip_suffix(".sqlite3")?;
+    let (timestamp, process_id) = stem.split_once('-')?;
+    timestamp.parse::<u128>().ok()?;
+    process_id.parse::<u32>().ok()?;
+    timestamp.parse().ok()
+}
+
+fn backup_sidecar_path(path: &Path) -> PathBuf {
+    path.with_extension("sqlite3.sha256")
+}
+
+fn sha256_file(path: &Path) -> Result<String> {
+    let mut file = File::open(path).context("Failed to open backup for SHA-256 verification")?;
+    let mut hasher = Sha256::new();
+    let mut buffer = [0_u8; 64 * 1024];
+    loop {
+        let read = file.read(&mut buffer).context("Failed to read backup for SHA-256")?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    Ok(format!("{:x}", hasher.finalize()))
+}
+
+fn write_checksum_for(path: &Path) -> Result<String> {
+    let checksum = sha256_file(path)?;
+    let sidecar = backup_sidecar_path(path);
+    let temporary = sidecar.with_file_name(format!(
+        ".{}.{}.tmp",
+        sidecar.file_name().and_then(|name| name.to_str()).unwrap_or("backup.sha256"),
+        std::process::id()
+    ));
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temporary)
+        .context("Failed to reserve temporary checksum manifest")?;
+    let result = (|| -> Result<()> {
+        writeln!(file, "{checksum}").context("Failed to write checksum manifest")?;
+        file.sync_all().context("Failed to flush checksum manifest")?;
+        drop(file);
+        fs::rename(&temporary, &sidecar)
+            .context("Failed to atomically publish checksum manifest")?;
+        Ok(())
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(&temporary);
+    }
+    result?;
+    Ok(checksum)
+}
+
+fn verify_backup(path: &Path) -> (BackupVerification, Option<String>) {
+    let database = match Connection::open_with_flags(
+        path,
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    ) {
+        Ok(connection) => connection,
+        Err(_) => return (BackupVerification::InvalidDatabase, None),
+    };
+    if validate_integrity(&database).is_err() {
+        return (BackupVerification::InvalidDatabase, None);
+    }
+    drop(database);
+
+    let sidecar = backup_sidecar_path(path);
+    let expected = match fs::read_to_string(&sidecar) {
+        Ok(value) => value.trim().to_ascii_lowercase(),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return (BackupVerification::MissingChecksum, None);
+        }
+        Err(_) => return (BackupVerification::Unreadable, None),
+    };
+    if expected.len() != 64 || !expected.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return (BackupVerification::ChecksumMismatch, Some(expected));
+    }
+    match sha256_file(path) {
+        Ok(actual) if actual == expected => (BackupVerification::Verified, Some(actual)),
+        Ok(_) => (BackupVerification::ChecksumMismatch, Some(expected)),
+        Err(_) => (BackupVerification::Unreadable, Some(expected)),
+    }
+}
+
+fn list_backup_files(backup_dir: &Path) -> Result<Vec<BackupInfo>> {
+    if !backup_dir.exists() {
+        return Ok(Vec::new());
+    }
+    let entries = fs::read_dir(backup_dir).context("Failed to inspect backup directory")?;
+    let mut backups = Vec::new();
+    for entry in entries {
+        let entry = entry.context("Failed to read backup directory entry")?;
+        if !entry.file_type()?.is_file() || backup_timestamp(&entry.path()).is_none() {
+            continue;
+        }
+        let path = entry.path();
+        let metadata = entry.metadata()?;
+        let (verification, checksum) = verify_backup(&path);
+        let created_at = backup_timestamp(&path).map(|nanos| {
+            UNIX_EPOCH
+                + Duration::from_secs((nanos / 1_000_000_000) as u64)
+                + Duration::from_nanos((nanos % 1_000_000_000) as u64)
+        });
+        backups.push(BackupInfo {
+            path,
+            created_at,
+            size_bytes: metadata.len(),
+            checksum,
+            verification,
+        });
+    }
+    backups.sort_by(|left, right| left.path.cmp(&right.path));
+    Ok(backups)
+}
+
 fn create_backup_file(connection: &Connection, backup_dir: &Path) -> Result<PathBuf> {
     fs::create_dir_all(backup_dir).context("Failed to create backup directory")?;
 
@@ -297,7 +440,6 @@ fn create_backup_file(connection: &Connection, backup_dir: &Path) -> Result<Path
     let final_path = backup_dir.join(&filename);
     let temporary_path = backup_dir.join(format!(".{filename}.tmp"));
 
-    // create_new avoids overwriting an earlier backup, even if names collide.
     let placeholder = OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -316,13 +458,14 @@ fn create_backup_file(connection: &Connection, backup_dir: &Path) -> Result<Path
                 .context("SQLite online backup did not complete")?;
         }
 
-        validate_integrity(&destination).context("Created backup failed SQLite integrity check")?;
+        validate_integrity(&destination)
+            .context("Created backup failed SQLite integrity check")?;
         destination
             .close()
             .map_err(|(_, error)| error)
             .context("Failed to close completed backup database")?;
 
-        let backup_file = fs::OpenOptions::new()
+        let backup_file = OpenOptions::new()
             .write(true)
             .open(&temporary_path)
             .context("Failed to reopen completed backup for flushing")?;
@@ -331,6 +474,10 @@ fn create_backup_file(connection: &Connection, backup_dir: &Path) -> Result<Path
             .context("Failed to flush completed backup to disk")?;
         fs::rename(&temporary_path, &final_path)
             .context("Failed to atomically publish completed backup")?;
+
+        // The SQLite file is retained if manifest publication fails. It is
+        // never silently deleted; listing will report its missing checksum.
+        write_checksum_for(&final_path)?;
         Ok(())
     })();
 
@@ -343,53 +490,36 @@ fn create_backup_file(connection: &Connection, backup_dir: &Path) -> Result<Path
 
 fn ensure_initial_backup(connection: &Connection, backup_dir: &Path) -> Result<Option<PathBuf>> {
     fs::create_dir_all(backup_dir).context("Failed to create backup directory")?;
-
-    let entries = fs::read_dir(backup_dir).context("Failed to inspect backup directory")?;
-    for entry in entries {
-        let entry = entry.context("Failed to read backup directory entry")?;
-        let name = entry.file_name();
-        let name = name.to_string_lossy();
-        if name.starts_with("browser-")
-            && name.ends_with(".sqlite3")
-            && entry.file_type()?.is_file()
-        {
-            return Ok(None);
+    for backup in list_backup_files(backup_dir)? {
+        match backup.verification {
+            BackupVerification::Verified => return Ok(None),
+            BackupVerification::MissingChecksum => {
+                // Upgrade older valid SQLite backups in place by adding a
+                // checksum manifest. Corrupt files are never modified.
+                write_checksum_for(&backup.path)?;
+                return Ok(None);
+            }
+            _ => {}
         }
     }
-
     create_backup_file(connection, backup_dir).map(Some)
 }
 
 fn prune_backup_files(backup_dir: &Path, keep: usize) -> Result<()> {
-    let entries =
-        fs::read_dir(backup_dir).context("Failed to inspect backup directory for rotation")?;
-    let mut backups = Vec::new();
-
-    for entry in entries {
-        let entry = entry.context("Failed to read backup directory entry")?;
-        if !entry.file_type()?.is_file() {
-            continue;
+    let mut verified = list_backup_files(backup_dir)?
+        .into_iter()
+        .filter(|backup| backup.verification == BackupVerification::Verified)
+        .collect::<Vec<_>>();
+    verified.sort_by(|left, right| left.path.cmp(&right.path));
+    let remove_count = verified.len().saturating_sub(keep);
+    for backup in verified.into_iter().take(remove_count) {
+        fs::remove_file(&backup.path)
+            .context("Failed to remove an expired verified browser backup")?;
+        let sidecar = backup_sidecar_path(&backup.path);
+        if sidecar.exists() {
+            fs::remove_file(sidecar)
+                .context("Failed to remove checksum for an expired verified backup")?;
         }
-        let name = entry.file_name();
-        let name = name.to_string_lossy();
-        let Some(stem) = name
-            .strip_prefix("browser-")
-            .and_then(|value| value.strip_suffix(".sqlite3"))
-        else {
-            continue;
-        };
-        let Some((timestamp, process_id)) = stem.split_once('-') else {
-            continue;
-        };
-        if timestamp.parse::<u128>().is_ok() && process_id.parse::<u32>().is_ok() {
-            backups.push((name.into_owned(), entry.path()));
-        }
-    }
-
-    backups.sort_by(|left, right| left.0.cmp(&right.0));
-    let remove_count = backups.len().saturating_sub(keep);
-    for (_, path) in backups.into_iter().take(remove_count) {
-        fs::remove_file(path).context("Failed to remove an expired browser backup")?;
     }
     Ok(())
 }
@@ -397,8 +527,8 @@ fn prune_backup_files(backup_dir: &Path, keep: usize) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::{
-        create_backup_file, ensure_initial_backup, prune_backup_files, validate_integrity,
-        DownloadRecord, Storage,
+        create_backup_file, ensure_initial_backup, list_backup_files, prune_backup_files,
+        validate_integrity, verify_backup, BackupVerification, DownloadRecord, Storage,
     };
     use rusqlite::{params, Connection};
     use std::fs;
@@ -492,40 +622,81 @@ mod tests {
     }
 
     #[test]
-    fn backup_rotation_keeps_only_the_newest_validly_named_files() {
+    fn backup_rotation_only_removes_verified_backups_and_keeps_corrupt_files() {
         let backup_dir = std::env::temp_dir().join(format!(
             "obscura-backup-rotation-{}-{}",
             std::process::id(),
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
+            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
         ));
-        fs::create_dir_all(&backup_dir).unwrap();
-        for index in 0..12 {
-            fs::write(
-                backup_dir.join(format!("browser-{}-1234.sqlite3", 1000 + index)),
-                b"test backup",
-            )
-            .unwrap();
+        let storage = memory_storage();
+        let mut paths = Vec::new();
+        for _ in 0..12 {
+            paths.push(create_backup_file(&storage.connection, &backup_dir).unwrap());
         }
+        let corrupt = backup_dir.join("browser-9999999999999999999-1234.sqlite3");
+        fs::write(&corrupt, b"not a database").unwrap();
         fs::write(backup_dir.join("unrelated.txt"), b"keep").unwrap();
-        fs::write(backup_dir.join("browser-not-a-backup.sqlite3"), b"keep").unwrap();
 
         prune_backup_files(&backup_dir, 10).unwrap();
 
-        let mut names = fs::read_dir(&backup_dir)
-            .unwrap()
-            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-            .collect::<Vec<_>>();
-        names.sort();
-        assert_eq!(names.len(), 12);
-        assert!(!names.contains(&"browser-1000-1234.sqlite3".to_owned()));
-        assert!(!names.contains(&"browser-1001-1234.sqlite3".to_owned()));
-        assert!(names.contains(&"browser-1011-1234.sqlite3".to_owned()));
-        assert!(names.contains(&"unrelated.txt".to_owned()));
-        assert!(names.contains(&"browser-not-a-backup.sqlite3".to_owned()));
+        assert!(paths[0].exists() == false);
+        assert!(paths[1].exists() == false);
+        assert!(paths[2..].iter().all(|path| path.exists()));
+        assert!(corrupt.exists(), "corrupt backups must never be pruned");
+        assert!(backup_dir.join("unrelated.txt").exists());
+        fs::remove_dir_all(backup_dir).unwrap();
+    }
 
+    #[test]
+    fn corrupt_named_backup_does_not_suppress_initial_backup() {
+        let storage = memory_storage();
+        let backup_dir = std::env::temp_dir().join(format!(
+            "obscura-corrupt-initial-{}-{}",
+            std::process::id(),
+            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        fs::create_dir_all(&backup_dir).unwrap();
+        fs::write(backup_dir.join("browser-1000-1234.sqlite3"), b"corrupt").unwrap();
+
+        let created = ensure_initial_backup(&storage.connection, &backup_dir)
+            .unwrap()
+            .expect("a new valid backup must be created");
+        assert_eq!(verify_backup(&created).0, BackupVerification::Verified);
+        assert_eq!(fs::read(backup_dir.join("browser-1000-1234.sqlite3")).unwrap(), b"corrupt");
+        fs::remove_dir_all(backup_dir).unwrap();
+    }
+
+    #[test]
+    fn checksum_mismatch_is_reported_without_deleting_backup() {
+        let storage = memory_storage();
+        let backup_dir = std::env::temp_dir().join(format!(
+            "obscura-checksum-mismatch-{}-{}",
+            std::process::id(),
+            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let path = create_backup_file(&storage.connection, &backup_dir).unwrap();
+        fs::write(super::backup_sidecar_path(&path), format!("{}\\n", "0".repeat(64))).unwrap();
+
+        assert_eq!(verify_backup(&path).0, BackupVerification::ChecksumMismatch);
+        assert!(path.exists());
+        fs::remove_dir_all(backup_dir).unwrap();
+    }
+
+    #[test]
+    fn backup_listing_reports_size_date_and_verification() {
+        let storage = memory_storage();
+        let backup_dir = std::env::temp_dir().join(format!(
+            "obscura-backup-list-{}-{}",
+            std::process::id(),
+            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let path = create_backup_file(&storage.connection, &backup_dir).unwrap();
+        let backups = list_backup_files(&backup_dir).unwrap();
+        assert_eq!(backups.len(), 1);
+        assert_eq!(backups[0].path, path);
+        assert!(backups[0].created_at.is_some());
+        assert!(backups[0].size_bytes > 0);
+        assert_eq!(backups[0].verification, BackupVerification::Verified);
         fs::remove_dir_all(backup_dir).unwrap();
     }
 

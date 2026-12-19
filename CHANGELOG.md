@@ -5,6 +5,10 @@ All notable changes to ObscuraBrowser are documented here.
 ## [Unreleased]
 
 ### Added
+- Added SHA-256 sidecar manifests for generated SQLite backups and verification against both the checksum and SQLite quick-check.
+- Added backup inventory metadata (creation timestamp, file size, checksum and verification result); corrupt and checksum-mismatched backups remain visible and are never automatically deleted.
+- Initial-backup detection now validates existing SQLite files; valid legacy backups receive a checksum manifest, while corrupt files no longer block a fresh backup.
+- Backup rotation now prunes only checksum-verified, SQLite-valid backups and preserves all invalid or unverifiable files.
 - Corrected the backup-rotation test so its assertions distinguish generated backup filenames from similarly prefixed unrelated files.
 - Applied rustfmt corrections to the backup-rotation implementation reported by Windows CI.
 - Added local backup rotation with a ten-file limit; only files matching Obscura's generated backup naming format are eligible for removal.
