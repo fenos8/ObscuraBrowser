@@ -2,7 +2,7 @@ use crate::cdp::{CdpClient, CdpCommand, CdpEvent};
 use crate::downloads::{download_directory, DownloadRecord};
 use crate::engine::{EngineEvent, EngineSupervisor};
 use crate::navigation::normalize_address;
-use crate::storage::Storage;
+use crate::storage::{BackupVerification, Storage};
 use eframe::egui;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -1399,6 +1399,7 @@ impl eframe::App for ObscuraApp {
         });
 
         if self.settings_open {
+            let mut backup_feedback = None;
             egui::Window::new("Настройки")
                 .resizable(false)
                 .show(ctx, |ui| {
@@ -1465,7 +1466,75 @@ impl eframe::App for ObscuraApp {
                             self.settings_open = false;
                         }
                     });
+                    ui.separator();
+                    ui.heading("Резервные копии");
+                    ui.label(
+                        "Копия содержит базу браузера (закладки, историю, настройки и сессию). Профиль движка и загруженные файлы в неё не входят.",
+                    );
+                    if ui.button("Создать резервную копию").clicked() {
+                        backup_feedback = Some(match self.storage.as_ref() {
+                            Some(storage) => match storage.create_backup() {
+                                Ok(path) => format!(
+                                    "Резервная копия создана: {}",
+                                    path.file_name()
+                                        .and_then(|name| name.to_str())
+                                        .unwrap_or("backup")
+                                ),
+                                Err(error) => format!("Не удалось создать копию: {error:#}"),
+                            },
+                            None => "Локальное хранилище недоступно.".to_owned(),
+                        });
+                    }
+
+                    match self.storage.as_ref().map(Storage::list_backups) {
+                        Some(Ok(backups)) if !backups.is_empty() => {
+                            ui.label(format!("Найдено копий: {}", backups.len()));
+                            for backup in backups.iter().rev() {
+                                let filename = backup
+                                    .path
+                                    .file_name()
+                                    .and_then(|name| name.to_str())
+                                    .unwrap_or("backup");
+                                let verification = match backup.verification {
+                                    BackupVerification::Verified => "Проверена",
+                                    BackupVerification::MissingChecksum => "Нет SHA-256",
+                                    BackupVerification::ChecksumMismatch => "SHA-256 не совпадает",
+                                    BackupVerification::InvalidDatabase => "Повреждена или не SQLite",
+                                    BackupVerification::Unreadable => "Не удалось прочитать",
+                                };
+                                let created = backup
+                                    .created_at
+                                    .map(|time| format!("{time:?}"))
+                                    .unwrap_or_else(|| "дата неизвестна".to_owned());
+                                let checksum = backup
+                                    .checksum
+                                    .as_deref()
+                                    .map(|value| format!(" · SHA-256 {}", &value[..12]))
+                                    .unwrap_or_default();
+                                ui.group(|ui| {
+                                    ui.label(filename);
+                                    ui.label(format!(
+                                        "{created} · {} · {verification}{checksum}",
+                                        format_download_size(backup.size_bytes)
+                                    ));
+                                    ui.small(backup.path.display().to_string());
+                                });
+                            }
+                        }
+                        Some(Ok(_)) => {
+                            ui.label("Резервных копий пока нет.");
+                        }
+                        Some(Err(error)) => {
+                            ui.label(format!("Не удалось прочитать список копий: {error:#}"));
+                        }
+                        None => {
+                            ui.label("Локальное хранилище недоступно.");
+                        }
+                    }
                 });
+            if let Some(feedback) = backup_feedback {
+                self.status = feedback;
+            }
         }
     }
 }

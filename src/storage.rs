@@ -271,10 +271,29 @@ impl Storage {
         Ok(rows.collect::<rusqlite::Result<Vec<DownloadRecord>>>()?)
     }
 
-    /// Lists generated local SQLite backups, including files that fail verification.
-    /// Invalid backups are reported but never removed by listing or rotation.
-    pub fn list_backups(backup_dir: &Path) -> Result<Vec<BackupInfo>> {
-        list_backup_files(backup_dir)
+    /// Lists local SQLite backups, including files that fail verification.
+    /// Invalid backups remain visible and are never removed by listing.
+    pub fn list_backups(&self) -> Result<Vec<BackupInfo>> {
+        let backup_dir = Self::backup_directory()?;
+        list_backup_files(&backup_dir)
+    }
+
+    /// Creates and verifies a local SQLite backup, then applies safe retention.
+    /// Only checksum-verified backups are eligible for rotation.
+    pub fn create_backup(&self) -> Result<PathBuf> {
+        let backup_dir = Self::backup_directory()?;
+        fs::create_dir_all(&backup_dir)
+            .context("Failed to create local database backup directory")?;
+        secure_data_directory(&backup_dir).map_err(anyhow::Error::msg)?;
+        let path = create_backup_file(&self.connection, &backup_dir)?;
+        prune_backup_files(&backup_dir, MAX_BACKUPS)?;
+        Ok(path)
+    }
+
+    fn backup_directory() -> Result<PathBuf> {
+        let local_data =
+            dirs::data_local_dir().context("Windows Local AppData path is unavailable")?;
+        Ok(local_data.join("ObscuraBrowser").join("Backups"))
     }
 
     pub fn setting(&self, key: &str) -> Result<Option<String>> {

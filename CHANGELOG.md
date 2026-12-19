@@ -4,6 +4,10 @@ All notable changes to ObscuraBrowser are documented here.
 
 ## [Unreleased]
 
+### Added
+- Added a Settings backup manager that creates local SQLite backups and displays each backup's timestamp, size, SHA-256 fingerprint, and verification state. The UI explicitly explains that engine profile data and downloaded files are not included.
+- Exposed safe backup creation and inventory methods through Storage; backup rotation still removes only verified backups.
+
 ### Fixed
 - Corrected the two remaining rustfmt line-wrapping differences reported by Windows CI in backup tests.
 
