@@ -11,6 +11,7 @@ All notable changes to ObscuraBrowser are documented here.
 - Added tests for valid integrity checks, backup content, and refusing to treat a non-SQLite file as a valid database.
 - Applied the CI-reported Rust formatting corrections to the backup implementation.
 - Fixed the backup unit-test module import exposed by the Windows CI compile check.
+- Fixed Windows backup flushing by opening the completed temporary SQLite file with write access before `sync_all`; the prior read-only handle failed with Access is denied in CI.
 
 ### Added
 - Introduced SQLite schema versioning with `PRAGMA user_version` and an initial migration for existing local profiles.
