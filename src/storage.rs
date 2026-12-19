@@ -519,13 +519,9 @@ mod tests {
             .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
             .collect::<Vec<_>>();
         names.sort();
-        assert_eq!(
-            names
-                .iter()
-                .filter(|name| name.starts_with("browser-") && name.ends_with(".sqlite3"))
-                .count(),
-            10
-        );
+        assert_eq!(names.len(), 12);
+        assert!(!names.contains(&"browser-1000-1234.sqlite3".to_owned()));
+        assert!(!names.contains(&"browser-1001-1234.sqlite3".to_owned()));
         assert!(names.contains(&"browser-1011-1234.sqlite3".to_owned()));
         assert!(names.contains(&"unrelated.txt".to_owned()));
         assert!(names.contains(&"browser-not-a-backup.sqlite3".to_owned()));
