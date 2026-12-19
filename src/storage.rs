@@ -352,7 +352,6 @@ impl Storage {
     }
 }
 
-
 fn restore_database_file(database_path: &Path, backup_path: &Path) -> Result<PathBuf> {
     let database_dir = database_path
         .parent()
@@ -936,7 +935,6 @@ mod tests {
         fs::remove_dir_all(backup_dir).unwrap();
     }
 
-
     #[test]
     fn restore_replaces_database_and_keeps_a_recovery_copy() {
         let root = std::env::temp_dir().join(format!(
@@ -987,7 +985,10 @@ mod tests {
         let root = std::env::temp_dir().join(format!(
             "obscura-restore-invalid-{}-{}",
             std::process::id(),
-            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         let backup_dir = root.join("Backups");
         fs::create_dir_all(&backup_dir).unwrap();

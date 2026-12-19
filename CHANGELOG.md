@@ -8,6 +8,7 @@ All notable changes to ObscuraBrowser are documented here.
 - Added a Settings backup manager that creates local SQLite backups and displays each backup's timestamp, size, SHA-256 fingerprint, and verification state. The UI explicitly explains that engine profile data and downloaded files are not included.
 - Added a confirmation-based restore flow for SHA-256-verified backups. It checkpoints and closes the database, stages and revalidates the backup, preserves the current database as a recovery copy, rolls back if installation validation fails, and reloads the restored bookmarks, history, downloads, and saved tabs.
 - Exposed safe backup creation and inventory methods through Storage; backup rotation still removes only verified backups.
+- Hardened restore against active SQLite handles by requiring a complete WAL checkpoint and removing only sidecars that can be safely closed. The pre-restore database is flushed before replacement; a failed post-install validation triggers rollback.
 
 ### Fixed
 - Replaced boolean equality checks in backup-rotation tests with direct negation to satisfy Clippy.
