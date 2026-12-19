@@ -323,7 +323,7 @@ fn create_backup_file(connection: &Connection, backup_dir: &Path) -> Result<Path
             .context("Failed to close completed backup database")?;
 
         let backup_file = fs::OpenOptions::new()
-            .read(true)
+            .write(true)
             .open(&temporary_path)
             .context("Failed to reopen completed backup for flushing")?;
         backup_file
