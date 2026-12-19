@@ -5,6 +5,7 @@ All notable changes to ObscuraBrowser are documented here.
 ## [Unreleased]
 
 ### Added
+- Existing schema-v1 local profiles now receive a one-time verified SQLite backup on startup when no prior backup exists; legacy pre-migration backups are preserved.
 - Fixed the integrity-check unit test to call the retained validation helper directly after removing the unused `Storage::integrity_check` wrapper.
 - Added SQLite quick-check validation before database configuration or schema migration; damaged originals are not automatically replaced.
 - Added consistent SQLite online backups using rusqlite's backup API.
