@@ -32,6 +32,7 @@ pub struct BackupInfo {
 
 pub struct Storage {
     connection: Connection,
+    database_path: Option<PathBuf>,
 }
 
 impl Storage {
@@ -62,7 +63,8 @@ impl Storage {
                 .context("Failed to create a verified backup before database migration")?;
         }
 
-        let storage = Self::from_connection(connection)?;
+        let storage =
+            Self::from_connection_with_path(connection, Some(database_path.clone()))?;
 
         // Existing schema-v1 profiles may predate the backup feature. Create
         // their first backup once, after migration has completed successfully.
@@ -80,6 +82,13 @@ impl Storage {
     }
 
     fn from_connection(connection: Connection) -> Result<Self> {
+        Self::from_connection_with_path(connection, None)
+    }
+
+    fn from_connection_with_path(
+        connection: Connection,
+        database_path: Option<PathBuf>,
+    ) -> Result<Self> {
         validate_integrity(&connection).context("Browser database integrity check failed")?;
         connection.execute_batch(
             "
@@ -141,7 +150,10 @@ impl Storage {
             transaction.commit()?;
         }
 
-        Ok(Self { connection })
+        Ok(Self {
+            connection,
+            database_path,
+        })
     }
 
     pub fn load_bookmarks(&self) -> Result<Vec<String>> {
@@ -290,6 +302,21 @@ impl Storage {
         Ok(path)
     }
 
+    /// Restores a verified backup after preserving the current database.
+    /// The original database is retained as a recovery copy on success.
+    pub fn restore_backup(self, backup_path: &Path) -> Result<Self> {
+        let database_path = self
+            .database_path
+            .clone()
+            .context("Cannot restore an in-memory browser database")?;
+        self.connection
+            .execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")
+            .context("Failed to checkpoint the browser database before restore")?;
+        drop(self);
+        restore_database_file(&database_path, backup_path)?;
+        Self::open()
+    }
+
     fn backup_directory() -> Result<PathBuf> {
         let local_data =
             dirs::data_local_dir().context("Windows Local AppData path is unavailable")?;
@@ -316,6 +343,154 @@ impl Storage {
         )?;
         Ok(())
     }
+}
+
+
+fn restore_database_file(database_path: &Path, backup_path: &Path) -> Result<PathBuf> {
+    let database_dir = database_path
+        .parent()
+        .context("Browser database has no parent directory")?;
+    let backup_dir = database_dir.join("Backups");
+    let canonical_backup_dir = backup_dir
+        .canonicalize()
+        .context("Local backup directory is unavailable")?;
+    let canonical_backup = backup_path
+        .canonicalize()
+        .context("Selected backup file does not exist")?;
+    if canonical_backup.parent() != Some(canonical_backup_dir.as_path())
+        || backup_timestamp(&canonical_backup).is_none()
+    {
+        anyhow::bail!("Selected file is not a browser-generated local backup");
+    }
+    let (verification, expected_checksum) = verify_backup(&canonical_backup);
+    if verification != BackupVerification::Verified {
+        anyhow::bail!("Selected backup failed verification: {verification:?}");
+    }
+    let expected_checksum =
+        expected_checksum.context("Verified backup did not provide a SHA-256 checksum")?;
+
+    if !database_path.is_file() {
+        anyhow::bail!("Current browser database is missing; refusing an unsafe in-place restore");
+    }
+    let timestamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .context("System clock is before UNIX epoch")?
+        .as_nanos();
+    let suffix = format!("{}-{timestamp}", std::process::id());
+    let staged_path = database_dir.join(format!(".browser-restore-{suffix}.sqlite3"));
+    let rollback_path = database_dir.join(format!("browser-pre-restore-{suffix}.sqlite3"));
+    let displaced_path = database_dir.join(format!(".browser-displaced-{suffix}.sqlite3"));
+    let failed_path = database_dir.join(format!("browser-failed-restore-{suffix}.sqlite3"));
+
+    fs::copy(&canonical_backup, &staged_path)
+        .context("Failed to stage the verified backup beside the browser database")?;
+    let stage_result = (|| -> Result<()> {
+        File::open(&staged_path)?.sync_all()?;
+        let staged_checksum = sha256_file(&staged_path)?;
+        if staged_checksum != expected_checksum {
+            anyhow::bail!("Staged backup SHA-256 does not match the verified source");
+        }
+        let staged_connection = Connection::open_with_flags(
+            &staged_path,
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )
+        .context("Staged backup cannot be opened as SQLite")?;
+        validate_integrity(&staged_connection)
+            .context("Staged backup failed SQLite integrity validation")?;
+        let schema_version: i64 =
+            staged_connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        if schema_version > SCHEMA_VERSION {
+            anyhow::bail!(
+                "Backup schema version {schema_version} is newer than supported version {SCHEMA_VERSION}"
+            );
+        }
+        drop(staged_connection);
+        Ok(())
+    })();
+    if let Err(error) = stage_result {
+        let _ = fs::remove_file(&staged_path);
+        return Err(error);
+    }
+
+    let wal_path = PathBuf::from(format!("{}-wal", database_path.display()));
+    let shm_path = PathBuf::from(format!("{}-shm", database_path.display()));
+    for sidecar in [&wal_path, &shm_path] {
+        if sidecar.exists() {
+            let metadata = fs::metadata(sidecar)?;
+            if metadata.len() > 0 {
+                let _ = fs::remove_file(&staged_path);
+                anyhow::bail!(
+                    "SQLite sidecar {} is still active; refusing to replace the database",
+                    sidecar.display()
+                );
+            }
+            fs::remove_file(sidecar)?;
+        }
+    }
+
+    if let Err(error) = fs::copy(database_path, &rollback_path) {
+        let _ = fs::remove_file(&staged_path);
+        return Err(error).context("Failed to preserve the current database before restore");
+    }
+    if let Err(error) = File::open(&rollback_path).and_then(|file| file.sync_all()) {
+        let _ = fs::remove_file(&staged_path);
+        let _ = fs::remove_file(&rollback_path);
+        return Err(error).context("Failed to flush the pre-restore recovery copy");
+    }
+
+    if let Err(error) = fs::rename(database_path, &displaced_path) {
+        let _ = fs::remove_file(&staged_path);
+        return Err(error).context("Could not move the current database out of the way");
+    }
+    if let Err(error) = fs::rename(&staged_path, database_path) {
+        let rollback_error = fs::rename(&displaced_path, database_path).err();
+        let _ = fs::remove_file(&staged_path);
+        return match rollback_error {
+            Some(rollback_error) => Err(anyhow::anyhow!(
+                "Restore installation failed: {error}; restoring the original database also failed: {rollback_error}. Original copy preserved at {}",
+                rollback_path.display()
+            )),
+            None => Err(error).context("Restore installation failed; original database was put back"),
+        };
+    }
+
+    let validation = (|| -> Result<()> {
+        let restored = Connection::open_with_flags(
+            database_path,
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )
+        .context("Restored database cannot be reopened")?;
+        validate_integrity(&restored).context("Restored database failed integrity validation")?;
+        let schema_version: i64 =
+            restored.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        if schema_version > SCHEMA_VERSION {
+            anyhow::bail!(
+                "Restored database schema version {schema_version} is newer than supported version {SCHEMA_VERSION}"
+            );
+        }
+        Ok(())
+    })();
+
+    if let Err(error) = validation {
+        let _ = fs::rename(database_path, &failed_path);
+        let rollback_result = fs::rename(&displaced_path, database_path);
+        return match rollback_result {
+            Ok(()) => Err(error).context(format!(
+                "Restored database failed validation; previous database was restored. Recovery copy: {}. Failed file: {}",
+                rollback_path.display(),
+                failed_path.display()
+            )),
+            Err(rollback_error) => Err(anyhow::anyhow!(
+                "Restored database failed validation: {error}; rollback also failed: {rollback_error}. Previous database copy: {}. Failed restore: {}",
+                rollback_path.display(),
+                failed_path.display()
+            )),
+        };
+    }
+
+    fs::remove_file(&displaced_path)
+        .context("Restore succeeded but temporary displaced database could not be removed")?;
+    Ok(rollback_path)
 }
 
 fn validate_integrity(connection: &Connection) -> Result<()> {
@@ -741,6 +916,79 @@ mod tests {
         assert!(backups[0].size_bytes > 0);
         assert_eq!(backups[0].verification, BackupVerification::Verified);
         fs::remove_dir_all(backup_dir).unwrap();
+    }
+
+
+    #[test]
+    fn restore_replaces_database_and_keeps_a_recovery_copy() {
+        let root = std::env::temp_dir().join(format!(
+            "obscura-restore-success-{}-{}",
+            std::process::id(),
+            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let backup_dir = root.join("Backups");
+        fs::create_dir_all(&backup_dir).unwrap();
+        let database_path = root.join("browser.sqlite3");
+
+        let original = Storage::from_connection_with_path(
+            Connection::open(&database_path).unwrap(),
+            Some(database_path.clone()),
+        )
+        .unwrap();
+        original.add_bookmark("https://current.example").unwrap();
+        let backup = create_backup_file(&original.connection, &backup_dir).unwrap();
+        original.add_bookmark("https://later.example").unwrap();
+        drop(original);
+
+        let recovery = restore_database_file(&database_path, &backup).unwrap();
+        assert!(recovery.is_file());
+        let restored = Connection::open(&database_path).unwrap();
+        let bookmarks: Vec<String> = restored
+            .prepare("SELECT url FROM bookmarks ORDER BY url")
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .unwrap();
+        assert_eq!(bookmarks, vec!["https://current.example"]);
+        let previous = Connection::open(&recovery).unwrap();
+        let previous_count: i64 = previous
+            .query_row("SELECT COUNT(*) FROM bookmarks", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(previous_count, 2);
+        drop(previous);
+        drop(restored);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn restore_rejects_checksum_mismatch_without_touching_current_database() {
+        let root = std::env::temp_dir().join(format!(
+            "obscura-restore-invalid-{}-{}",
+            std::process::id(),
+            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let backup_dir = root.join("Backups");
+        fs::create_dir_all(&backup_dir).unwrap();
+        let database_path = root.join("browser.sqlite3");
+        let current = Storage::from_connection_with_path(
+            Connection::open(&database_path).unwrap(),
+            Some(database_path.clone()),
+        )
+        .unwrap();
+        current.add_bookmark("https://keep.example").unwrap();
+        let backup = create_backup_file(&current.connection, &backup_dir).unwrap();
+        drop(current);
+        fs::write(backup_sidecar_path(&backup), format!("{}\n", "0".repeat(64))).unwrap();
+
+        assert!(restore_database_file(&database_path, &backup).is_err());
+        let reopened = Connection::open(&database_path).unwrap();
+        let bookmark: String = reopened
+            .query_row("SELECT url FROM bookmarks LIMIT 1", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(bookmark, "https://keep.example");
+        drop(reopened);
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
