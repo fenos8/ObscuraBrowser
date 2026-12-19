@@ -347,7 +347,10 @@ fn ensure_initial_backup(connection: &Connection, backup_dir: &Path) -> Result<O
         let entry = entry.context("Failed to read backup directory entry")?;
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if name.starts_with("browser-") && name.ends_with(".sqlite3") && entry.file_type()?.is_file() {
+        if name.starts_with("browser-")
+            && name.ends_with(".sqlite3")
+            && entry.file_type()?.is_file()
+        {
             return Ok(None);
         }
     }
@@ -357,7 +360,9 @@ fn ensure_initial_backup(connection: &Connection, backup_dir: &Path) -> Result<O
 
 #[cfg(test)]
 mod tests {
-    use super::{create_backup_file, ensure_initial_backup, validate_integrity, DownloadRecord, Storage};
+    use super::{
+        create_backup_file, ensure_initial_backup, validate_integrity, DownloadRecord, Storage,
+    };
     use rusqlite::{params, Connection};
     use std::fs;
     use std::time::{SystemTime, UNIX_EPOCH};
@@ -420,11 +425,16 @@ mod tests {
     #[test]
     fn existing_profile_gets_one_initial_backup() {
         let storage = memory_storage();
-        storage.add_bookmark("https://initial-backup.example").unwrap();
+        storage
+            .add_bookmark("https://initial-backup.example")
+            .unwrap();
         let backup_dir = std::env::temp_dir().join(format!(
             "obscura-initial-backup-{}-{}",
             std::process::id(),
-            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
 
         let first = ensure_initial_backup(&storage.connection, &backup_dir)
