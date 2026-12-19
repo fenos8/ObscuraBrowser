@@ -330,7 +330,9 @@ fn sha256_file(path: &Path) -> Result<String> {
     let mut hasher = Sha256::new();
     let mut buffer = [0_u8; 64 * 1024];
     loop {
-        let read = file.read(&mut buffer).context("Failed to read backup for SHA-256")?;
+        let read = file
+            .read(&mut buffer)
+            .context("Failed to read backup for SHA-256")?;
         if read == 0 {
             break;
         }
@@ -659,7 +661,10 @@ mod tests {
         let backup_dir = std::env::temp_dir().join(format!(
             "obscura-corrupt-initial-{}-{}",
             std::process::id(),
-            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         fs::create_dir_all(&backup_dir).unwrap();
         fs::write(backup_dir.join("browser-1000-1234.sqlite3"), b"corrupt").unwrap();

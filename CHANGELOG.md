@@ -4,6 +4,9 @@ All notable changes to ObscuraBrowser are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- Applied the exact rustfmt line wrapping reported by Windows CI for the SHA-256 backup implementation and its tests.
+
 ### Added
 - Added SHA-256 sidecar manifests for generated SQLite backups and verification against both the checksum and SQLite quick-check.
 - Added backup inventory metadata (creation timestamp, file size, checksum and verification result); corrupt and checksum-mismatched backups remain visible and are never automatically deleted.
