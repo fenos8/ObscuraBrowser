@@ -344,7 +344,10 @@ fn write_checksum_for(path: &Path) -> Result<String> {
     let sidecar = backup_sidecar_path(path);
     let temporary = sidecar.with_file_name(format!(
         ".{}.{}.tmp",
-        sidecar.file_name().and_then(|name| name.to_str()).unwrap_or("backup.sha256"),
+        sidecar
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("backup.sha256"),
         std::process::id()
     ));
     let mut file = OpenOptions::new()
@@ -354,7 +357,8 @@ fn write_checksum_for(path: &Path) -> Result<String> {
         .context("Failed to reserve temporary checksum manifest")?;
     let result = (|| -> Result<()> {
         writeln!(file, "{checksum}").context("Failed to write checksum manifest")?;
-        file.sync_all().context("Failed to flush checksum manifest")?;
+        file.sync_all()
+            .context("Failed to flush checksum manifest")?;
         drop(file);
         fs::rename(&temporary, &sidecar)
             .context("Failed to atomically publish checksum manifest")?;
@@ -458,8 +462,7 @@ fn create_backup_file(connection: &Connection, backup_dir: &Path) -> Result<Path
                 .context("SQLite online backup did not complete")?;
         }
 
-        validate_integrity(&destination)
-            .context("Created backup failed SQLite integrity check")?;
+        validate_integrity(&destination).context("Created backup failed SQLite integrity check")?;
         destination
             .close()
             .map_err(|(_, error)| error)
@@ -626,7 +629,10 @@ mod tests {
         let backup_dir = std::env::temp_dir().join(format!(
             "obscura-backup-rotation-{}-{}",
             std::process::id(),
-            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         let storage = memory_storage();
         let mut paths = Vec::new();
@@ -662,7 +668,10 @@ mod tests {
             .unwrap()
             .expect("a new valid backup must be created");
         assert_eq!(verify_backup(&created).0, BackupVerification::Verified);
-        assert_eq!(fs::read(backup_dir.join("browser-1000-1234.sqlite3")).unwrap(), b"corrupt");
+        assert_eq!(
+            fs::read(backup_dir.join("browser-1000-1234.sqlite3")).unwrap(),
+            b"corrupt"
+        );
         fs::remove_dir_all(backup_dir).unwrap();
     }
 
@@ -675,7 +684,11 @@ mod tests {
             SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
         ));
         let path = create_backup_file(&storage.connection, &backup_dir).unwrap();
-        fs::write(super::backup_sidecar_path(&path), format!("{}\\n", "0".repeat(64))).unwrap();
+        fs::write(
+            super::backup_sidecar_path(&path),
+            format!("{}\\n", "0".repeat(64)),
+        )
+        .unwrap();
 
         assert_eq!(verify_backup(&path).0, BackupVerification::ChecksumMismatch);
         assert!(path.exists());
