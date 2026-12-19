@@ -37,6 +37,7 @@ pub struct ObscuraApp {
     engine_endpoint: Option<String>,
     engine_status: String,
     cdp: HashMap<usize, CdpClient>,
+    screencast_tab: Option<usize>,
     page_textures: HashMap<usize, egui::TextureHandle>,
     storage: Option<Storage>,
     address_focus: bool,
@@ -157,6 +158,7 @@ impl ObscuraApp {
             engine_endpoint: None,
             engine_status: "Не подключён".to_owned(),
             cdp: HashMap::new(),
+            screencast_tab: None,
             page_textures: HashMap::new(),
             storage,
             address_focus: false,
@@ -256,6 +258,7 @@ impl ObscuraApp {
             }
         }
 
+        self.screencast_tab = None;
         if self.active_tab == tab_id {
             self.active_tab = tab_id.min(self.tabs.len() - 1);
         } else if self.active_tab > tab_id {
@@ -430,6 +433,23 @@ impl ObscuraApp {
                 self.page_textures.clear();
             }
             None => {}
+        }
+    }
+
+    fn sync_active_screencast(&mut self) {
+        if self.screencast_tab == Some(self.active_tab) {
+            return;
+        }
+
+        if let Some(previous_tab) = self.screencast_tab.take() {
+            if let Some(client) = self.cdp.get(&previous_tab) {
+                client.send(CdpCommand::SetScreencast(false));
+            }
+        }
+
+        if let Some(client) = self.cdp.get(&self.active_tab) {
+            client.send(CdpCommand::SetScreencast(true));
+            self.screencast_tab = Some(self.active_tab);
         }
     }
 
@@ -674,6 +694,7 @@ impl eframe::App for ObscuraApp {
         if shortcuts.12 {
             self.toggle_current_bookmark();
         }
+        self.sync_active_screencast();
 
         egui::TopBottomPanel::top("browser_chrome")
             .frame(
