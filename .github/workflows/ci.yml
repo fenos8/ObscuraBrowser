@@ -1,0 +1,108 @@
+name: CI
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+          components: rustfmt, clippy
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Validate PowerShell QA script
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD "scripts/measure-obscura.ps1"),
+            [ref]$tokens,
+            [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | Format-List
+            throw "PowerShell QA script contains syntax errors."
+          }
+
+      - name: Check application
+        run: cargo check --all-targets --target x86_64-pc-windows-msvc
+
+      - name: Run tests
+        run: cargo test --all-targets --target x86_64-pc-windows-msvc
+
+      - name: Run Clippy
+        run: cargo clippy --all-targets --target x86_64-pc-windows-msvc -- -D warnings
+
+      - name: Download and verify Obscura 0.2.9 runtime
+        shell: pwsh
+        run: |
+          $assetName = "obscura-x86_64-windows.zip"
+          $baseUrl = "https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.9"
+          $archive = Join-Path $env:RUNNER_TEMP $assetName
+          $checksums = Join-Path $env:RUNNER_TEMP "SHA256SUMS"
+          $extractPath = Join-Path $env:RUNNER_TEMP "obscura-runtime"
+
+          Invoke-WebRequest -Uri "$baseUrl/$assetName" -OutFile $archive
+          Invoke-WebRequest -Uri "$baseUrl/SHA256SUMS" -OutFile $checksums
+
+          $checksumLine = Get-Content $checksums |
+            Where-Object { $_ -match ([regex]::Escape($assetName) + "$") } |
+            Select-Object -First 1
+          if (-not $checksumLine) {
+            throw "Obscura SHA256SUMS does not contain $assetName"
+          }
+
+          $expectedHash = ($checksumLine -split "\s+")[0].TrimStart("*").ToLowerInvariant()
+          $actualHash = (Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant()
+          if ($expectedHash -ne $actualHash) {
+            throw "Obscura archive SHA-256 mismatch"
+          }
+
+          Expand-Archive -LiteralPath $archive -DestinationPath $extractPath -Force
+          $engine = Get-ChildItem -LiteralPath $extractPath -Filter "obscura.exe" -File -Recurse |
+            Select-Object -First 1
+          if (-not $engine) {
+            throw "obscura.exe was not found in the verified release archive"
+          }
+
+          "OBSCURA_EXE=$($engine.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Run Obscura CDP and rendering smoke test
+        run: cargo run --bin obscura_smoke --target x86_64-pc-windows-msvc
+
+      - name: Build release executable
+        run: cargo build --release --target x86_64-pc-windows-msvc
+
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: obscura-browser-windows-x64
+          path: target/x86_64-pc-windows-msvc/release/obscura-browser.exe
+          if-no-files-found: error
+          retention-days: 14
