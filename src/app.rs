@@ -1578,11 +1578,9 @@ impl eframe::App for ObscuraApp {
                 if let Some(storage) = self.storage.take() {
                     match storage.restore_backup(&backup_path) {
                         Ok(restored_storage) => {
-                            self.bookmarks =
-                                restored_storage.load_bookmarks().unwrap_or_default();
+                            self.bookmarks = restored_storage.load_bookmarks().unwrap_or_default();
                             self.history = restored_storage.load_history().unwrap_or_default();
-                            self.downloads =
-                                restored_storage.load_downloads().unwrap_or_default();
+                            self.downloads = restored_storage.load_downloads().unwrap_or_default();
                             if let Ok((saved_tabs, saved_active_tab)) =
                                 restored_storage.load_session()
                             {
@@ -1642,8 +1640,8 @@ impl eframe::App for ObscuraApp {
                         }
                     }
                 } else {
-                    self.status = "Локальное хранилище недоступно; восстановление невозможно."
-                        .to_owned();
+                    self.status =
+                        "Локальное хранилище недоступно; восстановление невозможно.".to_owned();
                 }
             }
         }

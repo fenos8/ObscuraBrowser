@@ -63,8 +63,7 @@ impl Storage {
                 .context("Failed to create a verified backup before database migration")?;
         }
 
-        let storage =
-            Self::from_connection_with_path(connection, Some(database_path.clone()))?;
+        let storage = Self::from_connection_with_path(connection, Some(database_path.clone()))?;
 
         // Existing schema-v1 profiles may predate the backup feature. Create
         // their first backup once, after migration has completed successfully.
@@ -309,9 +308,17 @@ impl Storage {
             .database_path
             .clone()
             .context("Cannot restore an in-memory browser database")?;
-        self.connection
-            .execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")
+        let (busy, log_frames, checkpointed_frames): (i64, i64, i64) = self
+            .connection
+            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
+                Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+            })
             .context("Failed to checkpoint the browser database before restore")?;
+        if busy != 0 || (log_frames >= 0 && checkpointed_frames < log_frames) {
+            anyhow::bail!(
+                "Browser database is busy; checkpoint completed {checkpointed_frames} of {log_frames} WAL frames"
+            );
+        }
         drop(self);
         restore_database_file(&database_path, backup_path)?;
         Self::open()
@@ -385,16 +392,18 @@ fn restore_database_file(database_path: &Path, backup_path: &Path) -> Result<Pat
     fs::copy(&canonical_backup, &staged_path)
         .context("Failed to stage the verified backup beside the browser database")?;
     let stage_result = (|| -> Result<()> {
-        File::open(&staged_path)?.sync_all()?;
+        OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&staged_path)?
+            .sync_all()?;
         let staged_checksum = sha256_file(&staged_path)?;
         if staged_checksum != expected_checksum {
             anyhow::bail!("Staged backup SHA-256 does not match the verified source");
         }
-        let staged_connection = Connection::open_with_flags(
-            &staged_path,
-            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
-        )
-        .context("Staged backup cannot be opened as SQLite")?;
+        let staged_connection =
+            Connection::open_with_flags(&staged_path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+                .context("Staged backup cannot be opened as SQLite")?;
         validate_integrity(&staged_connection)
             .context("Staged backup failed SQLite integrity validation")?;
         let schema_version: i64 =
@@ -420,15 +429,15 @@ fn restore_database_file(database_path: &Path, backup_path: &Path) -> Result<Pat
     let shm_path = PathBuf::from(shm_name);
     for sidecar in [&wal_path, &shm_path] {
         if sidecar.exists() {
-            let metadata = fs::metadata(sidecar)?;
-            if metadata.len() > 0 {
+            if let Err(error) = fs::remove_file(sidecar) {
                 let _ = fs::remove_file(&staged_path);
-                anyhow::bail!(
-                    "SQLite sidecar {} is still active; refusing to replace the database",
-                    sidecar.display()
-                );
+                return Err(error).with_context(|| {
+                    format!(
+                        "Could not safely remove SQLite sidecar {}; another database handle may still be open",
+                        sidecar.display()
+                    )
+                });
             }
-            fs::remove_file(sidecar)?;
         }
     }
 
@@ -436,7 +445,12 @@ fn restore_database_file(database_path: &Path, backup_path: &Path) -> Result<Pat
         let _ = fs::remove_file(&staged_path);
         return Err(error).context("Failed to preserve the current database before restore");
     }
-    if let Err(error) = File::open(&rollback_path).and_then(|file| file.sync_all()) {
+    if let Err(error) = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(&rollback_path)
+        .and_then(|file| file.sync_all())
+    {
         let _ = fs::remove_file(&staged_path);
         let _ = fs::remove_file(&rollback_path);
         return Err(error).context("Failed to flush the pre-restore recovery copy");
@@ -459,11 +473,9 @@ fn restore_database_file(database_path: &Path, backup_path: &Path) -> Result<Pat
     }
 
     let validation = (|| -> Result<()> {
-        let restored = Connection::open_with_flags(
-            database_path,
-            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
-        )
-        .context("Restored database cannot be reopened")?;
+        let restored =
+            Connection::open_with_flags(database_path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+                .context("Restored database cannot be reopened")?;
         validate_integrity(&restored).context("Restored database failed integrity validation")?;
         let schema_version: i64 =
             restored.pragma_query_value(None, "user_version", |row| row.get(0))?;
@@ -492,8 +504,10 @@ fn restore_database_file(database_path: &Path, backup_path: &Path) -> Result<Pat
         };
     }
 
-    fs::remove_file(&displaced_path)
-        .context("Restore succeeded but temporary displaced database could not be removed")?;
+    // The verified raw recovery copy is intentionally retained. If the temporary
+    // displaced file cannot be cleaned up, keeping it is safer than reporting a
+    // failed restore after the new database has already passed validation.
+    let _ = fs::remove_file(&displaced_path);
     Ok(rollback_path)
 }
 
@@ -928,7 +942,10 @@ mod tests {
         let root = std::env::temp_dir().join(format!(
             "obscura-restore-success-{}-{}",
             std::process::id(),
-            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         let backup_dir = root.join("Backups");
         fs::create_dir_all(&backup_dir).unwrap();
@@ -983,7 +1000,11 @@ mod tests {
         current.add_bookmark("https://keep.example").unwrap();
         let backup = create_backup_file(&current.connection, &backup_dir).unwrap();
         drop(current);
-        fs::write(backup_sidecar_path(&backup), format!("{}\n", "0".repeat(64))).unwrap();
+        fs::write(
+            backup_sidecar_path(&backup),
+            format!("{}\n", "0".repeat(64)),
+        )
+        .unwrap();
 
         assert!(restore_database_file(&database_path, &backup).is_err());
         let reopened = Connection::open(&database_path).unwrap();
