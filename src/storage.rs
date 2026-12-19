@@ -120,10 +120,6 @@ impl Storage {
         create_backup_file(&self.connection, &backup_dir)
     }
 
-    fn create_backup_in(&self, backup_dir: &Path) -> Result<PathBuf> {
-        create_backup_file(&self.connection, backup_dir)
-    }
-
     pub fn integrity_check(&self) -> Result<()> {
         validate_integrity(&self.connection)
     }
@@ -427,7 +423,7 @@ mod tests {
                 .unwrap()
                 .as_nanos()
         ));
-        let backup_path = storage.create_backup_in(&backup_dir).unwrap();
+        let backup_path = create_backup_file(&storage.connection, &backup_dir).unwrap();
 
         let backup = Connection::open(&backup_path).unwrap();
         let bookmark: String = backup
