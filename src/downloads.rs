@@ -276,9 +276,7 @@ mod tests {
     #[test]
     fn parses_quoted_filename_with_semicolon_and_escaped_quote() {
         assert_eq!(
-            filename_from_content_disposition(
-                r#"attachment; filename="quarter; \"final\".pdf""#
-            ),
+            filename_from_content_disposition(r#"attachment; filename="quarter; \"final\".pdf""#),
             Some("quarter; final.pdf".to_owned())
         );
     }
