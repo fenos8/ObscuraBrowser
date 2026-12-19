@@ -394,6 +394,8 @@ impl ObscuraApp {
                 self.status = format!("Obscura запущен: {websocket_url}");
                 self.cdp.clear();
                 self.page_textures.clear();
+                // A fresh set of CDP clients needs a fresh screencast subscription.
+                self.screencast_tab = None;
                 let mut connection_errors = Vec::new();
                 for tab_id in 0..self.tabs.len().min(MAX_TABS) {
                     match CdpClient::connect(websocket_url.clone()) {
@@ -424,6 +426,7 @@ impl ObscuraApp {
                 self.engine_endpoint = None;
                 self.cdp.clear();
                 self.page_textures.clear();
+                self.screencast_tab = None;
             }
             Some(EngineEvent::Stopped) => {
                 self.engine_status = "Остановлен".to_owned();
@@ -431,6 +434,7 @@ impl ObscuraApp {
                 self.engine = None;
                 self.cdp.clear();
                 self.page_textures.clear();
+                self.screencast_tab = None;
             }
             None => {}
         }
@@ -595,6 +599,11 @@ impl ObscuraApp {
         for tab_id in closed_tabs {
             self.cdp.remove(&tab_id);
             self.page_textures.remove(&tab_id);
+            // Do not keep a stale active-tab marker after its CDP worker exits.
+            // Otherwise a later reconnect can skip SetScreencast(true).
+            if self.screencast_tab == Some(tab_id) {
+                self.screencast_tab = None;
+            }
         }
     }
 
@@ -606,6 +615,7 @@ impl ObscuraApp {
         self.engine_endpoint = None;
         self.cdp.clear();
         self.page_textures.clear();
+        self.screencast_tab = None;
     }
 
     fn sync_address_from_tab(&mut self) {
