@@ -1,6 +1,8 @@
 use anyhow::{Context, Result};
-use rusqlite::{params, Connection, OptionalExtension};
-use std::fs;
+use rusqlite::{backup::Backup, params, Connection, OptionalExtension};
+use std::fs::{self, OpenOptions};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::downloads::DownloadRecord;
 use crate::engine::secure_data_directory;
@@ -19,12 +21,31 @@ impl Storage {
         fs::create_dir_all(&app_dir).context("Failed to create browser data directory")?;
         secure_data_directory(&app_dir).map_err(anyhow::Error::msg)?;
         let database_path = app_dir.join("browser.sqlite3");
+        let database_existed = database_path.is_file();
         let connection =
-            Connection::open(database_path).context("Failed to open browser database")?;
+            Connection::open(&database_path).context("Failed to open browser database")?;
+
+        // Never run migrations against a damaged profile. If an existing legacy
+        // database needs migration, create and verify a local backup first.
+        validate_integrity(&connection)
+            .context("Browser database integrity check failed; the original file was not replaced")?;
+        let schema_version: i64 =
+            connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        if database_existed && schema_version < SCHEMA_VERSION {
+            let backup_dir = app_dir.join("Backups");
+            fs::create_dir_all(&backup_dir)
+                .context("Failed to create local database backup directory")?;
+            secure_data_directory(&backup_dir).map_err(anyhow::Error::msg)?;
+            create_backup_file(&connection, &backup_dir)
+                .context("Failed to create a verified backup before database migration")?;
+        }
+
         Self::from_connection(connection)
     }
 
     fn from_connection(connection: Connection) -> Result<Self> {
+        validate_integrity(&connection)
+            .context("Browser database integrity check failed")?;
         connection.execute_batch(
             "
             PRAGMA foreign_keys = ON;
@@ -86,6 +107,25 @@ impl Storage {
         }
 
         Ok(Self { connection })
+    }
+
+    /// Create a consistent SQLite online backup in the local profile's Backups folder.
+    pub fn create_backup(&self) -> Result<PathBuf> {
+        let local_data =
+            dirs::data_local_dir().context("Windows Local AppData path is unavailable")?;
+        let app_dir = local_data.join("ObscuraBrowser");
+        let backup_dir = app_dir.join("Backups");
+        fs::create_dir_all(&backup_dir).context("Failed to create backup directory")?;
+        secure_data_directory(&backup_dir).map_err(anyhow::Error::msg)?;
+        create_backup_file(&self.connection, &backup_dir)
+    }
+
+    fn create_backup_in(&self, backup_dir: &Path) -> Result<PathBuf> {
+        create_backup_file(&self.connection, backup_dir)
+    }
+
+    pub fn integrity_check(&self) -> Result<()> {
+        validate_integrity(&self.connection)
     }
 
     pub fn load_bookmarks(&self) -> Result<Vec<String>> {
@@ -237,10 +277,83 @@ impl Storage {
     }
 }
 
+
+fn validate_integrity(connection: &Connection) -> Result<()> {
+    let mut statement = connection.prepare("PRAGMA quick_check")?;
+    let messages = statement
+        .query_map([], |row| row.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+
+    if messages.len() == 1 && messages[0] == "ok" {
+        Ok(())
+    } else {
+        anyhow::bail!("SQLite quick_check reported: {}", messages.join("; "));
+    }
+}
+
+fn create_backup_file(connection: &Connection, backup_dir: &Path) -> Result<PathBuf> {
+    fs::create_dir_all(backup_dir).context("Failed to create backup directory")?;
+
+    let timestamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .context("System clock is earlier than the Unix epoch")?
+        .as_nanos();
+    let filename = format!("browser-{timestamp}-{}.sqlite3", std::process::id());
+    let final_path = backup_dir.join(&filename);
+    let temporary_path = backup_dir.join(format!(".{filename}.tmp"));
+
+    // create_new avoids overwriting an earlier backup, even if names collide.
+    let placeholder = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temporary_path)
+        .context("Failed to reserve a unique temporary backup file")?;
+    drop(placeholder);
+
+    let result = (|| -> Result<()> {
+        let mut destination =
+            Connection::open(&temporary_path).context("Failed to open temporary backup database")?;
+        {
+            let backup = Backup::new(connection, &mut destination)
+                .context("Failed to initialize SQLite online backup")?;
+            backup
+                .run_to_completion(128, Duration::from_millis(25), None)
+                .context("SQLite online backup did not complete")?;
+        }
+
+        validate_integrity(&destination)
+            .context("Created backup failed SQLite integrity check")?;
+        destination
+            .close()
+            .map_err(|(_, error)| error)
+            .context("Failed to close completed backup database")?;
+
+        let backup_file = fs::OpenOptions::new()
+            .read(true)
+            .open(&temporary_path)
+            .context("Failed to reopen completed backup for flushing")?;
+        backup_file
+            .sync_all()
+            .context("Failed to flush completed backup to disk")?;
+        fs::rename(&temporary_path, &final_path)
+            .context("Failed to atomically publish completed backup")?;
+        Ok(())
+    })();
+
+    if result.is_err() {
+        let _ = fs::remove_file(&temporary_path);
+    }
+    result?;
+    Ok(final_path)
+}
+
+
 #[cfg(test)]
 mod tests {
     use super::{DownloadRecord, Storage};
     use rusqlite::{params, Connection};
+    use std::fs;
+    use std::time::{SystemTime, UNIX_EPOCH};
 
     fn memory_storage() -> Storage {
         Storage::from_connection(Connection::open_in_memory().unwrap()).unwrap()
@@ -288,6 +401,75 @@ mod tests {
         connection.pragma_update(None, "user_version", 99).unwrap();
         let error = Storage::from_connection(connection).err().unwrap();
         assert!(error.to_string().contains("newer than supported"));
+    }
+
+    #[test]
+    fn integrity_check_accepts_a_valid_database() {
+        let storage = memory_storage();
+        storage.add_bookmark("https://valid.example").unwrap();
+        storage.integrity_check().unwrap();
+    }
+
+    #[test]
+    fn backup_is_a_consistent_readable_database() {
+        let storage = memory_storage();
+        storage.add_bookmark("https://backup.example").unwrap();
+        storage
+            .add_history("https://visited.example", "Visited")
+            .unwrap();
+        storage.set_setting("home", "https://home.example").unwrap();
+
+        let backup_dir = std::env::temp_dir().join(format!(
+            "obscura-storage-backup-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let backup_path = storage.create_backup_in(&backup_dir).unwrap();
+
+        let backup = Connection::open(&backup_path).unwrap();
+        let bookmark: String = backup
+            .query_row("SELECT url FROM bookmarks LIMIT 1", [], |row| row.get(0))
+            .unwrap();
+        let history: String = backup
+            .query_row("SELECT url FROM history LIMIT 1", [], |row| row.get(0))
+            .unwrap();
+        let home: String = backup
+            .query_row("SELECT value FROM settings WHERE key = 'home'", [], |row| row.get(0))
+            .unwrap();
+        let integrity: String = backup
+            .query_row("PRAGMA integrity_check", [], |row| row.get(0))
+            .unwrap();
+
+        assert_eq!(bookmark, "https://backup.example");
+        assert_eq!(history, "https://visited.example");
+        assert_eq!(home, "https://home.example");
+        assert_eq!(integrity, "ok");
+
+        drop(backup);
+        fs::remove_dir_all(backup_dir).unwrap();
+    }
+
+    #[test]
+    fn integrity_check_rejects_non_sqlite_file_without_modifying_it() {
+        let path = std::env::temp_dir().join(format!(
+            "obscura-corrupt-db-{}-{}.sqlite3",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let original = b"this is not a sqlite database";
+        fs::write(&path, original).unwrap();
+
+        let connection = Connection::open(&path).unwrap();
+        assert!(validate_integrity(&connection).is_err());
+        drop(connection);
+        assert_eq!(fs::read(&path).unwrap(), original);
+        fs::remove_file(path).unwrap();
     }
 
     #[test]

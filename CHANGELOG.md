@@ -5,6 +5,12 @@ All notable changes to ObscuraBrowser are documented here.
 ## [Unreleased]
 
 ### Added
+- Added SQLite quick-check validation before database configuration or schema migration; damaged originals are not automatically replaced.
+- Added consistent SQLite online backups using rusqlite's backup API.
+- Existing legacy databases are backed up and the backup is integrity-checked before the initial schema migration.
+- Added tests for valid integrity checks, backup content, and refusing to treat a non-SQLite file as a valid database.
+
+### Added
 - Introduced SQLite schema versioning with `PRAGMA user_version` and an initial migration for existing local profiles.
 - Added regression tests for legacy database migration, schema version recording, and refusal to open a database created by a newer application version.
 
