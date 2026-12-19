@@ -686,7 +686,10 @@ mod tests {
         let backup_dir = std::env::temp_dir().join(format!(
             "obscura-checksum-mismatch-{}-{}",
             std::process::id(),
-            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         let path = create_backup_file(&storage.connection, &backup_dir).unwrap();
         fs::write(
@@ -706,7 +709,10 @@ mod tests {
         let backup_dir = std::env::temp_dir().join(format!(
             "obscura-backup-list-{}-{}",
             std::process::id(),
-            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         let path = create_backup_file(&storage.connection, &backup_dir).unwrap();
         let backups = list_backup_files(&backup_dir).unwrap();

@@ -5,6 +5,9 @@ All notable changes to ObscuraBrowser are documented here.
 ## [Unreleased]
 
 ### Fixed
+- Corrected the two remaining rustfmt line-wrapping differences reported by Windows CI in backup tests.
+
+### Fixed
 - Applied the exact rustfmt line wrapping reported by Windows CI for the SHA-256 backup implementation and its tests.
 
 ### Added
