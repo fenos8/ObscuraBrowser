@@ -5,6 +5,8 @@ use std::fs;
 use crate::downloads::DownloadRecord;
 use crate::engine::secure_data_directory;
 
+const SCHEMA_VERSION: i64 = 1;
+
 pub struct Storage {
     connection: Connection,
 }
@@ -31,37 +33,58 @@ impl Storage {
             PRAGMA secure_delete = ON;
             PRAGMA temp_store = MEMORY;
             PRAGMA busy_timeout = 5000;
-            CREATE TABLE IF NOT EXISTS bookmarks (
-                id INTEGER PRIMARY KEY,
-                url TEXT NOT NULL UNIQUE,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-            CREATE TABLE IF NOT EXISTS history (
-                id INTEGER PRIMARY KEY,
-                url TEXT NOT NULL,
-                title TEXT NOT NULL,
-                visited_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-            CREATE INDEX IF NOT EXISTS idx_history_visited_at ON history(visited_at DESC);
-            CREATE TABLE IF NOT EXISTS settings (
-                key TEXT PRIMARY KEY NOT NULL,
-                value TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS session_tabs (
-                position INTEGER PRIMARY KEY NOT NULL,
-                title TEXT NOT NULL,
-                url TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS downloads (
-                id INTEGER PRIMARY KEY,
-                filename TEXT NOT NULL,
-                path TEXT NOT NULL,
-                size INTEGER NOT NULL,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-            CREATE INDEX IF NOT EXISTS idx_downloads_created_at ON downloads(created_at DESC, id DESC);
             ",
         )?;
+
+        let schema_version: i64 =
+            connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        if schema_version > SCHEMA_VERSION {
+            anyhow::bail!(
+                "Browser database schema version {schema_version} is newer than supported version {SCHEMA_VERSION}."
+            );
+        }
+
+        // Version 0 is the legacy schema used by existing installations. All
+        // CREATE statements are idempotent, so existing user data is preserved.
+        if schema_version < 1 {
+            let transaction = connection.unchecked_transaction()?;
+            transaction.execute_batch(
+                "
+                CREATE TABLE IF NOT EXISTS bookmarks (
+                    id INTEGER PRIMARY KEY,
+                    url TEXT NOT NULL UNIQUE,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE TABLE IF NOT EXISTS history (
+                    id INTEGER PRIMARY KEY,
+                    url TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    visited_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE INDEX IF NOT EXISTS idx_history_visited_at ON history(visited_at DESC);
+                CREATE TABLE IF NOT EXISTS settings (
+                    key TEXT PRIMARY KEY NOT NULL,
+                    value TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS session_tabs (
+                    position INTEGER PRIMARY KEY NOT NULL,
+                    title TEXT NOT NULL,
+                    url TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS downloads (
+                    id INTEGER PRIMARY KEY,
+                    filename TEXT NOT NULL,
+                    path TEXT NOT NULL,
+                    size INTEGER NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE INDEX IF NOT EXISTS idx_downloads_created_at ON downloads(created_at DESC, id DESC);
+                ",
+            )?;
+            transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+            transaction.commit()?;
+        }
+
         Ok(Self { connection })
     }
 
@@ -221,6 +244,50 @@ mod tests {
 
     fn memory_storage() -> Storage {
         Storage::from_connection(Connection::open_in_memory().unwrap()).unwrap()
+    }
+
+    #[test]
+    fn schema_version_is_recorded_after_initialization() {
+        let storage = memory_storage();
+        let version: i64 = storage
+            .connection
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, 1);
+    }
+
+    #[test]
+    fn legacy_database_is_migrated_without_losing_bookmarks() {
+        let connection = Connection::open_in_memory().unwrap();
+        connection
+            .execute_batch(
+                "CREATE TABLE bookmarks (
+                    id INTEGER PRIMARY KEY,
+                    url TEXT NOT NULL UNIQUE,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+                INSERT INTO bookmarks (url) VALUES ('https://saved.example');",
+            )
+            .unwrap();
+
+        let storage = Storage::from_connection(connection).unwrap();
+        assert_eq!(
+            storage.load_bookmarks().unwrap(),
+            vec!["https://saved.example".to_owned()]
+        );
+        let version: i64 = storage
+            .connection
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, 1);
+    }
+
+    #[test]
+    fn refuses_to_open_a_database_from_a_newer_schema() {
+        let connection = Connection::open_in_memory().unwrap();
+        connection.pragma_update(None, "user_version", 99).unwrap();
+        let error = Storage::from_connection(connection).err().unwrap();
+        assert!(error.to_string().contains("newer than supported"));
     }
 
     #[test]
