@@ -342,8 +342,8 @@ fn create_backup_file(connection: &Connection, backup_dir: &Path) -> Result<Path
 fn ensure_initial_backup(connection: &Connection, backup_dir: &Path) -> Result<Option<PathBuf>> {
     fs::create_dir_all(backup_dir).context("Failed to create backup directory")?;
 
-    let mut entries = fs::read_dir(backup_dir).context("Failed to inspect backup directory")?;
-    while let Some(entry) = entries.next() {
+    let entries = fs::read_dir(backup_dir).context("Failed to inspect backup directory")?;
+    for entry in entries {
         let entry = entry.context("Failed to read backup directory entry")?;
         let name = entry.file_name();
         let name = name.to_string_lossy();
