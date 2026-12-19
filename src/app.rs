@@ -722,14 +722,16 @@ impl eframe::App for ObscuraApp {
                                                 } else {
                                                     egui::Color32::from_rgb(161, 172, 186)
                                                 });
-                                            let response = ui.selectable_label(selected, label)
+                                            let response = ui
+                                                .selectable_label(selected, label)
                                                 .on_hover_text(tooltip);
                                             if response.clicked() {
                                                 self.active_tab = index;
                                                 self.sync_address_from_tab();
                                                 self.persist_session();
                                             }
-                                            if ui.small_button("×")
+                                            if ui
+                                                .small_button("×")
                                                 .on_hover_text("Закрыть вкладку")
                                                 .clicked()
                                             {
@@ -739,7 +741,10 @@ impl eframe::App for ObscuraApp {
                                     });
                             }
                             if self.tabs.len() < MAX_TABS
-                                && ui.button("＋").on_hover_text("Новая вкладка (Ctrl+T)").clicked()
+                                && ui
+                                    .button("＋")
+                                    .on_hover_text("Новая вкладка (Ctrl+T)")
+                                    .clicked()
                             {
                                 self.new_tab();
                             }
@@ -781,10 +786,7 @@ impl eframe::App for ObscuraApp {
 
                     egui::Frame::default()
                         .fill(egui::Color32::from_rgb(23, 26, 32))
-                        .stroke(egui::Stroke::new(
-                            1.0,
-                            egui::Color32::from_rgb(52, 61, 73),
-                        ))
+                        .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(52, 61, 73)))
                         .rounding(egui::Rounding::same(12.0))
                         .inner_margin(egui::Margin::symmetric(12.0, 4.0))
                         .show(ui, |ui| {
@@ -814,7 +816,8 @@ impl eframe::App for ObscuraApp {
                             });
                         });
 
-                    if icon_button(ui, "☆", "Добавить или удалить закладку (Ctrl+D)").clicked() {
+                    if icon_button(ui, "☆", "Добавить или удалить закладку (Ctrl+D)").clicked()
+                    {
                         self.toggle_current_bookmark();
                     }
                     if icon_button(ui, "↓", "Загрузки").clicked() {
@@ -839,15 +842,13 @@ impl eframe::App for ObscuraApp {
                     let nav_button = |ui: &mut egui::Ui, glyph: &str, hint: &str, active: bool| {
                         ui.add_sized(
                             [44.0, 44.0],
-                            egui::Button::new(
-                                egui::RichText::new(glyph)
-                                    .size(20.0)
-                                    .color(if active {
-                                        egui::Color32::from_rgb(85, 197, 176)
-                                    } else {
-                                        egui::Color32::from_rgb(161, 172, 186)
-                                    }),
-                            )
+                            egui::Button::new(egui::RichText::new(glyph).size(20.0).color(
+                                if active {
+                                    egui::Color32::from_rgb(85, 197, 176)
+                                } else {
+                                    egui::Color32::from_rgb(161, 172, 186)
+                                },
+                            ))
                             .fill(if active {
                                 egui::Color32::from_rgb(32, 58, 55)
                             } else {
@@ -861,10 +862,12 @@ impl eframe::App for ObscuraApp {
                         self.navigate();
                     }
                     ui.add_space(8.0);
-                    if nav_button(ui, "☆", "Закладки и библиотека", self.sidebar_open).clicked() {
+                    if nav_button(ui, "☆", "Закладки и библиотека", self.sidebar_open).clicked()
+                    {
                         self.sidebar_open = !self.sidebar_open;
                     }
-                    if nav_button(ui, "◷", "История просмотров", false).clicked() {
+                    if nav_button(ui, "◷", "История просмотров", false).clicked()
+                    {
                         self.sidebar_open = true;
                     }
                     if nav_button(ui, "↓", "Загрузки", false).clicked() {
