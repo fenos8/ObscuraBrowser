@@ -187,7 +187,7 @@ Required artifacts:
 - README, installation guide, user guide, security notes, known limitations, and changelog;
 - backup Git bundle and a separate copy of release artifacts.
 
-Before distributing Obscura Runtime or its DLLs, confirm the upstream license and redistribution terms. The Cargo package's Apache-2.0 declaration does not automatically cover the upstream runtime.
+The upstream Obscura repository's `v0.2.9` tag contains an Apache-2.0 LICENSE file ([source](https://github.com/h4ckf0r0day/obscura/blob/v0.2.9/LICENSE)). This is a useful confirmation for the engine itself, but it is not a complete redistribution audit: identify the exact runtime archive and bundled DLLs, inspect their individual licenses/notices, include the required license and attribution text in the installer, and preserve notices required by dependencies. The root `NOTICE` file was not present at the checked tag. The Cargo package's Apache-2.0 declaration does not automatically cover every bundled component.
 
 Suggested release gates:
 1. all CI checks pass on the exact release commit;
