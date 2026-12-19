@@ -10,6 +10,7 @@ All notable changes to ObscuraBrowser are documented here.
 - Existing legacy databases are backed up and the backup is integrity-checked before the initial schema migration.
 - Added tests for valid integrity checks, backup content, and refusing to treat a non-SQLite file as a valid database.
 - Applied the CI-reported Rust formatting corrections to the backup implementation.
+- Fixed the backup unit-test module import exposed by the Windows CI compile check.
 
 ### Added
 - Introduced SQLite schema versioning with `PRAGMA user_version` and an initial migration for existing local profiles.
