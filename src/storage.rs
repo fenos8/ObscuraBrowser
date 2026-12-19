@@ -27,8 +27,9 @@ impl Storage {
 
         // Never run migrations against a damaged profile. If an existing legacy
         // database needs migration, create and verify a local backup first.
-        validate_integrity(&connection)
-            .context("Browser database integrity check failed; the original file was not replaced")?;
+        validate_integrity(&connection).context(
+            "Browser database integrity check failed; the original file was not replaced",
+        )?;
         let schema_version: i64 =
             connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
         if database_existed && schema_version < SCHEMA_VERSION {
@@ -44,8 +45,7 @@ impl Storage {
     }
 
     fn from_connection(connection: Connection) -> Result<Self> {
-        validate_integrity(&connection)
-            .context("Browser database integrity check failed")?;
+        validate_integrity(&connection).context("Browser database integrity check failed")?;
         connection.execute_batch(
             "
             PRAGMA foreign_keys = ON;
@@ -273,7 +273,6 @@ impl Storage {
     }
 }
 
-
 fn validate_integrity(connection: &Connection) -> Result<()> {
     let mut statement = connection.prepare("PRAGMA quick_check")?;
     let messages = statement
@@ -307,8 +306,8 @@ fn create_backup_file(connection: &Connection, backup_dir: &Path) -> Result<Path
     drop(placeholder);
 
     let result = (|| -> Result<()> {
-        let mut destination =
-            Connection::open(&temporary_path).context("Failed to open temporary backup database")?;
+        let mut destination = Connection::open(&temporary_path)
+            .context("Failed to open temporary backup database")?;
         {
             let backup = Backup::new(connection, &mut destination)
                 .context("Failed to initialize SQLite online backup")?;
@@ -317,8 +316,7 @@ fn create_backup_file(connection: &Connection, backup_dir: &Path) -> Result<Path
                 .context("SQLite online backup did not complete")?;
         }
 
-        validate_integrity(&destination)
-            .context("Created backup failed SQLite integrity check")?;
+        validate_integrity(&destination).context("Created backup failed SQLite integrity check")?;
         destination
             .close()
             .map_err(|(_, error)| error)
@@ -342,7 +340,6 @@ fn create_backup_file(connection: &Connection, backup_dir: &Path) -> Result<Path
     result?;
     Ok(final_path)
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -433,7 +430,9 @@ mod tests {
             .query_row("SELECT url FROM history LIMIT 1", [], |row| row.get(0))
             .unwrap();
         let home: String = backup
-            .query_row("SELECT value FROM settings WHERE key = 'home'", [], |row| row.get(0))
+            .query_row("SELECT value FROM settings WHERE key = 'home'", [], |row| {
+                row.get(0)
+            })
             .unwrap();
         let integrity: String = backup
             .query_row("PRAGMA integrity_check", [], |row| row.get(0))
