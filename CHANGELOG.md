@@ -5,6 +5,7 @@ All notable changes to ObscuraBrowser are documented here.
 ## [Unreleased]
 
 ### Added
+- Fixed the integrity-check unit test to call the retained validation helper directly after removing the unused `Storage::integrity_check` wrapper.
 - Added SQLite quick-check validation before database configuration or schema migration; damaged originals are not automatically replaced.
 - Added consistent SQLite online backups using rusqlite's backup API.
 - Existing legacy databases are backed up and the backup is integrity-checked before the initial schema migration.
