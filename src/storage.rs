@@ -412,8 +412,12 @@ fn restore_database_file(database_path: &Path, backup_path: &Path) -> Result<Pat
         return Err(error);
     }
 
-    let wal_path = PathBuf::from(format!("{}-wal", database_path.display()));
-    let shm_path = PathBuf::from(format!("{}-shm", database_path.display()));
+    let mut wal_name = database_path.as_os_str().to_os_string();
+    wal_name.push("-wal");
+    let wal_path = PathBuf::from(wal_name);
+    let mut shm_name = database_path.as_os_str().to_os_string();
+    shm_name.push("-shm");
+    let shm_path = PathBuf::from(shm_name);
     for sidecar in [&wal_path, &shm_path] {
         if sidecar.exists() {
             let metadata = fs::metadata(sidecar)?;

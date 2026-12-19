@@ -45,6 +45,7 @@ pub struct ObscuraApp {
     search_provider: String,
     settings_open: bool,
     sidebar_open: bool,
+    restore_confirmation: Option<PathBuf>,
 }
 
 impl ObscuraApp {
@@ -166,6 +167,7 @@ impl ObscuraApp {
             search_provider,
             settings_open: false,
             sidebar_open: false,
+            restore_confirmation: None,
         }
     }
 
@@ -1400,6 +1402,7 @@ impl eframe::App for ObscuraApp {
 
         if self.settings_open {
             let mut backup_feedback = None;
+            let backup_inventory = self.storage.as_ref().map(Storage::list_backups);
             egui::Window::new("Настройки")
                 .resizable(false)
                 .show(ctx, |ui| {
@@ -1486,7 +1489,7 @@ impl eframe::App for ObscuraApp {
                         });
                     }
 
-                    match self.storage.as_ref().map(Storage::list_backups) {
+                    match backup_inventory.as_ref() {
                         Some(Ok(backups)) if !backups.is_empty() => {
                             ui.label(format!("Найдено копий: {}", backups.len()));
                             for backup in backups.iter().rev() {
@@ -1518,6 +1521,11 @@ impl eframe::App for ObscuraApp {
                                         format_download_size(backup.size_bytes)
                                     ));
                                     ui.small(backup.path.display().to_string());
+                                    if backup.verification == BackupVerification::Verified
+                                        && ui.button("Восстановить…").clicked()
+                                    {
+                                        self.restore_confirmation = Some(backup.path.clone());
+                                    }
                                 });
                             }
                         }
@@ -1534,6 +1542,109 @@ impl eframe::App for ObscuraApp {
                 });
             if let Some(feedback) = backup_feedback {
                 self.status = feedback;
+            }
+        }
+
+        if let Some(backup_path) = self.restore_confirmation.clone() {
+            let mut confirm_restore = false;
+            let mut cancel_restore = false;
+            egui::Window::new("Подтверждение восстановления")
+                .resizable(false)
+                .collapsible(false)
+                .show(ctx, |ui| {
+                    ui.label("Текущая база браузера будет заменена выбранной резервной копией.");
+                    ui.label("Перед заменой текущая база будет сохранена отдельно. Закладки, история, настройки и сохранённая сессия будут взяты из копии.");
+                    ui.add_space(8.0);
+                    ui.label(
+                        backup_path
+                            .file_name()
+                            .and_then(|name| name.to_str())
+                            .unwrap_or("Выбранная копия"),
+                    );
+                    ui.horizontal(|ui| {
+                        if ui.button("Восстановить").clicked() {
+                            confirm_restore = true;
+                        }
+                        if ui.button("Отмена").clicked() {
+                            cancel_restore = true;
+                        }
+                    });
+                });
+
+            if cancel_restore {
+                self.restore_confirmation = None;
+            } else if confirm_restore {
+                self.restore_confirmation = None;
+                if let Some(storage) = self.storage.take() {
+                    match storage.restore_backup(&backup_path) {
+                        Ok(restored_storage) => {
+                            self.bookmarks =
+                                restored_storage.load_bookmarks().unwrap_or_default();
+                            self.history = restored_storage.load_history().unwrap_or_default();
+                            self.downloads =
+                                restored_storage.load_downloads().unwrap_or_default();
+                            if let Ok((saved_tabs, saved_active_tab)) =
+                                restored_storage.load_session()
+                            {
+                                let restored_tabs = saved_tabs
+                                    .into_iter()
+                                    .take(MAX_TABS)
+                                    .filter_map(|(title, address)| {
+                                        let address =
+                                            normalize_address(&address, &self.search_provider)?;
+                                        Some(BrowserTab {
+                                            title: if title.trim().is_empty() {
+                                                address.clone()
+                                            } else {
+                                                title
+                                            },
+                                            address,
+                                        })
+                                    })
+                                    .collect::<Vec<_>>();
+                                if !restored_tabs.is_empty() {
+                                    self.tabs = restored_tabs;
+                                    self.active_tab =
+                                        saved_active_tab.min(self.tabs.len().saturating_sub(1));
+                                    self.sync_address_from_tab();
+                                }
+                            }
+                            if let Some(engine) = self.engine.take() {
+                                engine.stop();
+                            }
+                            self.engine_endpoint = None;
+                            self.engine_status =
+                                "Движок остановлен после восстановления базы.".to_owned();
+                            self.cdp.clear();
+                            self.page_textures.clear();
+                            self.screencast_tab = None;
+                            self.storage = Some(restored_storage);
+                            self.status =
+                                "База восстановлена. Текущая база сохранена в recovery-копии."
+                                    .to_owned();
+                        }
+                        Err(error) => {
+                            let reopen = Storage::open();
+                            match reopen {
+                                Ok(storage) => self.storage = Some(storage),
+                                Err(reopen_error) => {
+                                    self.storage = None;
+                                    self.status = format!(
+                                        "Восстановление не завершено: {error:#}. Повторное открытие базы также не удалось: {reopen_error:#}"
+                                    );
+                                }
+                            }
+                            if self.storage.is_some() {
+                                self.status = format!(
+                                    "Восстановление отменено: {error:#}. Исходная база повторно открыта."
+                                );
+                            }
+                        }
+                    }
+                } else {
+                    self.status = "Локальное хранилище недоступно; восстановление невозможно."
+                        .to_owned();
+                }
             }
         }
     }
