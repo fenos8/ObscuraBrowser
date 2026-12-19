@@ -10,6 +10,7 @@ All notable changes to ObscuraBrowser are documented here.
 
 ### Fixed
 - Replaced boolean equality checks in backup-rotation tests with direct negation to satisfy Clippy.
+- Matched backup verification states by reference in the settings UI to avoid moving data out of the backup inventory.
 - Corrected the two remaining rustfmt line-wrapping differences reported by Windows CI in backup tests.
 
 ### Fixed

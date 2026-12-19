@@ -1495,7 +1495,7 @@ impl eframe::App for ObscuraApp {
                                     .file_name()
                                     .and_then(|name| name.to_str())
                                     .unwrap_or("backup");
-                                let verification = match backup.verification {
+                                let verification = match &backup.verification {
                                     BackupVerification::Verified => "Проверена",
                                     BackupVerification::MissingChecksum => "Нет SHA-256",
                                     BackupVerification::ChecksumMismatch => "SHA-256 не совпадает",
