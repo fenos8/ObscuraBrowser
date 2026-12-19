@@ -1387,9 +1387,9 @@ impl eframe::App for ObscuraApp {
                             }
                             ui.add_space(22.0);
                             ui.label(
-                                egui::RichText::new("Tracking protection is on")
+                                egui::RichText::new("Защита от трекеров пока не реализована")
                                     .size(11.0)
-                                    .color(accent),
+                                    .color(muted),
                             );
                         });
                     });
