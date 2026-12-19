@@ -385,7 +385,7 @@ mod tests {
     fn integrity_check_accepts_a_valid_database() {
         let storage = memory_storage();
         storage.add_bookmark("https://valid.example").unwrap();
-        storage.integrity_check().unwrap();
+        validate_integrity(&storage.connection).unwrap();
     }
 
     #[test]
