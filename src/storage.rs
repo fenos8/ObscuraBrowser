@@ -666,8 +666,8 @@ mod tests {
 
         prune_backup_files(&backup_dir, 10).unwrap();
 
-        assert!(paths[0].exists() == false);
-        assert!(paths[1].exists() == false);
+        assert!(!paths[0].exists());
+        assert!(!paths[1].exists());
         assert!(paths[2..].iter().all(|path| path.exists()));
         assert!(corrupt.exists(), "corrupt backups must never be pruned");
         assert!(backup_dir.join("unrelated.txt").exists());
