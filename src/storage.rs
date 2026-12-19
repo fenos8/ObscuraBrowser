@@ -41,7 +41,20 @@ impl Storage {
                 .context("Failed to create a verified backup before database migration")?;
         }
 
-        Self::from_connection(connection)
+        let storage = Self::from_connection(connection)?;
+
+        // Existing schema-v1 profiles may predate the backup feature. Create
+        // their first backup once, after migration has completed successfully.
+        // A pre-migration backup already present for legacy profiles is retained.
+        if database_existed {
+            let backup_dir = app_dir.join("Backups");
+            fs::create_dir_all(&backup_dir)
+                .context("Failed to create local database backup directory")?;
+            secure_data_directory(&backup_dir).map_err(anyhow::Error::msg)?;
+            ensure_initial_backup(&storage.connection, &backup_dir)?;
+        }
+
+        Ok(storage)
     }
 
     fn from_connection(connection: Connection) -> Result<Self> {
@@ -326,9 +339,25 @@ fn create_backup_file(connection: &Connection, backup_dir: &Path) -> Result<Path
     Ok(final_path)
 }
 
+fn ensure_initial_backup(connection: &Connection, backup_dir: &Path) -> Result<Option<PathBuf>> {
+    fs::create_dir_all(backup_dir).context("Failed to create backup directory")?;
+
+    let mut entries = fs::read_dir(backup_dir).context("Failed to inspect backup directory")?;
+    while let Some(entry) = entries.next() {
+        let entry = entry.context("Failed to read backup directory entry")?;
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name.starts_with("browser-") && name.ends_with(".sqlite3") && entry.file_type()?.is_file() {
+            return Ok(None);
+        }
+    }
+
+    create_backup_file(connection, backup_dir).map(Some)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{create_backup_file, validate_integrity, DownloadRecord, Storage};
+    use super::{create_backup_file, ensure_initial_backup, validate_integrity, DownloadRecord, Storage};
     use rusqlite::{params, Connection};
     use std::fs;
     use std::time::{SystemTime, UNIX_EPOCH};
@@ -386,6 +415,33 @@ mod tests {
         let storage = memory_storage();
         storage.add_bookmark("https://valid.example").unwrap();
         validate_integrity(&storage.connection).unwrap();
+    }
+
+    #[test]
+    fn existing_profile_gets_one_initial_backup() {
+        let storage = memory_storage();
+        storage.add_bookmark("https://initial-backup.example").unwrap();
+        let backup_dir = std::env::temp_dir().join(format!(
+            "obscura-initial-backup-{}-{}",
+            std::process::id(),
+            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+        ));
+
+        let first = ensure_initial_backup(&storage.connection, &backup_dir)
+            .unwrap()
+            .expect("first backup should be created");
+        let second = ensure_initial_backup(&storage.connection, &backup_dir).unwrap();
+
+        assert!(first.is_file());
+        assert!(second.is_none());
+        let backup = Connection::open(&first).unwrap();
+        let bookmark: String = backup
+            .query_row("SELECT url FROM bookmarks LIMIT 1", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(bookmark, "https://initial-backup.example");
+
+        drop(backup);
+        fs::remove_dir_all(backup_dir).unwrap();
     }
 
     #[test]
