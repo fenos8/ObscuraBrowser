@@ -8,6 +8,7 @@ use crate::downloads::DownloadRecord;
 use crate::engine::secure_data_directory;
 
 const SCHEMA_VERSION: i64 = 1;
+const MAX_BACKUPS: usize = 10;
 
 pub struct Storage {
     connection: Connection,
@@ -52,6 +53,7 @@ impl Storage {
                 .context("Failed to create local database backup directory")?;
             secure_data_directory(&backup_dir).map_err(anyhow::Error::msg)?;
             ensure_initial_backup(&storage.connection, &backup_dir)?;
+            prune_backup_files(&backup_dir, MAX_BACKUPS)?;
         }
 
         Ok(storage)
@@ -358,10 +360,41 @@ fn ensure_initial_backup(connection: &Connection, backup_dir: &Path) -> Result<O
     create_backup_file(connection, backup_dir).map(Some)
 }
 
+fn prune_backup_files(backup_dir: &Path, keep: usize) -> Result<()> {
+    let entries = fs::read_dir(backup_dir).context("Failed to inspect backup directory for rotation")?;
+    let mut backups = Vec::new();
+
+    for entry in entries {
+        let entry = entry.context("Failed to read backup directory entry")?;
+        if !entry.file_type()?.is_file() {
+            continue;
+        }
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        let Some(stem) = name.strip_prefix("browser-").and_then(|value| value.strip_suffix(".sqlite3")) else {
+            continue;
+        };
+        let Some((timestamp, process_id)) = stem.split_once('-') else {
+            continue;
+        };
+        if timestamp.parse::<u128>().is_ok() && process_id.parse::<u32>().is_ok() {
+            backups.push((name.into_owned(), entry.path()));
+        }
+    }
+
+    backups.sort_by(|left, right| left.0.cmp(&right.0));
+    let remove_count = backups.len().saturating_sub(keep);
+    for (_, path) in backups.into_iter().take(remove_count) {
+        fs::remove_file(path).context("Failed to remove an expired browser backup")?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
-        create_backup_file, ensure_initial_backup, validate_integrity, DownloadRecord, Storage,
+        create_backup_file, ensure_initial_backup, prune_backup_files, validate_integrity,
+        DownloadRecord, Storage,
     };
     use rusqlite::{params, Connection};
     use std::fs;
@@ -451,6 +484,42 @@ mod tests {
         assert_eq!(bookmark, "https://initial-backup.example");
 
         drop(backup);
+        fs::remove_dir_all(backup_dir).unwrap();
+    }
+
+    #[test]
+    fn backup_rotation_keeps_only_the_newest_validly_named_files() {
+        let backup_dir = std::env::temp_dir().join(format!(
+            "obscura-backup-rotation-{}-{}",
+            std::process::id(),
+            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        fs::create_dir_all(&backup_dir).unwrap();
+        for index in 0..12 {
+            fs::write(
+                backup_dir.join(format!("browser-{}-1234.sqlite3", 1000 + index)),
+                b"test backup",
+            )
+            .unwrap();
+        }
+        fs::write(backup_dir.join("unrelated.txt"), b"keep").unwrap();
+        fs::write(backup_dir.join("browser-not-a-backup.sqlite3"), b"keep").unwrap();
+
+        prune_backup_files(&backup_dir, 10).unwrap();
+
+        let mut names = fs::read_dir(&backup_dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect::<Vec<_>>();
+        names.sort();
+        assert_eq!(
+            names.iter().filter(|name| name.starts_with("browser-") && name.ends_with(".sqlite3")).count(),
+            10
+        );
+        assert!(names.contains(&"browser-1011-1234.sqlite3".to_owned()));
+        assert!(names.contains(&"unrelated.txt".to_owned()));
+        assert!(names.contains(&"browser-not-a-backup.sqlite3".to_owned()));
+
         fs::remove_dir_all(backup_dir).unwrap();
     }
 
