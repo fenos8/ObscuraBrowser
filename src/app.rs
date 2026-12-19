@@ -50,24 +50,42 @@ impl ObscuraApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let mut style = (*cc.egui_ctx.style()).clone();
         style.visuals = egui::Visuals::dark();
-        style.visuals.window_fill = egui::Color32::from_rgb(29, 27, 33);
-        style.visuals.panel_fill = egui::Color32::from_rgb(25, 24, 30);
-        style.visuals.extreme_bg_color = egui::Color32::from_rgb(17, 17, 22);
-        style.visuals.faint_bg_color = egui::Color32::from_rgb(38, 35, 43);
-        style.visuals.selection.bg_fill = egui::Color32::from_rgb(171, 105, 83);
-        style.visuals.selection.stroke =
-            egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(245, 220, 202));
-        style.visuals.widgets.noninteractive.bg_fill = egui::Color32::from_rgb(31, 29, 36);
-        style.visuals.widgets.inactive.bg_fill = egui::Color32::from_rgb(48, 44, 53);
-        style.visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(68, 54, 57);
-        style.visuals.widgets.active.bg_fill = egui::Color32::from_rgb(112, 72, 65);
-        style.visuals.widgets.inactive.rounding = egui::Rounding::same(8.0);
-        style.visuals.widgets.hovered.rounding = egui::Rounding::same(8.0);
-        style.visuals.widgets.active.rounding = egui::Rounding::same(8.0);
-        style.visuals.window_rounding = egui::Rounding::same(12.0);
-        style.spacing.item_spacing = egui::vec2(9.0, 9.0);
-        style.spacing.button_padding = egui::vec2(12.0, 7.0);
-        style.spacing.interact_size.y = 34.0;
+        // Obscura / Deep Graphite — warm charcoal surfaces with a restrained teal accent.
+        let base = egui::Color32::from_rgb(23, 26, 32); // #171A20
+        let panel = egui::Color32::from_rgb(32, 37, 45); // #20252D
+        let elevated = egui::Color32::from_rgb(39, 46, 56); // #272E38
+        let border = egui::Color32::from_rgb(52, 61, 73); // #343D49
+        let primary = egui::Color32::from_rgb(241, 244, 248); // #F1F4F8
+        let secondary = egui::Color32::from_rgb(161, 172, 186); // #A1ACBA
+        let accent = egui::Color32::from_rgb(85, 197, 176); // #55C5B0
+        style.visuals.dark_mode = true;
+        style.visuals.window_fill = panel;
+        style.visuals.panel_fill = base;
+        style.visuals.extreme_bg_color = base;
+        style.visuals.faint_bg_color = elevated;
+        style.visuals.override_text_color = Some(primary);
+        style.visuals.selection.bg_fill = egui::Color32::from_rgb(32, 58, 55);
+        style.visuals.selection.stroke = egui::Stroke::new(1.0, accent);
+        style.visuals.window_stroke = egui::Stroke::new(1.0, border);
+        style.visuals.widgets.noninteractive.bg_fill = panel;
+        style.visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0, secondary);
+        style.visuals.widgets.inactive.bg_fill = elevated;
+        style.visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.0, primary);
+        style.visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(109, 214, 195);
+        style.visuals.widgets.hovered.fg_stroke = egui::Stroke::new(1.0, base);
+        style.visuals.widgets.active.bg_fill = egui::Color32::from_rgb(63, 174, 155);
+        style.visuals.widgets.active.fg_stroke = egui::Stroke::new(1.0, base);
+        style.visuals.widgets.disabled.bg_fill = egui::Color32::from_rgb(45, 55, 58);
+        style.visuals.widgets.disabled.fg_stroke =
+            egui::Stroke::new(1.0, egui::Color32::from_rgb(102, 113, 126));
+        style.visuals.widgets.inactive.rounding = egui::Rounding::same(10.0);
+        style.visuals.widgets.hovered.rounding = egui::Rounding::same(10.0);
+        style.visuals.widgets.active.rounding = egui::Rounding::same(10.0);
+        style.visuals.window_rounding = egui::Rounding::same(14.0);
+        style.spacing.item_spacing = egui::vec2(10.0, 10.0);
+        style.spacing.button_padding = egui::vec2(12.0, 9.0);
+        style.spacing.interact_size = egui::vec2(40.0, 40.0);
+        style.spacing.text_edit_width = 420.0;
         cc.egui_ctx.set_style(style);
 
         let storage = match Storage::open() {
@@ -663,8 +681,8 @@ impl eframe::App for ObscuraApp {
         egui::TopBottomPanel::top("browser_chrome")
             .frame(
                 egui::Frame::default()
-                    .fill(egui::Color32::from_rgb(20, 22, 27))
-                    .inner_margin(egui::Margin::same(10.0)),
+                    .fill(egui::Color32::from_rgb(32, 37, 45))
+                    .inner_margin(egui::Margin::symmetric(14.0, 8.0)),
             )
             .show(ctx, |ui| {
                 let mut tab_to_close = None;
@@ -672,37 +690,59 @@ impl eframe::App for ObscuraApp {
                     .auto_shrink([false, true])
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
+                            ui.add_space(2.0);
+                            ui.label(
+                                egui::RichText::new("OBSCURA")
+                                    .size(12.0)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(85, 197, 176)),
+                            );
+                            ui.add_space(16.0);
                             for index in 0..self.tabs.len() {
                                 let (title, tooltip, selected) = {
                                     let tab = &self.tabs[index];
                                     (
                                         tab.title.chars().take(22).collect::<String>(),
-                                        format!("{}\n{}", tab.title, tab.address),
+                                        format!("{}\\n{}", tab.title, tab.address),
                                         index == self.active_tab,
                                     )
                                 };
-                                ui.horizontal(|ui| {
-                                    let response =
-                                        ui.selectable_label(selected, title).on_hover_text(tooltip);
-                                    if response.clicked() {
-                                        self.active_tab = index;
-                                        self.sync_address_from_tab();
-                                        self.persist_session();
-                                    }
-                                    if ui
-                                        .small_button("×")
-                                        .on_hover_text("Закрыть вкладку")
-                                        .clicked()
-                                    {
-                                        tab_to_close = Some(index);
-                                    }
-                                });
+                                let tab_fill = if selected {
+                                    egui::Color32::from_rgb(39, 46, 56)
+                                } else {
+                                    egui::Color32::from_rgb(32, 37, 45)
+                                };
+                                egui::Frame::default()
+                                    .fill(tab_fill)
+                                    .rounding(egui::Rounding::same(9.0))
+                                    .inner_margin(egui::Margin::symmetric(10.0, 4.0))
+                                    .show(ui, |ui| {
+                                        ui.horizontal(|ui| {
+                                            let label = egui::RichText::new(title)
+                                                .size(13.0)
+                                                .color(if selected {
+                                                    egui::Color32::from_rgb(241, 244, 248)
+                                                } else {
+                                                    egui::Color32::from_rgb(161, 172, 186)
+                                                });
+                                            let response = ui.selectable_label(selected, label)
+                                                .on_hover_text(tooltip);
+                                            if response.clicked() {
+                                                self.active_tab = index;
+                                                self.sync_address_from_tab();
+                                                self.persist_session();
+                                            }
+                                            if ui.small_button("×")
+                                                .on_hover_text("Закрыть вкладку")
+                                                .clicked()
+                                            {
+                                                tab_to_close = Some(index);
+                                            }
+                                        });
+                                    });
                             }
                             if self.tabs.len() < MAX_TABS
-                                && ui
-                                    .button("+")
-                                    .on_hover_text("Новая вкладка (Ctrl+T)")
-                                    .clicked()
+                                && ui.button("＋").on_hover_text("Новая вкладка (Ctrl+T)").clicked()
                             {
                                 self.new_tab();
                             }
@@ -712,70 +752,79 @@ impl eframe::App for ObscuraApp {
                     self.close_tab(index);
                 }
 
-                ui.add_space(6.0);
+                ui.add_space(7.0);
                 ui.horizontal(|ui| {
-                    if ui
-                        .button("☰")
-                        .on_hover_text("Показать или скрыть боковую панель")
-                        .clicked()
-                    {
-                        self.sidebar_open = !self.sidebar_open;
-                    }
-                    if ui.button("⌂").on_hover_text("Домашняя страница").clicked()
-                    {
-                        self.address_input = self.home_url.clone();
-                        self.navigate();
-                    }
-                    if ui.button("⚙").on_hover_text("Настройки").clicked() {
-                        self.settings_open = true;
-                    }
-                    if ui.button("←").on_hover_text("Назад").clicked() {
+                    let icon_button = |ui: &mut egui::Ui, glyph: &str, hint: &str| {
+                        ui.add_sized(
+                            [40.0, 40.0],
+                            egui::Button::new(
+                                egui::RichText::new(glyph)
+                                    .size(19.0)
+                                    .color(egui::Color32::from_rgb(161, 172, 186)),
+                            )
+                            .fill(egui::Color32::from_rgb(39, 46, 56)),
+                        )
+                        .on_hover_text(hint)
+                    };
+                    if icon_button(ui, "←", "Назад").clicked() {
                         if let Some(cdp) = self.cdp.get(&self.active_tab) {
                             cdp.send(CdpCommand::Back);
                         }
                     }
-                    if ui.button("→").on_hover_text("Вперёд").clicked() {
+                    if icon_button(ui, "→", "Вперёд").clicked() {
                         if let Some(cdp) = self.cdp.get(&self.active_tab) {
                             cdp.send(CdpCommand::Forward);
                         }
                     }
-                    if ui.button("↻").on_hover_text("Обновить").clicked() {
+                    if icon_button(ui, "↻", "Обновить").clicked() {
                         if let Some(cdp) = self.cdp.get(&self.active_tab) {
                             cdp.send(CdpCommand::Reload);
                         }
                     }
-                    let address = ui.add(
-                        egui::TextEdit::singleline(&mut self.address_input)
-                            .hint_text("Введите адрес сайта или поисковый запрос")
-                            .desired_width(f32::INFINITY),
-                    );
-                    if self.address_focus {
-                        address.request_focus();
-                        self.address_focus = false;
-                    }
-                    if address.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter))
-                    {
-                        self.navigate();
-                    }
-                    if ui.button("Перейти").clicked() {
-                        self.navigate();
-                    }
-                    let is_bookmarked = self
-                        .tabs
-                        .get(self.active_tab)
-                        .is_some_and(|tab| self.bookmarks.contains(&tab.address));
-                    let bookmark_label = if is_bookmarked { "★" } else { "☆" };
-                    let bookmark_hint = if is_bookmarked {
-                        "Удалить закладку (Ctrl+D)"
-                    } else {
-                        "Добавить закладку (Ctrl+D)"
-                    };
-                    if ui
-                        .button(bookmark_label)
-                        .on_hover_text(bookmark_hint)
-                        .clicked()
-                    {
+
+                    egui::Frame::default()
+                        .fill(egui::Color32::from_rgb(23, 26, 32))
+                        .stroke(egui::Stroke::new(
+                            1.0,
+                            egui::Color32::from_rgb(52, 61, 73),
+                        ))
+                        .rounding(egui::Rounding::same(12.0))
+                        .inner_margin(egui::Margin::symmetric(12.0, 4.0))
+                        .show(ui, |ui| {
+                            ui.set_min_height(32.0);
+                            ui.horizontal(|ui| {
+                                ui.label(
+                                    egui::RichText::new("▣")
+                                        .size(16.0)
+                                        .color(egui::Color32::from_rgb(85, 197, 176)),
+                                );
+                                let address = ui.add(
+                                    egui::TextEdit::singleline(&mut self.address_input)
+                                        .hint_text("Поиск или адрес сайта")
+                                        .desired_width(ui.available_width().max(180.0))
+                                        .margin(egui::vec2(4.0, 7.0))
+                                        .frame(false),
+                                );
+                                if self.address_focus {
+                                    address.request_focus();
+                                    self.address_focus = false;
+                                }
+                                if address.lost_focus()
+                                    && ui.input(|input| input.key_pressed(egui::Key::Enter))
+                                {
+                                    self.navigate();
+                                }
+                            });
+                        });
+
+                    if icon_button(ui, "☆", "Добавить или удалить закладку (Ctrl+D)").clicked() {
                         self.toggle_current_bookmark();
+                    }
+                    if icon_button(ui, "↓", "Загрузки").clicked() {
+                        self.sidebar_open = true;
+                    }
+                    if icon_button(ui, "⋯", "Настройки").clicked() {
+                        self.settings_open = true;
                     }
                 });
             });
