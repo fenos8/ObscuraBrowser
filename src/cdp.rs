@@ -40,6 +40,7 @@ pub enum CdpCommand {
     Back,
     Forward,
     Reload,
+    SetScreencast(bool),
     MouseMoved {
         x: f64,
         y: f64,
@@ -217,20 +218,6 @@ fn run_session(
         Some(&session_id),
     )?;
     next_id += 1;
-    send_command(
-        &mut socket,
-        next_id,
-        "Page.startScreencast",
-        json!({
-            "format": "jpeg",
-            "quality": 68,
-            "maxWidth": FRAME_WIDTH,
-            "maxHeight": FRAME_HEIGHT,
-            "everyNthFrame": 2
-        }),
-        Some(&session_id),
-    )?;
-    next_id += 1;
     let _ = event_tx.send(CdpEvent::Connected);
     let mut pending_page_info = None;
     let mut page_info_refresh_pending = false;
@@ -280,6 +267,26 @@ fn run_session(
                         json!({ "ignoreCache": false }),
                         Some(&session_id),
                     )?;
+                    next_id += 1;
+                }
+                Ok(CdpCommand::SetScreencast(enabled)) => {
+                    let method = if enabled {
+                        "Page.startScreencast"
+                    } else {
+                        "Page.stopScreencast"
+                    };
+                    let params = if enabled {
+                        json!({
+                            "format": "jpeg",
+                            "quality": 60,
+                            "maxWidth": FRAME_WIDTH,
+                            "maxHeight": FRAME_HEIGHT,
+                            "everyNthFrame": 3
+                        })
+                    } else {
+                        json!({})
+                    };
+                    send_command(&mut socket, next_id, method, params, Some(&session_id))?;
                     next_id += 1;
                 }
                 Ok(CdpCommand::MouseMoved { x, y }) => {
@@ -580,7 +587,7 @@ fn run_session(
                 if error.kind() == ErrorKind::WouldBlock
                     || error.kind() == ErrorKind::Interrupted =>
             {
-                thread::sleep(Duration::from_millis(8));
+                thread::sleep(Duration::from_millis(20));
             }
             Err(tungstenite::Error::ConnectionClosed) | Err(tungstenite::Error::AlreadyClosed) => {
                 let _ = event_tx.send(CdpEvent::Closed);
