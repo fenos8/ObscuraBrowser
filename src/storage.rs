@@ -350,7 +350,7 @@ fn create_backup_file(connection: &Connection, backup_dir: &Path) -> Result<Path
 
 #[cfg(test)]
 mod tests {
-    use super::{DownloadRecord, Storage};
+    use super::{validate_integrity, DownloadRecord, Storage};
     use rusqlite::{params, Connection};
     use std::fs;
     use std::time::{SystemTime, UNIX_EPOCH};
