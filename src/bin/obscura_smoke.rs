@@ -40,6 +40,7 @@ fn main() -> Result<()> {
     let mut clients = Vec::with_capacity(STRESS_TABS);
     for index in 0..STRESS_TABS {
         let client = CdpClient::connect(websocket_url.clone()).map_err(anyhow::Error::msg)?;
+        client.send(CdpCommand::SetScreencast(true));
         client.send(CdpCommand::Navigate(format!(
             "https://example.com/?obscura_stress_tab={index}"
         )));
