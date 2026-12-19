@@ -109,21 +109,6 @@ impl Storage {
         Ok(Self { connection })
     }
 
-    /// Create a consistent SQLite online backup in the local profile's Backups folder.
-    pub fn create_backup(&self) -> Result<PathBuf> {
-        let local_data =
-            dirs::data_local_dir().context("Windows Local AppData path is unavailable")?;
-        let app_dir = local_data.join("ObscuraBrowser");
-        let backup_dir = app_dir.join("Backups");
-        fs::create_dir_all(&backup_dir).context("Failed to create backup directory")?;
-        secure_data_directory(&backup_dir).map_err(anyhow::Error::msg)?;
-        create_backup_file(&self.connection, &backup_dir)
-    }
-
-    pub fn integrity_check(&self) -> Result<()> {
-        validate_integrity(&self.connection)
-    }
-
     pub fn load_bookmarks(&self) -> Result<Vec<String>> {
         let mut statement = self
             .connection
