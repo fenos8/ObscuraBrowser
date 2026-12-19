@@ -444,8 +444,14 @@ impl ObscuraApp {
         if let Some(previous_tab) = self.screencast_tab.take() {
             if let Some(client) = self.cdp.get(&previous_tab) {
                 client.send(CdpCommand::SetScreencast(false));
+                client.clear_latest_frame();
             }
         }
+
+        // Keep only the visible page texture resident; inactive tabs recreate it
+        // from their next screencast frame when selected again.
+        self.page_textures
+            .retain(|tab_id, _| *tab_id == self.active_tab);
 
         if let Some(client) = self.cdp.get(&self.active_tab) {
             client.send(CdpCommand::SetScreencast(true));
