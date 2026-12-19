@@ -223,6 +223,8 @@ impl ObscuraApp {
             self.address_input = self.home_url.clone();
             self.cdp.remove(&0);
             self.page_textures.remove(&0);
+            // The replacement tab gets a new CDP client, so it must start a new screencast.
+            self.screencast_tab = None;
             if let Some(endpoint) = self.engine_endpoint.clone() {
                 match CdpClient::connect(endpoint) {
                     Ok(client) => {
