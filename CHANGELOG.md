@@ -5,6 +5,7 @@ All notable changes to ObscuraBrowser are documented here.
 ## [Unreleased]
 
 ### Added
+- Applied rustfmt corrections to the backup-rotation implementation reported by Windows CI.
 - Added local backup rotation with a ten-file limit; only files matching Obscura's generated backup naming format are eligible for removal.
 - Replaced the backup-directory iterator loop with the idiomatic `for` form required by Clippy.
 - Applied rustfmt corrections to the initial-backup implementation reported by Windows CI.
