@@ -40,4 +40,10 @@ A native Windows desktop browser shell powered by the Obscura rendering engine (
 4. Attachment download manager, safe filename handling, four-tab runtime stress test, and further security hardening.
 5. Formatting, unit tests, Windows checks, and optimized release builds run in CI; runtime packaging and release validation remain.
 
+## QA and release preparation
+
+- QA matrix and first-release gates: `docs/QA_FIRST_RELEASE_PLAN.md`.
+- Windows RAM/CPU measurement helper: `scripts/measure-obscura.ps1`.
+- The measurement helper records aggregate Working Set, Private Bytes, and CPU for the browser shell and Obscura runtime processes. Run it from the repository root while the browser is open.
+
 See `docs/ARCHITECTURE.md`, `docs/KNOWN_LIMITATIONS.md`, `docs/BUILD_WINDOWS.md`, and `SECURITY.md`.
