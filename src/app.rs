@@ -65,16 +65,22 @@ impl ObscuraApp {
         style.visuals.faint_bg_color = elevated;
         style.visuals.override_text_color = Some(primary);
         style.visuals.selection.bg_fill = egui::Color32::from_rgb(32, 58, 55);
-        style.visuals.selection.stroke = egui::Stroke::new(1.0, accent);
-        style.visuals.window_stroke = egui::Stroke::new(1.0, border);
+        style.visuals.selection.stroke = egui::Stroke::new(
+            1.0_f32, accent);
+        style.visuals.window_stroke = egui::Stroke::new(
+            1.0_f32, border);
         style.visuals.widgets.noninteractive.bg_fill = panel;
-        style.visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0, secondary);
+        style.visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(
+            1.0_f32, secondary);
         style.visuals.widgets.inactive.bg_fill = elevated;
-        style.visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.0, primary);
+        style.visuals.widgets.inactive.fg_stroke = egui::Stroke::new(
+            1.0_f32, primary);
         style.visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(109, 214, 195);
-        style.visuals.widgets.hovered.fg_stroke = egui::Stroke::new(1.0, base);
+        style.visuals.widgets.hovered.fg_stroke = egui::Stroke::new(
+            1.0_f32, base);
         style.visuals.widgets.active.bg_fill = egui::Color32::from_rgb(63, 174, 155);
-        style.visuals.widgets.active.fg_stroke = egui::Stroke::new(1.0, base);
+        style.visuals.widgets.active.fg_stroke = egui::Stroke::new(
+            1.0_f32, base);
         style.visuals.widgets.inactive.rounding = egui::Rounding::same(10.0);
         style.visuals.widgets.hovered.rounding = egui::Rounding::same(10.0);
         style.visuals.widgets.active.rounding = egui::Rounding::same(10.0);
@@ -786,7 +792,8 @@ impl eframe::App for ObscuraApp {
 
                     egui::Frame::default()
                         .fill(egui::Color32::from_rgb(23, 26, 32))
-                        .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(52, 61, 73)))
+                        .stroke(egui::Stroke::new(
+            1.0_f32, egui::Color32::from_rgb(52, 61, 73)))
                         .rounding(egui::Rounding::same(12.0))
                         .inner_margin(egui::Margin::symmetric(12.0, 4.0))
                         .show(ui, |ui| {
@@ -1186,7 +1193,8 @@ impl eframe::App for ObscuraApp {
 
                             egui::Frame::default()
                                 .fill(panel)
-                                .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(52, 61, 73)))
+                                .stroke(egui::Stroke::new(
+            1.0_f32, egui::Color32::from_rgb(52, 61, 73)))
                                 .rounding(egui::Rounding::same(16.0))
                                 .inner_margin(egui::Margin::symmetric(16.0, 10.0))
                                 .show(ui, |ui| {
@@ -1250,7 +1258,7 @@ impl eframe::App for ObscuraApp {
                                     egui::Frame::default()
                                         .fill(raised)
                                         .stroke(egui::Stroke::new(
-                                            1.0,
+            1.0_f32,
                                             egui::Color32::from_rgb(52, 61, 73),
                                         ))
                                         .rounding(egui::Rounding::same(13.0))
@@ -1278,7 +1286,8 @@ impl eframe::App for ObscuraApp {
                             ui.add_space(28.0);
                             egui::Frame::default()
                                 .fill(panel)
-                                .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(52, 61, 73)))
+                                .stroke(egui::Stroke::new(
+            1.0_f32, egui::Color32::from_rgb(52, 61, 73)))
                                 .rounding(egui::Rounding::same(14.0))
                                 .inner_margin(egui::Margin::same(16.0))
                                 .show(ui, |ui| {
