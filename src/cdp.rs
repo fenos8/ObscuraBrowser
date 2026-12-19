@@ -107,6 +107,12 @@ impl CdpClient {
     pub fn take_latest_frame(&self) -> Option<Vec<u8>> {
         self.latest_frame.lock().ok()?.take()
     }
+
+    pub fn clear_latest_frame(&self) {
+        if let Ok(mut frame) = self.latest_frame.lock() {
+            *frame = None;
+        }
+    }
 }
 
 impl Drop for CdpClient {
