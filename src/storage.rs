@@ -361,7 +361,8 @@ fn ensure_initial_backup(connection: &Connection, backup_dir: &Path) -> Result<O
 }
 
 fn prune_backup_files(backup_dir: &Path, keep: usize) -> Result<()> {
-    let entries = fs::read_dir(backup_dir).context("Failed to inspect backup directory for rotation")?;
+    let entries =
+        fs::read_dir(backup_dir).context("Failed to inspect backup directory for rotation")?;
     let mut backups = Vec::new();
 
     for entry in entries {
@@ -371,7 +372,10 @@ fn prune_backup_files(backup_dir: &Path, keep: usize) -> Result<()> {
         }
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        let Some(stem) = name.strip_prefix("browser-").and_then(|value| value.strip_suffix(".sqlite3")) else {
+        let Some(stem) = name
+            .strip_prefix("browser-")
+            .and_then(|value| value.strip_suffix(".sqlite3"))
+        else {
             continue;
         };
         let Some((timestamp, process_id)) = stem.split_once('-') else {
@@ -492,7 +496,10 @@ mod tests {
         let backup_dir = std::env::temp_dir().join(format!(
             "obscura-backup-rotation-{}-{}",
             std::process::id(),
-            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         fs::create_dir_all(&backup_dir).unwrap();
         for index in 0..12 {
@@ -513,7 +520,10 @@ mod tests {
             .collect::<Vec<_>>();
         names.sort();
         assert_eq!(
-            names.iter().filter(|name| name.starts_with("browser-") && name.ends_with(".sqlite3")).count(),
+            names
+                .iter()
+                .filter(|name| name.starts_with("browser-") && name.ends_with(".sqlite3"))
+                .count(),
             10
         );
         assert!(names.contains(&"browser-1011-1234.sqlite3".to_owned()));
