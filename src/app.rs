@@ -104,7 +104,7 @@ impl ObscuraApp {
             let mut fonts = egui::FontDefinitions::default();
             fonts.font_data.insert(
                 "obscura_symbols".to_owned(),
-                std::sync::Arc::new(egui::FontData::from_owned(symbol_font)),
+                egui::FontData::from_owned(symbol_font),
             );
             fonts
                 .families
@@ -728,6 +728,11 @@ impl eframe::App for ObscuraApp {
             style.visuals.window_rounding = egui::Rounding::same(16.0);
         });
 
+        // Start the installed runtime on first launch. The old UI required users
+        // to find a small engine button in the sidebar before navigation could work.
+        if self.engine.is_none() && self.engine_status == "Не подключён" {
+            self.start_engine();
+        }
         self.poll_engine();
         self.poll_cdp(ctx);
 
