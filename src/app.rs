@@ -786,16 +786,25 @@ impl eframe::App for ObscuraApp {
                                 };
                                 egui::Frame::default()
                                     .fill(tab_fill)
-                                    .rounding(egui::Rounding::same(9.0))
-                                    .inner_margin(egui::Margin::symmetric(10.0, 4.0))
+                                    .stroke(egui::Stroke::new(
+                                        if selected { 1.2 } else { 0.7 },
+                                        if selected {
+                                            egui::Color32::from_rgb(74, 139, 124)
+                                        } else {
+                                            egui::Color32::from_rgb(48, 56, 66)
+                                        },
+                                    ))
+                                    .rounding(egui::Rounding::same(10.0))
+                                    .inner_margin(egui::Margin::symmetric(11.0, 5.0))
                                     .show(ui, |ui| {
                                         ui.horizontal(|ui| {
                                             let label = egui::RichText::new(title)
-                                                .size(13.0)
+                                                .size(13.5)
+                                                .strong()
                                                 .color(if selected {
-                                                    egui::Color32::from_rgb(241, 244, 248)
+                                                    egui::Color32::from_rgb(245, 247, 250)
                                                 } else {
-                                                    egui::Color32::from_rgb(161, 172, 186)
+                                                    egui::Color32::from_rgb(166, 177, 190)
                                                 });
                                             let response = ui
                                                 .selectable_label(selected, label)
@@ -1444,10 +1453,21 @@ impl eframe::App for ObscuraApp {
                 .default_width(560.0)
                 .open(&mut self.settings_open)
                 .show(ctx, |ui| {
-                    ui.label("Домашняя страница");
-                    ui.text_edit_singleline(&mut self.home_url);
+                    ui.heading("Персонализация");
+                    ui.label(
+                        egui::RichText::new("Настрой основные параметры ObscuraBrowser.")
+                            .color(egui::Color32::from_rgb(161, 172, 186)),
+                    );
                     ui.add_space(8.0);
-                    egui::ComboBox::from_label("Поисковая система")
+                    ui.group(|ui| {
+                        ui.label(egui::RichText::new("Домашняя страница").strong());
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.home_url)
+                                .hint_text("https://example.com")
+                                .desired_width(f32::INFINITY),
+                        );
+                        ui.add_space(7.0);
+                        egui::ComboBox::from_label("Поисковая система")
                         .selected_text(match self.search_provider.as_str() {
                             "duckduckgo" => "DuckDuckGo",
                             "bing" => "Bing",
@@ -1470,7 +1490,8 @@ impl eframe::App for ObscuraApp {
                                 "Bing",
                             );
                         });
-                    ui.add_space(8.0);
+                    });
+                    ui.add_space(10.0);
                     ui.horizontal(|ui| {
                         if ui.button("Сохранить").clicked() {
                             if let Some(home) =
@@ -1508,9 +1529,15 @@ impl eframe::App for ObscuraApp {
                         }
                     });
                     ui.separator();
-                    ui.heading("Резервные копии");
+                    ui.heading("Защита данных");
                     ui.label(
-                        "Копия содержит базу браузера (закладки, историю, настройки и сессию). Профиль движка и загруженные файлы в неё не входят.",
+                        egui::RichText::new("Резервные копии локальной базы")
+                            .strong()
+                            .size(15.0),
+                    );
+                    ui.label(
+                        egui::RichText::new("Копия содержит закладки, историю, настройки и сессию. Профиль движка и загруженные файлы в неё не входят.")
+                            .color(egui::Color32::from_rgb(161, 172, 186)),
                     );
                     if ui.button("Создать резервную копию").clicked() {
                         backup_feedback = Some(match self.storage.as_ref() {
