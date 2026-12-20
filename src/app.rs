@@ -1720,38 +1720,46 @@ impl eframe::App for ObscuraApp {
                             );
                         });
                     ui.add_space(12.0);
-                    ui.group(|ui| {
-                        ui.label(egui::RichText::new("Домашняя страница").strong());
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.home_url)
-                                .hint_text("https://example.com")
-                                .desired_width(f32::INFINITY),
-                        );
-                        ui.add_space(7.0);
-                        egui::ComboBox::from_label("Поисковая система")
-                        .selected_text(match self.search_provider.as_str() {
-                            "duckduckgo" => "DuckDuckGo",
-                            "bing" => "Bing",
-                            _ => "Google",
-                        })
-                        .show_ui(ui, |ui| {
-                            ui.selectable_value(
-                                &mut self.search_provider,
-                                "google".to_owned(),
-                                "Google",
+                    egui::Frame::default()
+                        .fill(egui::Color32::from_rgb(44, 39, 50))
+                        .stroke(egui::Stroke::new(
+                            1.0_f32,
+                            egui::Color32::from_rgb(75, 62, 79),
+                        ))
+                        .rounding(egui::Rounding::same(13.0))
+                        .inner_margin(egui::Margin::same(13.0))
+                        .show(ui, |ui| {
+                            ui.label(egui::RichText::new("Домашняя страница").strong());
+                            ui.add(
+                                egui::TextEdit::singleline(&mut self.home_url)
+                                    .hint_text("https://example.com")
+                                    .desired_width(f32::INFINITY),
                             );
-                            ui.selectable_value(
-                                &mut self.search_provider,
-                                "duckduckgo".to_owned(),
-                                "DuckDuckGo",
-                            );
-                            ui.selectable_value(
-                                &mut self.search_provider,
-                                "bing".to_owned(),
-                                "Bing",
-                            );
+                            ui.add_space(7.0);
+                            egui::ComboBox::from_label("Поисковая система")
+                                .selected_text(match self.search_provider.as_str() {
+                                    "duckduckgo" => "DuckDuckGo",
+                                    "bing" => "Bing",
+                                    _ => "Google",
+                                })
+                                .show_ui(ui, |ui| {
+                                    ui.selectable_value(
+                                        &mut self.search_provider,
+                                        "google".to_owned(),
+                                        "Google",
+                                    );
+                                    ui.selectable_value(
+                                        &mut self.search_provider,
+                                        "duckduckgo".to_owned(),
+                                        "DuckDuckGo",
+                                    );
+                                    ui.selectable_value(
+                                        &mut self.search_provider,
+                                        "bing".to_owned(),
+                                        "Bing",
+                                    );
+                                });
                         });
-                    });
                     ui.add_space(10.0);
                     ui.horizontal(|ui| {
                         if ui.button("Сохранить").clicked() {
