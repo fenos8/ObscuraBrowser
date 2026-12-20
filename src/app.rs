@@ -1437,37 +1437,67 @@ impl eframe::App for ObscuraApp {
                             ui.add_space(12.0);
                             ui.horizontal_wrapped(|ui| {
                                 let shortcuts = [
-                                    ("☆", format!("Закладки  ·  {}", self.bookmarks.len()), 0),
-                                    ("◷", format!("История  ·  {}", self.history.len()), 1),
-                                    ("↓", format!("Загрузки  ·  {}", self.downloads.len()), 2),
-                                    ("⚙", "Настройки".to_owned(), 3),
+                                    ("✧", "Закладки", self.bookmarks.len(), "Сохранённые страницы", 0),
+                                    ("◷", "История", self.history.len(), "Недавно посещённые сайты", 1),
+                                    ("↓", "Загрузки", self.downloads.len(), "Файлы и документы", 2),
+                                    ("⚙", "Настройки", 0, "Внешний вид и параметры", 3),
                                 ];
-                                for (glyph, label, action) in shortcuts {
-                                    egui::Frame::default()
+                                for (glyph, title, count, subtitle, action) in shortcuts {
+                                    let card_width = 156.0;
+                                    let card = egui::Frame::default()
                                         .fill(raised)
                                         .stroke(egui::Stroke::new(
                                             1.0_f32,
                                             egui::Color32::from_rgb(86, 67, 87),
                                         ))
-                                        .rounding(egui::Rounding::same(13.0))
-                                        .inner_margin(egui::Margin::same(12.0))
+                                        .rounding(egui::Rounding::same(15.0))
+                                        .inner_margin(egui::Margin::same(13.0))
                                         .show(ui, |ui| {
-                                            if ui.add_sized(
-                                                [142.0, 54.0],
-                                                egui::Button::new(
-                                                    egui::RichText::new(format!("{glyph}   {label}"))
-                                                        .size(13.0)
-                                                        .color(egui::Color32::from_rgb(241, 244, 248)),
-                                                )
-                                                .fill(raised),
-                                            ).clicked() {
-                                                if action == 3 {
-                                                    self.settings_open = true;
-                                                } else {
-                                                    self.sidebar_open = true;
-                                                }
-                                            }
+                                            ui.set_min_size(egui::vec2(card_width, 72.0));
+                                            ui.horizontal(|ui| {
+                                                ui.label(
+                                                    egui::RichText::new(glyph)
+                                                        .size(22.0)
+                                                        .color(accent),
+                                                );
+                                                ui.vertical(|ui| {
+                                                    ui.label(
+                                                        egui::RichText::new(title)
+                                                            .size(14.0)
+                                                            .strong()
+                                                            .color(egui::Color32::from_rgb(241, 244, 248)),
+                                                    );
+                                                    ui.label(
+                                                        egui::RichText::new(if action == 3 {
+                                                            subtitle.to_owned()
+                                                        } else {
+                                                            format!("{count} · {subtitle}")
+                                                        })
+                                                        .size(10.5)
+                                                        .color(muted),
+                                                    );
+                                                });
+                                            });
                                         });
+                                    let response = ui.interact(
+                                        card.response.rect,
+                                        ui.make_persistent_id(("home_shortcut", action)),
+                                        egui::Sense::click(),
+                                    );
+                                    if response.hovered() {
+                                        ui.painter().rect_stroke(
+                                            card.response.rect,
+                                            egui::Rounding::same(15.0),
+                                            egui::Stroke::new(1.5, accent),
+                                        );
+                                    }
+                                    if response.clicked() {
+                                        if action == 3 {
+                                            self.settings_open = true;
+                                        } else {
+                                            self.sidebar_open = true;
+                                        }
+                                    }
                                 }
                             });
 
@@ -1526,14 +1556,41 @@ impl eframe::App for ObscuraApp {
                                 );
                                 ui.add_space(8.0);
                                 ui.horizontal_wrapped(|ui| {
-                                    for address in &bookmarks {
+                                    for (index, address) in bookmarks.iter().enumerate() {
                                         let label = address
                                             .trim_start_matches("https://")
                                             .trim_start_matches("http://")
                                             .split('/')
                                             .next()
                                             .unwrap_or(address);
-                                        if ui.button(label).clicked() {
+                                        let chip = egui::Frame::default()
+                                            .fill(egui::Color32::from_rgb(39, 35, 44))
+                                            .stroke(egui::Stroke::new(
+                                                1.0,
+                                                egui::Color32::from_rgb(75, 62, 79),
+                                            ))
+                                            .rounding(egui::Rounding::same(10.0))
+                                            .inner_margin(egui::Margin::symmetric(12.0, 8.0))
+                                            .show(ui, |ui| {
+                                                ui.label(
+                                                    egui::RichText::new(format!("↗  {label}"))
+                                                        .size(12.0)
+                                                        .color(egui::Color32::from_rgb(225, 220, 229)),
+                                                );
+                                            });
+                                        let response = ui.interact(
+                                            chip.response.rect,
+                                            ui.make_persistent_id(("recent_bookmark", index)),
+                                            egui::Sense::click(),
+                                        );
+                                        if response.hovered() {
+                                            ui.painter().rect_stroke(
+                                                chip.response.rect,
+                                                egui::Rounding::same(10.0),
+                                                egui::Stroke::new(1.2, accent),
+                                            );
+                                        }
+                                        if response.clicked() {
                                             self.address_input = address.clone();
                                             self.navigate();
                                         }
