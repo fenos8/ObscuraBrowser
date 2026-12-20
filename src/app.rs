@@ -1318,6 +1318,23 @@ impl eframe::App for ObscuraApp {
                 let raised = egui::Color32::from_rgb(55, 48, 59);
                 let accent = egui::Color32::from_rgb(119, 215, 188);
                 let muted = egui::Color32::from_rgb(185, 177, 190);
+                let canvas = ui.max_rect();
+                let painter = ui.painter();
+                painter.rect_filled(
+                    canvas,
+                    egui::Rounding::same(0.0),
+                    egui::Color32::from_rgb(25, 23, 30),
+                );
+                painter.circle_filled(
+                    egui::pos2(canvas.right() - 110.0, canvas.top() + 95.0),
+                    190.0,
+                    egui::Color32::from_rgba_unmultiplied(75, 54, 83, 22),
+                );
+                painter.circle_filled(
+                    egui::pos2(canvas.left() + 95.0, canvas.bottom() - 55.0),
+                    150.0,
+                    egui::Color32::from_rgba_unmultiplied(53, 119, 103, 16),
+                );
 
                 egui::Frame::default()
                     .fill(egui::Color32::from_rgb(25, 23, 30))
@@ -1332,11 +1349,21 @@ impl eframe::App for ObscuraApp {
                                     .color(accent),
                             );
                             ui.add_space(18.0);
-                            ui.label(
-                                egui::RichText::new("◈")
-                                    .size(34.0)
-                                    .color(accent),
-                            );
+                            egui::Frame::default()
+                                .fill(egui::Color32::from_rgb(48, 42, 54))
+                                .stroke(egui::Stroke::new(
+                                    1.0_f32,
+                                    egui::Color32::from_rgb(105, 82, 111),
+                                ))
+                                .rounding(egui::Rounding::same(18.0))
+                                .inner_margin(egui::Margin::same(13.0))
+                                .show(ui, |ui| {
+                                    ui.label(
+                                        egui::RichText::new("◈")
+                                            .size(30.0)
+                                            .color(accent),
+                                    );
+                                });
                             ui.add_space(12.0);
                             ui.label(
                                 egui::RichText::new("Веб начинается с ясности")
