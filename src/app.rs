@@ -57,7 +57,7 @@ impl ObscuraApp {
         style.visuals = egui::Visuals::dark();
         // Obscura / Deep Graphite — warm charcoal surfaces with a restrained teal accent.
         let base = egui::Color32::from_rgb(23, 26, 32); // #171A20
-        let panel = egui::Color32::from_rgb(32, 37, 45); // #20252D
+        let panel = egui::Color32::from_rgb(39, 34, 45); // #20252D
         let elevated = egui::Color32::from_rgb(39, 46, 56); // #272E38
         let border = egui::Color32::from_rgb(52, 61, 73); // #343D49
         let primary = egui::Color32::from_rgb(241, 244, 248); // #F1F4F8
@@ -754,7 +754,7 @@ impl eframe::App for ObscuraApp {
         egui::TopBottomPanel::top("browser_chrome")
             .frame(
                 egui::Frame::default()
-                    .fill(egui::Color32::from_rgb(29, 27, 35))
+                    .fill(egui::Color32::from_rgb(31, 27, 37))
                     .inner_margin(egui::Margin::symmetric(14.0, 9.0)),
             )
             .show(ctx, |ui| {
@@ -788,14 +788,14 @@ impl eframe::App for ObscuraApp {
                                         )
                                     };
                                     let tab_fill = if selected {
-                                        egui::Color32::from_rgb(54, 48, 59)
+                                        egui::Color32::from_rgb(64, 49, 65)
                                     } else {
-                                        egui::Color32::from_rgb(36, 33, 42)
+                                        egui::Color32::from_rgb(39, 35, 45)
                                     };
                                     let tab_stroke = if selected {
-                                        egui::Color32::from_rgb(118, 91, 117)
+                                        egui::Color32::from_rgb(151, 108, 139)
                                     } else {
-                                        egui::Color32::from_rgb(57, 52, 64)
+                                        egui::Color32::from_rgb(70, 58, 72)
                                     };
                                     egui::Frame::default()
                                         .fill(tab_fill)
@@ -894,10 +894,10 @@ impl eframe::App for ObscuraApp {
                     }
 
                     egui::Frame::default()
-                        .fill(egui::Color32::from_rgb(22, 21, 28))
+                        .fill(egui::Color32::from_rgb(24, 22, 31))
                         .stroke(egui::Stroke::new(
                             1.0_f32,
-                            egui::Color32::from_rgb(77, 68, 83),
+                            egui::Color32::from_rgb(93, 76, 98),
                         ))
                         .rounding(egui::Rounding::same(15.0))
                         .inner_margin(egui::Margin::symmetric(13.0, 5.0))
@@ -947,7 +947,7 @@ impl eframe::App for ObscuraApp {
             .exact_width(58.0)
             .frame(
                 egui::Frame::default()
-                    .fill(egui::Color32::from_rgb(29, 27, 35))
+                    .fill(egui::Color32::from_rgb(31, 27, 37))
                     .inner_margin(egui::Margin::symmetric(7.0, 14.0)),
             )
             .show(ctx, |ui| {
@@ -963,9 +963,9 @@ impl eframe::App for ObscuraApp {
                                 },
                             ))
                             .fill(if active {
-                                egui::Color32::from_rgb(54, 48, 59)
+                                egui::Color32::from_rgb(64, 49, 65)
                             } else {
-                                egui::Color32::from_rgb(36, 33, 42)
+                                egui::Color32::from_rgb(39, 35, 45)
                             }),
                         )
                         .on_hover_text(hint)
@@ -995,7 +995,7 @@ impl eframe::App for ObscuraApp {
             egui::SidePanel::left("sidebar")
                 .frame(
                     egui::Frame::default()
-                        .fill(egui::Color32::from_rgb(32, 37, 45))
+                        .fill(egui::Color32::from_rgb(39, 34, 45))
                         .inner_margin(egui::Margin::same(14.0)),
                 )
                 .resizable(true)
@@ -1298,7 +1298,7 @@ impl eframe::App for ObscuraApp {
                             egui::Frame::default()
                                 .fill(panel)
                                 .stroke(egui::Stroke::new(
-            1.0_f32, egui::Color32::from_rgb(70, 60, 75)))
+            1.0_f32, egui::Color32::from_rgb(86, 67, 87)))
                                 .rounding(egui::Rounding::same(16.0))
                                 .inner_margin(egui::Margin::symmetric(16.0, 10.0))
                                 .show(ui, |ui| {
@@ -1363,7 +1363,7 @@ impl eframe::App for ObscuraApp {
                                         .fill(raised)
                                         .stroke(egui::Stroke::new(
                                             1.0_f32,
-                                            egui::Color32::from_rgb(70, 60, 75),
+                                            egui::Color32::from_rgb(86, 67, 87),
                                         ))
                                         .rounding(egui::Rounding::same(13.0))
                                         .inner_margin(egui::Margin::same(12.0))
@@ -1391,7 +1391,7 @@ impl eframe::App for ObscuraApp {
                             egui::Frame::default()
                                 .fill(panel)
                                 .stroke(egui::Stroke::new(
-            1.0_f32, egui::Color32::from_rgb(70, 60, 75)))
+            1.0_f32, egui::Color32::from_rgb(86, 67, 87)))
                                 .rounding(egui::Rounding::same(14.0))
                                 .inner_margin(egui::Margin::same(16.0))
                                 .show(ui, |ui| {
