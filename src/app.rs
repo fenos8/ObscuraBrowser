@@ -66,7 +66,7 @@ impl ObscuraApp {
         let warm = egui::Color32::from_rgb(221, 171, 111); // warm secondary accent
         style.visuals.dark_mode = true;
         style.visuals.window_fill = egui::Color32::from_rgb(29, 34, 42);
-        style.visuals.window_stroke = egui::Stroke::new(1.2, border);
+        style.visuals.window_stroke = egui::Stroke::new(1.2_f32, border);
         style.visuals.panel_fill = base;
         style.visuals.extreme_bg_color = base;
         style.visuals.faint_bg_color = elevated;
@@ -79,13 +79,13 @@ impl ObscuraApp {
         style.visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0_f32, secondary);
         style.visuals.widgets.inactive.bg_fill = elevated;
         style.visuals.widgets.inactive.weak_bg_fill = egui::Color32::from_rgb(34, 41, 49);
-        style.visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, border);
+        style.visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, border);
         style.visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.0_f32, primary);
         style.visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(57, 91, 84);
-        style.visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.2, accent);
+        style.visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.2_f32, accent);
         style.visuals.widgets.hovered.fg_stroke = egui::Stroke::new(1.0_f32, base);
         style.visuals.widgets.active.bg_fill = egui::Color32::from_rgb(47, 117, 101);
-        style.visuals.widgets.active.bg_stroke = egui::Stroke::new(1.2, accent);
+        style.visuals.widgets.active.bg_stroke = egui::Stroke::new(1.2_f32, accent);
         style.visuals.widgets.active.fg_stroke = egui::Stroke::new(1.0_f32, base);
         style.visuals.widgets.inactive.rounding = egui::Rounding::same(10.0);
         style.visuals.widgets.hovered.rounding = egui::Rounding::same(10.0);
@@ -787,7 +787,7 @@ impl eframe::App for ObscuraApp {
                                 egui::Frame::default()
                                     .fill(tab_fill)
                                     .stroke(egui::Stroke::new(
-                                        if selected { 1.2 } else { 0.7 },
+                                        if selected { 1.2_f32 } else { 0.7_f32 },
                                         if selected {
                                             egui::Color32::from_rgb(74, 139, 124)
                                         } else {
