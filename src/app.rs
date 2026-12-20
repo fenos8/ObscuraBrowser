@@ -96,8 +96,28 @@ impl ObscuraApp {
         style.spacing.item_spacing = egui::vec2(11.0, 11.0);
         style.spacing.button_padding = egui::vec2(13.0, 10.0);
         style.spacing.interact_size = egui::vec2(42.0, 42.0);
-        style.spacing.text_edit_width = 460.0;
+        style.spacing.text_edit_width = 320.0;
         style.spacing.window_margin = egui::Margin::same(18.0);
+        // Load the Windows symbol font as a fallback: egui's bundled font does not
+        // contain several navigation glyphs used by the browser chrome.
+        if let Ok(symbol_font) = std::fs::read(r"C:\Windows\Fonts\seguisym.ttf") {
+            let mut fonts = egui::FontDefinitions::default();
+            fonts.font_data.insert(
+                "obscura_symbols".to_owned(),
+                std::sync::Arc::new(egui::FontData::from_owned(symbol_font)),
+            );
+            fonts
+                .families
+                .entry(egui::FontFamily::Proportional)
+                .or_default()
+                .push("obscura_symbols".to_owned());
+            fonts
+                .families
+                .entry(egui::FontFamily::Monospace)
+                .or_default()
+                .push("obscura_symbols".to_owned());
+            cc.egui_ctx.set_fonts(fonts);
+        }
         cc.egui_ctx.set_style(style);
 
         let mut storage_error = None;
@@ -834,7 +854,7 @@ impl eframe::App for ObscuraApp {
                                     let (title, tooltip, selected) = {
                                         let tab = &self.tabs[index];
                                         (
-                                            tab.title.chars().take(24).collect::<String>(),
+                                            tab.title.chars().take(18).collect::<String>(),
                                             format!("{}\n{}", tab.title, tab.address),
                                             index == self.active_tab,
                                         )
@@ -964,7 +984,7 @@ impl eframe::App for ObscuraApp {
                                 let address = ui.add(
                                     egui::TextEdit::singleline(&mut self.address_input)
                                         .hint_text("Введите адрес или найдите что-нибудь")
-                                        .desired_width(ui.available_width().max(180.0))
+                                        .desired_width((ui.available_width() - 62.0).max(150.0))
                                         .margin(egui::vec2(5.0, 7.0))
                                         .frame(false),
                                 );
@@ -1454,8 +1474,14 @@ impl eframe::App for ObscuraApp {
                             .inner_margin(egui::Margin::symmetric(34.0, 25.0))
                             .show(ui, |ui| {
                         let available_width = ui.available_width();
-                        let main_width = (available_width * 0.70).max(420.0);
-                        let side_width = (available_width - main_width - 22.0).max(220.0);
+                        let show_focus_panel = available_width >= 1040.0;
+                        let content_width = if show_focus_panel {
+                            available_width - 300.0
+                        } else {
+                            available_width
+                        };
+                        let main_width = content_width.min(900.0).max(320.0);
+                        let side_width = if show_focus_panel { 278.0 } else { 0.0 };
                         ui.horizontal_top(|ui| {
                             ui.allocate_ui_with_layout(
                                 egui::vec2(main_width, ui.available_height()),
@@ -1493,7 +1519,7 @@ impl eframe::App for ObscuraApp {
                                                 let search = ui.add(
                                                     egui::TextEdit::singleline(&mut self.address_input)
                                                         .hint_text("Найти в интернете или ввести адрес")
-                                                        .desired_width(ui.available_width().max(220.0))
+                                                        .desired_width((ui.available_width() - 105.0).max(180.0))
                                                         .margin(egui::vec2(7.0, 12.0))
                                                         .frame(false),
                                                 );
@@ -1535,7 +1561,8 @@ impl eframe::App for ObscuraApp {
                                                 .rounding(egui::Rounding::same(16.0))
                                                 .inner_margin(egui::Margin::same(15.0))
                                                 .show(ui, |ui| {
-                                                    ui.set_min_size(egui::vec2(145.0, 105.0));
+                                                    ui.set_min_size(egui::vec2(166.0, 104.0));
+                                                     ui.set_max_width(190.0);
                                                     ui.vertical(|ui| {
                                                         ui.horizontal(|ui| {
                                                             egui::Frame::default().fill(tint.gamma_multiply(0.16)).rounding(egui::Rounding::same(10.0)).inner_margin(egui::Margin::same(8.0)).show(ui, |ui| {
@@ -1576,6 +1603,7 @@ impl eframe::App for ObscuraApp {
                                     }
                                 },
                             );
+                            if show_focus_panel {
                             ui.allocate_ui_with_layout(
                                 egui::vec2(side_width, ui.available_height()),
                                 egui::Layout::top_down(egui::Align::Min),
@@ -1651,6 +1679,7 @@ impl eframe::App for ObscuraApp {
                                         });
                                 },
                             );
+                            }
                         });
                     });
                     });
