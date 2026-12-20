@@ -1446,10 +1446,13 @@ impl eframe::App for ObscuraApp {
                     egui::Color32::from_rgba_unmultiplied(213, 105, 53, 17),
                 );
 
-                egui::Frame::default()
-                    .fill(bg)
-                    .inner_margin(egui::Margin::symmetric(34.0, 25.0))
+                egui::ScrollArea::vertical()
+                    .auto_shrink([false, false])
                     .show(ui, |ui| {
+                        egui::Frame::default()
+                            .fill(bg)
+                            .inner_margin(egui::Margin::symmetric(34.0, 25.0))
+                            .show(ui, |ui| {
                         let available_width = ui.available_width();
                         let main_width = (available_width * 0.70).max(420.0);
                         let side_width = (available_width - main_width - 22.0).max(220.0);
@@ -1649,6 +1652,7 @@ impl eframe::App for ObscuraApp {
                                 },
                             );
                         });
+                    });
                     });
 
             }
