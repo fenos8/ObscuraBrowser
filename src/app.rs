@@ -1550,30 +1550,56 @@ impl eframe::App for ObscuraApp {
                                         .rounding(egui::Rounding::same(15.0))
                                         .inner_margin(egui::Margin::same(13.0))
                                         .show(ui, |ui| {
-                                            ui.set_min_size(egui::vec2(card_width, 72.0));
-                                            ui.horizontal(|ui| {
-                                                ui.label(
-                                                    egui::RichText::new(glyph)
-                                                        .size(22.0)
-                                                        .color(accent),
-                                                );
-                                                ui.vertical(|ui| {
-                                                    ui.label(
-                                                        egui::RichText::new(title)
-                                                            .size(14.0)
-                                                            .strong()
-                                                            .color(egui::Color32::from_rgb(241, 244, 248)),
-                                                    );
-                                                    ui.label(
-                                                        egui::RichText::new(if action == 3 {
-                                                            subtitle.to_owned()
-                                                        } else {
-                                                            format!("{count} · {subtitle}")
-                                                        })
-                                                        .size(10.5)
-                                                        .color(muted),
+                                            ui.set_min_size(egui::vec2(card_width, 88.0));
+                                            ui.vertical(|ui| {
+                                                ui.horizontal(|ui| {
+                                                    egui::Frame::default()
+                                                        .fill(egui::Color32::from_rgb(48, 62, 59))
+                                                        .stroke(egui::Stroke::new(
+                                                            1.0_f32,
+                                                            egui::Color32::from_rgb(73, 111, 99),
+                                                        ))
+                                                        .rounding(egui::Rounding::same(9.0))
+                                                        .inner_margin(egui::Margin::same(7.0))
+                                                        .show(ui, |ui| {
+                                                            ui.label(
+                                                                egui::RichText::new(glyph)
+                                                                    .size(18.0)
+                                                                    .color(accent),
+                                                            );
+                                                        });
+                                                    ui.with_layout(
+                                                        egui::Layout::right_to_left(egui::Align::Center),
+                                                        |ui| {
+                                                            if action != 3 {
+                                                                egui::Frame::default()
+                                                                    .fill(egui::Color32::from_rgb(45, 40, 50))
+                                                                    .rounding(egui::Rounding::same(8.0))
+                                                                    .inner_margin(egui::Margin::symmetric(7.0, 3.0))
+                                                                    .show(ui, |ui| {
+                                                                        ui.label(
+                                                                            egui::RichText::new(count.to_string())
+                                                                                .size(10.5)
+                                                                                .strong()
+                                                                                .color(accent),
+                                                                        );
+                                                                    });
+                                                            }
+                                                        },
                                                     );
                                                 });
+                                                ui.add_space(8.0);
+                                                ui.label(
+                                                    egui::RichText::new(title)
+                                                        .size(14.0)
+                                                        .strong()
+                                                        .color(egui::Color32::from_rgb(241, 244, 248)),
+                                                );
+                                                ui.label(
+                                                    egui::RichText::new(subtitle)
+                                                        .size(10.5)
+                                                        .color(muted),
+                                                );
                                             });
                                         });
                                     let response = ui.interact(
