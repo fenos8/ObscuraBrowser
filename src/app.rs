@@ -1879,17 +1879,50 @@ impl eframe::App for ObscuraApp {
                             close_settings = true;
                         }
                     });
-                    ui.separator();
-                    ui.heading("Защита данных");
-                    ui.label(
-                        egui::RichText::new("Резервные копии локальной базы")
-                            .strong()
-                            .size(15.0),
-                    );
-                    ui.label(
-                        egui::RichText::new("Копия содержит закладки, историю, настройки и сессию. Профиль движка и загруженные файлы в неё не входят.")
-                            .color(egui::Color32::from_rgb(161, 172, 186)),
-                    );
+                    ui.add_space(12.0);
+                    egui::Frame::default()
+                        .fill(egui::Color32::from_rgb(44, 39, 50))
+                        .stroke(egui::Stroke::new(
+                            1.0_f32,
+                            egui::Color32::from_rgb(75, 62, 79),
+                        ))
+                        .rounding(egui::Rounding::same(13.0))
+                        .inner_margin(egui::Margin::same(13.0))
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                egui::Frame::default()
+                                    .fill(egui::Color32::from_rgb(48, 62, 59))
+                                    .rounding(egui::Rounding::same(9.0))
+                                    .inner_margin(egui::Margin::same(8.0))
+                                    .show(ui, |ui| {
+                                        ui.label(
+                                            egui::RichText::new("◈")
+                                                .size(18.0)
+                                                .color(egui::Color32::from_rgb(126, 220, 193)),
+                                        );
+                                    });
+                                ui.vertical(|ui| {
+                                    ui.label(
+                                        egui::RichText::new("Защита данных")
+                                            .strong()
+                                            .size(15.0)
+                                            .color(egui::Color32::from_rgb(241, 235, 243)),
+                                    );
+                                    ui.label(
+                                        egui::RichText::new("Резервные копии локальной базы")
+                                            .size(11.5)
+                                            .color(egui::Color32::from_rgb(185, 177, 190)),
+                                    );
+                                });
+                            });
+                            ui.add_space(7.0);
+                            ui.label(
+                                egui::RichText::new("Копия содержит закладки, историю, настройки и сессию. Профиль движка и загруженные файлы в неё не входят.")
+                                    .size(11.5)
+                                    .color(egui::Color32::from_rgb(185, 177, 190)),
+                            );
+                        });
+                    ui.add_space(8.0);
                     if ui.button("Создать резервную копию").clicked() {
                         backup_feedback = Some(match self.storage.as_ref() {
                             Some(storage) => match storage.create_backup() {
