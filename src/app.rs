@@ -1311,7 +1311,7 @@ impl eframe::App for ObscuraApp {
                     );
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         ui.label(
-                            egui::RichText::new("OBSCURA  •  PRIVATE BY DESIGN")
+                            egui::RichText::new("OBSCURA  •  LOCAL-FIRST BROWSER")
                                 .size(9.0)
                                 .strong()
                                 .color(egui::Color32::from_rgb(137, 119, 143)),
@@ -1656,7 +1656,7 @@ impl eframe::App for ObscuraApp {
                                     ui.horizontal(|ui| {
                                         ui.vertical(|ui| {
                                             ui.label(
-                                                egui::RichText::new("Защита и движок Obscura")
+                                                egui::RichText::new("Движок Obscura")
                                                     .strong()
                                                     .color(egui::Color32::from_rgb(241, 244, 248)),
                                             );
