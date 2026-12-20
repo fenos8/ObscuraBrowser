@@ -1056,9 +1056,9 @@ impl eframe::App for ObscuraApp {
                 .default_width(224.0)
                 .width_range(190.0..=300.0)
                 .show(ctx, |ui| {
-                egui::ScrollArea::vertical()
-                    .auto_shrink([false, false])
-                    .show(ui, |ui| {
+                    egui::ScrollArea::vertical()
+                        .auto_shrink([false, false])
+                        .show(ui, |ui| {
                         egui::Frame::default()
                             .fill(egui::Color32::from_rgb(53, 43, 57))
                             .stroke(egui::Stroke::new(
