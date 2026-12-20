@@ -905,7 +905,8 @@ impl eframe::App for ObscuraApp {
                             });
                         });
 
-                    if icon_button(ui, "Закладка", "Добавить или удалить закладку (Ctrl+D)").clicked()
+                    if icon_button(ui, "Закладка", "Добавить или удалить закладку (Ctrl+D)")
+                        .clicked()
                     {
                         self.toggle_current_bookmark();
                     }
@@ -931,13 +932,16 @@ impl eframe::App for ObscuraApp {
                     let nav_button = |ui: &mut egui::Ui, label: &str, hint: &str, active: bool| {
                         ui.add_sized(
                             [54.0, 40.0],
-                            egui::Button::new(egui::RichText::new(label).size(11.0).strong().color(
-                                if active {
-                                    egui::Color32::from_rgb(104, 211, 185)
-                                } else {
-                                    egui::Color32::from_rgb(190, 199, 210)
-                                },
-                            ))
+                            egui::Button::new(
+                                egui::RichText::new(label)
+                                    .size(11.0)
+                                    .strong()
+                                    .color(if active {
+                                        egui::Color32::from_rgb(104, 211, 185)
+                                    } else {
+                                        egui::Color32::from_rgb(190, 199, 210)
+                                    }),
+                            )
                             .fill(if active {
                                 egui::Color32::from_rgb(32, 58, 55)
                             } else {
@@ -946,7 +950,8 @@ impl eframe::App for ObscuraApp {
                         )
                         .on_hover_text(hint)
                     };
-                    if nav_button(ui, "Домой", "Домашняя страница", false).clicked() {
+                    if nav_button(ui, "Домой", "Домашняя страница", false)
+                        .clicked() {
                         self.address_input = self.home_url.clone();
                         self.navigate();
                     }
