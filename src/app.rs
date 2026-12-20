@@ -1541,6 +1541,11 @@ impl eframe::App for ObscuraApp {
                                         egui::Sense::click(),
                                     );
                                     if response.hovered() {
+                                        ui.painter().rect_filled(
+                                            card.response.rect,
+                                            egui::Rounding::same(15.0),
+                                            egui::Color32::from_rgba_unmultiplied(119, 215, 188, 12),
+                                        );
                                         ui.painter().rect_stroke(
                                             card.response.rect,
                                             egui::Rounding::same(15.0),
@@ -1640,6 +1645,11 @@ impl eframe::App for ObscuraApp {
                                             egui::Sense::click(),
                                         );
                                         if response.hovered() {
+                                            ui.painter().rect_filled(
+                                                chip.response.rect,
+                                                egui::Rounding::same(10.0),
+                                                egui::Color32::from_rgba_unmultiplied(119, 215, 188, 10),
+                                            );
                                             ui.painter().rect_stroke(
                                                 chip.response.rect,
                                                 egui::Rounding::same(10.0),
