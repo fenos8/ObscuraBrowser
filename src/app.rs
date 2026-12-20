@@ -1702,11 +1702,13 @@ impl eframe::App for ObscuraApp {
         }
 
         if self.storage.is_none() && self.recovery_window_open {
+            let mut recovery_window_open = self.recovery_window_open;
+            let mut recovered = false;
             egui::Window::new("Восстановление хранилища")
                 .resizable(true)
                 .collapsible(false)
                 .default_width(560.0)
-                .open(&mut self.recovery_window_open)
+                .open(&mut recovery_window_open)
                 .show(ctx, |ui| {
                     ui.heading("Не удалось открыть базу браузера");
                     ui.label("Браузер запущен в режиме восстановления. Обычное сохранение закладок и истории отключено, пока база не будет восстановлена.");
@@ -1741,13 +1743,14 @@ impl eframe::App for ObscuraApp {
                                 self.storage = Some(storage);
                                 self.storage_error = None;
                                 self.recovery_backups.clear();
-                                self.recovery_window_open = false;
+                                recovered = true;
                                 self.status = "Локальное хранилище успешно открыто.".to_owned();
                             }
                             Err(error) => self.storage_error = Some(format!("{error:#}")),
                         }
                     }
                 });
+            self.recovery_window_open = recovery_window_open && !recovered;
         }
     }
 }
