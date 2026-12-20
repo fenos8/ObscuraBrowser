@@ -673,13 +673,13 @@ impl eframe::App for ObscuraApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         // A single warm, layered visual language across native egui controls.
         let mut visuals = egui::Visuals::dark();
-        visuals.panel_fill = egui::Color32::from_rgb(28, 25, 33);
-        visuals.window_fill = egui::Color32::from_rgb(39, 34, 45);
-        visuals.extreme_bg_color = egui::Color32::from_rgb(23, 21, 28);
-        visuals.faint_bg_color = egui::Color32::from_rgb(47, 41, 52);
-        visuals.selection.bg_fill = egui::Color32::from_rgb(75, 55, 75);
+        visuals.panel_fill = egui::Color32::from_rgb(18, 16, 22);
+        visuals.window_fill = egui::Color32::from_rgb(30, 26, 34);
+        visuals.extreme_bg_color = egui::Color32::from_rgb(15, 14, 20);
+        visuals.faint_bg_color = egui::Color32::from_rgb(43, 36, 43);
+        visuals.selection.bg_fill = egui::Color32::from_rgb(89, 53, 38);
         visuals.selection.stroke =
-            egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(151, 108, 139));
+            egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(255, 164, 83));
         visuals.widgets.noninteractive.bg_fill = egui::Color32::from_rgb(43, 38, 48);
         visuals.widgets.noninteractive.bg_stroke =
             egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(67, 57, 72));
@@ -692,15 +692,15 @@ impl eframe::App for ObscuraApp {
             egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(229, 222, 232));
         visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(67, 53, 70);
         visuals.widgets.hovered.bg_stroke =
-            egui::Stroke::new(1.2_f32, egui::Color32::from_rgb(119, 215, 188));
+            egui::Stroke::new(1.2_f32, egui::Color32::from_rgb(255, 164, 83));
         visuals.widgets.hovered.fg_stroke =
             egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(248, 243, 249));
         visuals.widgets.active.bg_fill = egui::Color32::from_rgb(78, 57, 76);
         visuals.widgets.active.bg_stroke =
-            egui::Stroke::new(1.4_f32, egui::Color32::from_rgb(151, 108, 139));
+            egui::Stroke::new(1.4_f32, egui::Color32::from_rgb(255, 164, 83));
         visuals.widgets.open.bg_fill = egui::Color32::from_rgb(57, 46, 61);
         visuals.widgets.open.bg_stroke =
-            egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(119, 215, 188));
+            egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(255, 164, 83));
         ctx.set_visuals(visuals);
         ctx.style_mut(|style| {
             style.spacing.item_spacing = egui::vec2(8.0, 8.0);
@@ -791,7 +791,7 @@ impl eframe::App for ObscuraApp {
         egui::TopBottomPanel::top("browser_chrome")
             .frame(
                 egui::Frame::default()
-                    .fill(egui::Color32::from_rgb(31, 27, 37))
+                    .fill(egui::Color32::from_rgb(22, 19, 26))
                     .inner_margin(egui::Margin::symmetric(14.0, 9.0)),
             )
             .show(ctx, |ui| {
@@ -799,15 +799,15 @@ impl eframe::App for ObscuraApp {
                 ui.horizontal(|ui| {
                     ui.add_space(3.0);
                     egui::Frame::default()
-                        .fill(egui::Color32::from_rgb(42, 53, 54))
+                        .fill(egui::Color32::from_rgb(65, 39, 31))
                         .rounding(egui::Rounding::same(9.0))
                         .inner_margin(egui::Margin::symmetric(10.0, 6.0))
                         .show(ui, |ui| {
                             ui.label(
-                                egui::RichText::new("O")
+                                egui::RichText::new("◉")
                                     .size(16.0)
                                     .strong()
-                                    .color(egui::Color32::from_rgb(119, 215, 188)),
+                                    .color(egui::Color32::from_rgb(255, 164, 83)),
                             );
                         });
                     ui.add_space(8.0);
@@ -840,12 +840,12 @@ impl eframe::App for ObscuraApp {
                                         )
                                     };
                                     let tab_fill = if selected {
-                                        egui::Color32::from_rgb(64, 49, 65)
+                                        egui::Color32::from_rgb(61, 39, 36)
                                     } else {
                                         egui::Color32::from_rgb(39, 35, 45)
                                     };
                                     let tab_stroke = if selected {
-                                        egui::Color32::from_rgb(151, 108, 139)
+                                        egui::Color32::from_rgb(255, 164, 83)
                                     } else {
                                         egui::Color32::from_rgb(70, 58, 72)
                                     };
@@ -946,10 +946,10 @@ impl eframe::App for ObscuraApp {
                     }
 
                     egui::Frame::default()
-                        .fill(egui::Color32::from_rgb(24, 22, 31))
+                        .fill(egui::Color32::from_rgb(20, 17, 23))
                         .stroke(egui::Stroke::new(
                             1.0_f32,
-                            egui::Color32::from_rgb(93, 76, 98),
+                            egui::Color32::from_rgb(121, 76, 48),
                         ))
                         .rounding(egui::Rounding::same(15.0))
                         .inner_margin(egui::Margin::symmetric(13.0, 5.0))
@@ -959,7 +959,7 @@ impl eframe::App for ObscuraApp {
                                 ui.label(
                                     egui::RichText::new("⌕")
                                         .size(21.0)
-                                        .color(egui::Color32::from_rgb(124, 211, 188)),
+                                        .color(egui::Color32::from_rgb(255, 164, 83)),
                                 );
                                 let address = ui.add(
                                     egui::TextEdit::singleline(&mut self.address_input)
@@ -999,7 +999,7 @@ impl eframe::App for ObscuraApp {
             .exact_width(58.0)
             .frame(
                 egui::Frame::default()
-                    .fill(egui::Color32::from_rgb(31, 27, 37))
+                    .fill(egui::Color32::from_rgb(22, 19, 26))
                     .inner_margin(egui::Margin::symmetric(7.0, 14.0)),
             )
             .show(ctx, |ui| {
@@ -1015,7 +1015,7 @@ impl eframe::App for ObscuraApp {
                                 },
                             ))
                             .fill(if active {
-                                egui::Color32::from_rgb(64, 49, 65)
+                                egui::Color32::from_rgb(61, 39, 36)
                             } else {
                                 egui::Color32::from_rgb(39, 35, 45)
                             }),
@@ -1750,7 +1750,7 @@ impl eframe::App for ObscuraApp {
                                         .strong()
                                         .color(egui::Color32::from_rgb(24, 34, 32)),
                                 )
-                                .fill(egui::Color32::from_rgb(119, 215, 188))
+                                .fill(egui::Color32::from_rgb(255, 164, 83))
                                 .rounding(egui::Rounding::same(10.0)),
                             )
                             .clicked()
@@ -1849,7 +1849,7 @@ impl eframe::App for ObscuraApp {
                                     .strong()
                                     .color(egui::Color32::from_rgb(24, 34, 32)),
                             )
-                            .fill(egui::Color32::from_rgb(119, 215, 188))
+                            .fill(egui::Color32::from_rgb(255, 164, 83))
                             .rounding(egui::Rounding::same(10.0)),
                         )
                         .clicked()
@@ -1998,7 +1998,7 @@ impl eframe::App for ObscuraApp {
                                         .strong()
                                         .color(egui::Color32::from_rgb(24, 34, 32)),
                                 )
-                                .fill(egui::Color32::from_rgb(119, 215, 188))
+                                .fill(egui::Color32::from_rgb(255, 164, 83))
                                 .rounding(egui::Rounding::same(9.0)),
                             )
                             .clicked()
