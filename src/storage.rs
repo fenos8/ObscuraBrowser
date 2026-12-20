@@ -743,8 +743,9 @@ fn prune_backup_files(backup_dir: &Path, keep: usize) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::{
-        create_backup_file, ensure_initial_backup, list_backup_files, prune_backup_files,
-        validate_integrity, verify_backup, BackupVerification, DownloadRecord, Storage,
+        backup_sidecar_path, create_backup_file, ensure_initial_backup, list_backup_files,
+        prune_backup_files, restore_database_file, validate_integrity, verify_backup,
+        BackupVerification, DownloadRecord, Storage,
     };
     use rusqlite::{params, Connection};
     use std::fs;
