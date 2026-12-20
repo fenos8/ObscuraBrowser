@@ -93,10 +93,10 @@ impl ObscuraApp {
         style.visuals.window_rounding = egui::Rounding::same(14.0);
         style.visuals.hyperlink_color = warm;
         style.visuals.warn_fg_color = warm;
-        style.spacing.item_spacing = egui::vec2(11.0, 11.0);
-        style.spacing.button_padding = egui::vec2(13.0, 10.0);
-        style.spacing.interact_size = egui::vec2(42.0, 42.0);
-        style.spacing.text_edit_width = 320.0;
+        style.spacing.item_spacing = egui::vec2(7.0, 7.0);
+        style.spacing.button_padding = egui::vec2(9.0, 5.0);
+        style.spacing.interact_size = egui::vec2(34.0, 32.0);
+        style.spacing.text_edit_width = 220.0;
         style.spacing.window_margin = egui::Margin::same(18.0);
         // Load the Windows symbol font as a fallback: egui's bundled font does not
         // contain several navigation glyphs used by the browser chrome.
@@ -817,7 +817,7 @@ impl eframe::App for ObscuraApp {
             .frame(
                 egui::Frame::default()
                     .fill(egui::Color32::from_rgb(22, 19, 26))
-                    .inner_margin(egui::Margin::symmetric(14.0, 9.0)),
+                    .inner_margin(egui::Margin::symmetric(10.0, 5.0)),
             )
             .show(ctx, |ui| {
                 let mut tab_to_close = None;
@@ -881,7 +881,7 @@ impl eframe::App for ObscuraApp {
                                             tab_stroke,
                                         ))
                                         .rounding(egui::Rounding::same(11.0))
-                                        .inner_margin(egui::Margin::symmetric(11.0, 7.0))
+                                        .inner_margin(egui::Margin::symmetric(7.0, 3.0))
                                         .show(ui, |ui| {
                                             ui.horizontal(|ui| {
                                                 let dot = if selected { "●" } else { "○" };
@@ -891,7 +891,7 @@ impl eframe::App for ObscuraApp {
                                                         egui::RichText::new(format!(
                                                             "{dot}  {title}"
                                                         ))
-                                                        .size(12.5)
+                                                        .size(11.0)
                                                         .strong()
                                                         .color(if selected {
                                                             egui::Color32::from_rgb(248, 242, 247)
@@ -922,7 +922,7 @@ impl eframe::App for ObscuraApp {
                     if self.tabs.len() < MAX_TABS
                         && ui
                             .add_sized(
-                                [38.0, 34.0],
+                                [30.0, 28.0],
                                 egui::Button::new(
                                     egui::RichText::new("+")
                                         .size(21.0)
@@ -940,11 +940,11 @@ impl eframe::App for ObscuraApp {
                     self.close_tab(index);
                 }
 
-                ui.add_space(9.0);
+                ui.add_space(4.0);
                 ui.horizontal(|ui| {
                     let nav_button = |ui: &mut egui::Ui, glyph: &str, hint: &str| {
                         ui.add_sized(
-                            [36.0, 34.0],
+                            [30.0, 30.0],
                             egui::Button::new(
                                 egui::RichText::new(glyph)
                                     .size(18.0)
@@ -977,9 +977,9 @@ impl eframe::App for ObscuraApp {
                             egui::Color32::from_rgb(121, 76, 48),
                         ))
                         .rounding(egui::Rounding::same(15.0))
-                        .inner_margin(egui::Margin::symmetric(13.0, 5.0))
+                        .inner_margin(egui::Margin::symmetric(9.0, 3.0))
                         .show(ui, |ui| {
-                            ui.set_min_height(34.0);
+                            ui.set_min_height(30.0);
                             ui.horizontal(|ui| {
                                 ui.label(
                                     egui::RichText::new("⌕")
@@ -1476,48 +1476,48 @@ impl eframe::App for ObscuraApp {
                     .show(ui, |ui| {
                         egui::Frame::default()
                             .fill(bg)
-                            .inner_margin(egui::Margin::symmetric(34.0, 25.0))
+                            .inner_margin(egui::Margin::symmetric(22.0, 14.0))
                             .show(ui, |ui| {
                         let available_width = ui.available_width();
-                        let show_focus_panel = available_width >= 1040.0;
+                        let show_focus_panel = false;
                         let content_width = if show_focus_panel {
                             available_width - 300.0
                         } else {
                             available_width
                         };
-                        let main_width = content_width.clamp(320.0, 900.0);
+                        let main_width = content_width.min(980.0);
                         let side_width = if show_focus_panel { 278.0 } else { 0.0 };
                         ui.horizontal_top(|ui| {
                             ui.allocate_ui_with_layout(
                                 egui::vec2(main_width, ui.available_height()),
                                 egui::Layout::top_down(egui::Align::Min),
                                 |ui| {
-                                    ui.add_space(28.0);
+                                    ui.add_space(12.0);
                                     ui.horizontal(|ui| {
                                         let (mark_rect, _) = ui.allocate_exact_size(
-                                            egui::vec2(66.0, 66.0),
+                                            egui::vec2(48.0, 48.0),
                                             egui::Sense::hover(),
                                         );
                                         let mark = ui.painter();
-                                        mark.circle_filled(mark_rect.center(), 30.0, egui::Color32::from_rgb(49, 32, 35));
-                                        mark.circle_stroke(mark_rect.center(), 23.0, egui::Stroke::new(4.0_f32, amber));
-                                        mark.circle_stroke(mark_rect.center(), 14.0, egui::Stroke::new(3.0_f32, teal));
+                                        mark.circle_filled(mark_rect.center(), 22.0, egui::Color32::from_rgb(49, 32, 35));
+                                        mark.circle_stroke(mark_rect.center(), 17.0, egui::Stroke::new(3.0_f32, amber));
+                                        mark.circle_stroke(mark_rect.center(), 10.0, egui::Stroke::new(2.0_f32, teal));
                                         mark.circle_filled(mark_rect.center() + egui::vec2(18.0, -17.0), 5.0, amber);
                                         ui.add_space(12.0);
                                         ui.vertical(|ui| {
                                             ui.label(egui::RichText::new("A QUIETER WAY TO BROWSE").size(10.0).strong().color(teal));
                                             ui.add_space(5.0);
-                                            ui.label(egui::RichText::new("Твой интернет.\nТвой ритм.").size(34.0).strong().color(text));
+                                            ui.label(egui::RichText::new("Твой интернет.\nТвой ритм.").size(27.0).strong().color(text));
                                             ui.add_space(5.0);
                                             ui.label(egui::RichText::new("Пространство для веба без лишнего шума.").size(13.0).color(muted));
                                         });
                                     });
-                                    ui.add_space(34.0);
+                                    ui.add_space(18.0);
                                     egui::Frame::default()
                                         .fill(egui::Color32::from_rgb(28, 25, 32))
                                         .stroke(egui::Stroke::new(1.3_f32, amber))
                                         .rounding(egui::Rounding::same(20.0))
-                                        .inner_margin(egui::Margin::symmetric(17.0, 12.0))
+                                        .inner_margin(egui::Margin::symmetric(11.0, 6.0))
                                         .show(ui, |ui| {
                                             ui.horizontal(|ui| {
                                                 ui.label(egui::RichText::new("⌕").size(25.0).color(amber));
@@ -1536,7 +1536,7 @@ impl eframe::App for ObscuraApp {
                                                     self.navigate();
                                                 }
                                                 if ui.add_sized(
-                                                    [42.0, 42.0],
+                                                    [34.0, 34.0],
                                                     egui::Button::new(egui::RichText::new("→").size(23.0).strong().color(egui::Color32::from_rgb(30, 22, 23)))
                                                         .fill(amber)
                                                         .rounding(egui::Rounding::same(14.0)),
@@ -1545,7 +1545,7 @@ impl eframe::App for ObscuraApp {
                                                 }
                                             });
                                         });
-                                    ui.add_space(34.0);
+                                    ui.add_space(18.0);
                                     ui.horizontal(|ui| {
                                         ui.label(egui::RichText::new("✦  ТВОЁ ПРОСТРАНСТВО").size(10.5).strong().color(amber));
                                         ui.add_space(8.0);
@@ -1564,9 +1564,9 @@ impl eframe::App for ObscuraApp {
                                                 .fill(surface)
                                                 .stroke(egui::Stroke::new(1.0_f32, border))
                                                 .rounding(egui::Rounding::same(16.0))
-                                                .inner_margin(egui::Margin::same(15.0))
+                                                .inner_margin(egui::Margin::same(10.0))
                                                 .show(ui, |ui| {
-                                                    ui.set_min_size(egui::vec2(166.0, 104.0));
+                                                    ui.set_min_size(egui::vec2(142.0, 84.0));
                                                      ui.set_max_width(190.0);
                                                     ui.vertical(|ui| {
                                                         ui.horizontal(|ui| {
@@ -1595,7 +1595,7 @@ impl eframe::App for ObscuraApp {
                                     });
                                     let recent = self.bookmarks.iter().take(4).cloned().collect::<Vec<_>>();
                                     if !recent.is_empty() {
-                                        ui.add_space(28.0);
+                                        ui.add_space(16.0);
                                         ui.label(egui::RichText::new("НЕДАВНО СОХРАНЁННОЕ").size(10.0).strong().color(muted));
                                         ui.add_space(8.0);
                                         for address in recent {
