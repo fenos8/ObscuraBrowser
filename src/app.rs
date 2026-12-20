@@ -167,6 +167,7 @@ impl ObscuraApp {
             "Локальное хранилище недоступно; закладки и история не будут сохранены.".to_owned()
         };
 
+        let recovery_window_open = storage.is_none();
         Self {
             tabs,
             active_tab,
@@ -190,7 +191,7 @@ impl ObscuraApp {
             restore_confirmation: None,
             storage_error,
             recovery_backups,
-            recovery_window_open: storage.is_none(),
+            recovery_window_open,
         }
     }
 
