@@ -1544,7 +1544,7 @@ impl eframe::App for ObscuraApp {
                                         ui.painter().rect_stroke(
                                             card.response.rect,
                                             egui::Rounding::same(15.0),
-                                            egui::Stroke::new(1.5, accent),
+                                            egui::Stroke::new(1.5_f32, accent),
                                         );
                                     }
                                     if response.clicked() {
@@ -1622,7 +1622,7 @@ impl eframe::App for ObscuraApp {
                                         let chip = egui::Frame::default()
                                             .fill(egui::Color32::from_rgb(39, 35, 44))
                                             .stroke(egui::Stroke::new(
-                                                1.0,
+                                                1.0_f32,
                                                 egui::Color32::from_rgb(75, 62, 79),
                                             ))
                                             .rounding(egui::Rounding::same(10.0))
@@ -1643,7 +1643,7 @@ impl eframe::App for ObscuraApp {
                                             ui.painter().rect_stroke(
                                                 chip.response.rect,
                                                 egui::Rounding::same(10.0),
-                                                egui::Stroke::new(1.2, accent),
+                                                egui::Stroke::new(1.2_f32, accent),
                                             );
                                         }
                                         if response.clicked() {
