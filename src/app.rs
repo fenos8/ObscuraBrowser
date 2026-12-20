@@ -928,13 +928,15 @@ impl eframe::App for ObscuraApp {
                             });
                         });
 
-                    if nav_button(ui, "☆", "Добавить или удалить закладку · Ctrl+D").clicked() {
+                    if nav_button(ui, "☆", "Добавить или удалить закладку · Ctrl+D").clicked()
+                    {
                         self.toggle_current_bookmark();
                     }
                     if nav_button(ui, "↓", "Загрузки").clicked() {
                         self.sidebar_open = true;
                     }
-                    if nav_button(ui, "☰", "Настройки и управление").clicked() {
+                    if nav_button(ui, "☰", "Настройки и управление").clicked()
+                    {
                         self.settings_open = true;
                     }
                 });
@@ -953,15 +955,13 @@ impl eframe::App for ObscuraApp {
                     let nav_button = |ui: &mut egui::Ui, glyph: &str, hint: &str, active: bool| {
                         ui.add_sized(
                             [40.0, 40.0],
-                            egui::Button::new(
-                                egui::RichText::new(glyph).size(19.0).color(
-                                    if active {
-                                        egui::Color32::from_rgb(126, 220, 193)
-                                    } else {
-                                        egui::Color32::from_rgb(177, 171, 190)
-                                    },
-                                ),
-                            )
+                            egui::Button::new(egui::RichText::new(glyph).size(19.0).color(
+                                if active {
+                                    egui::Color32::from_rgb(126, 220, 193)
+                                } else {
+                                    egui::Color32::from_rgb(177, 171, 190)
+                                },
+                            ))
                             .fill(if active {
                                 egui::Color32::from_rgb(54, 48, 59)
                             } else {
@@ -970,8 +970,7 @@ impl eframe::App for ObscuraApp {
                         )
                         .on_hover_text(hint)
                     };
-                    if nav_button(ui, "⌂", "Домашняя страница", false).clicked()
-                    {
+                    if nav_button(ui, "⌂", "Домашняя страница", false).clicked() {
                         self.address_input = self.home_url.clone();
                         self.navigate();
                     }
