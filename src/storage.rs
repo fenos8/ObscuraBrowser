@@ -80,6 +80,7 @@ impl Storage {
         Ok(storage)
     }
 
+    #[cfg(test)]
     fn from_connection(connection: Connection) -> Result<Self> {
         Self::from_connection_with_path(connection, None)
     }
@@ -1009,6 +1010,58 @@ mod tests {
             .unwrap();
         assert_eq!(previous_count, 2);
         drop(previous);
+        drop(restored);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn restore_recovers_a_corrupt_database_and_preserves_the_original_file() {
+        let root = std::env::temp_dir().join(format!(
+            "obscura-restore-corrupt-{}-{}",
+            std::process::id(),
+            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let backup_dir = root.join("Backups");
+        fs::create_dir_all(&backup_dir).unwrap();
+        let database_path = root.join("browser.sqlite3");
+        fs::write(&database_path, b"not a valid sqlite database").unwrap();
+        let source = memory_storage();
+        source.add_bookmark("https://recovered.example").unwrap();
+        let backup = create_backup_file(&source.connection, &backup_dir).unwrap();
+
+        let recovery = restore_database_file(&database_path, &backup).unwrap();
+        assert!(recovery.is_file());
+        assert_eq!(fs::read(&recovery).unwrap(), b"not a valid sqlite database");
+        let restored = Connection::open(&database_path).unwrap();
+        let bookmark: String = restored
+            .query_row("SELECT url FROM bookmarks LIMIT 1", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(bookmark, "https://recovered.example");
+        drop(restored);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn restore_can_recreate_a_missing_database_from_a_verified_backup() {
+        let root = std::env::temp_dir().join(format!(
+            "obscura-restore-missing-{}-{}",
+            std::process::id(),
+            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let backup_dir = root.join("Backups");
+        fs::create_dir_all(&backup_dir).unwrap();
+        let database_path = root.join("browser.sqlite3");
+        let source = memory_storage();
+        source.add_bookmark("https://restored.example").unwrap();
+        let backup = create_backup_file(&source.connection, &backup_dir).unwrap();
+
+        let recovery = restore_database_file(&database_path, &backup).unwrap();
+        assert_eq!(recovery, database_path);
+        let restored = Connection::open(&database_path).unwrap();
+        let bookmark: String = restored
+            .query_row("SELECT url FROM bookmarks LIMIT 1", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(bookmark, "https://restored.example");
         drop(restored);
         fs::remove_dir_all(root).unwrap();
     }
