@@ -1425,334 +1425,232 @@ impl eframe::App for ObscuraApp {
                     }
                 }
             } else {
-                let bookmarks = self.bookmarks.iter().take(6).cloned().collect::<Vec<_>>();
-                let panel = egui::Color32::from_rgb(43, 39, 48);
-                let raised = egui::Color32::from_rgb(55, 48, 59);
-                let accent = egui::Color32::from_rgb(119, 215, 188);
-                let muted = egui::Color32::from_rgb(185, 177, 190);
                 let canvas = ui.max_rect();
                 let painter = ui.painter();
-                painter.rect_filled(
-                    canvas,
-                    egui::Rounding::same(0.0),
-                    egui::Color32::from_rgb(25, 23, 30),
+                let bg = egui::Color32::from_rgb(15, 14, 20);
+                let amber = egui::Color32::from_rgb(255, 164, 83);
+                let teal = egui::Color32::from_rgb(76, 207, 194);
+                let text = egui::Color32::from_rgb(244, 237, 234);
+                let muted = egui::Color32::from_rgb(166, 157, 170);
+                let surface = egui::Color32::from_rgb(30, 27, 35);
+                let border = egui::Color32::from_rgb(72, 57, 67);
+                painter.rect_filled(canvas, egui::Rounding::same(0.0), bg);
+                painter.circle_filled(
+                    egui::pos2(canvas.right() - 80.0, canvas.top() + 40.0),
+                    250.0,
+                    egui::Color32::from_rgba_unmultiplied(25, 117, 113, 18),
                 );
                 painter.circle_filled(
-                    egui::pos2(canvas.right() - 110.0, canvas.top() + 95.0),
-                    190.0,
-                    egui::Color32::from_rgba_unmultiplied(75, 54, 83, 22),
-                );
-                painter.circle_filled(
-                    egui::pos2(canvas.left() + 95.0, canvas.bottom() - 55.0),
-                    150.0,
-                    egui::Color32::from_rgba_unmultiplied(53, 119, 103, 16),
+                    egui::pos2(canvas.left() + 190.0, canvas.bottom() - 20.0),
+                    230.0,
+                    egui::Color32::from_rgba_unmultiplied(213, 105, 53, 17),
                 );
 
                 egui::Frame::default()
-                    .fill(egui::Color32::from_rgb(25, 23, 30))
-                    .inner_margin(egui::Margin::same(24.0))
+                    .fill(bg)
+                    .inner_margin(egui::Margin::symmetric(34.0, 25.0))
                     .show(ui, |ui| {
-                        ui.vertical_centered(|ui| {
-                            ui.add_space((ui.available_height() * 0.13).clamp(34.0, 104.0));
-                            ui.label(
-                                egui::RichText::new("A CALMER PLACE TO START")
-                                    .size(11.0)
-                                    .strong()
-                                    .color(accent),
-                            );
-                            ui.add_space(18.0);
-                            egui::Frame::default()
-                                .fill(egui::Color32::from_rgb(48, 42, 54))
-                                .stroke(egui::Stroke::new(
-                                    1.0_f32,
-                                    egui::Color32::from_rgb(105, 82, 111),
-                                ))
-                                .rounding(egui::Rounding::same(18.0))
-                                .inner_margin(egui::Margin::same(13.0))
-                                .show(ui, |ui| {
-                                    ui.label(
-                                        egui::RichText::new("◈")
-                                            .size(30.0)
-                                            .color(accent),
-                                    );
-                                });
-                            ui.add_space(12.0);
-                            ui.label(
-                                egui::RichText::new("Веб начинается с ясности")
-                                    .size(30.0)
-                                    .strong()
-                                    .color(egui::Color32::from_rgb(241, 244, 248)),
-                            );
-                            ui.add_space(8.0);
-                            ui.label(
-                                egui::RichText::new("Ваши сайты, закладки и история — в одном месте.")
-                                    .size(14.0)
-                                    .color(muted),
-                            );
-                            ui.add_space(30.0);
-
-                            egui::Frame::default()
-                                .fill(panel)
-                                .stroke(egui::Stroke::new(
-            1.0_f32, egui::Color32::from_rgb(86, 67, 87)))
-                                .rounding(egui::Rounding::same(16.0))
-                                .inner_margin(egui::Margin::symmetric(16.0, 10.0))
-                                .show(ui, |ui| {
-                                    ui.set_max_width(700.0);
+                        let available_width = ui.available_width();
+                        let main_width = (available_width * 0.70).max(420.0);
+                        let side_width = (available_width - main_width - 22.0).max(220.0);
+                        ui.horizontal_top(|ui| {
+                            ui.allocate_ui_with_layout(
+                                egui::vec2(main_width, ui.available_height()),
+                                egui::Layout::top_down(egui::Align::Min),
+                                |ui| {
+                                    ui.add_space(28.0);
                                     ui.horizontal(|ui| {
-                                        ui.label(
-                                            egui::RichText::new("⌕")
-                                                .size(24.0)
-                                                .color(accent),
+                                        let (mark_rect, _) = ui.allocate_exact_size(
+                                            egui::vec2(66.0, 66.0),
+                                            egui::Sense::hover(),
                                         );
-                                        let search = ui.add(
-                                            egui::TextEdit::singleline(&mut self.address_input)
-                                                .hint_text("Найти в интернете или ввести адрес")
-                                                .desired_width(ui.available_width().max(220.0))
-                                                .margin(egui::vec2(8.0, 12.0))
-                                                .frame(false),
-                                        );
-                                        if search.lost_focus()
-                                            && ui.input(|input| input.key_pressed(egui::Key::Enter))
-                                        {
-                                            self.navigate();
-                                        }
-                                        if self.address_focus {
-                                            search.request_focus();
-                                            self.address_focus = false;
-                                        }
-                                        if ui.button("Перейти  →").clicked() {
-                                            self.navigate();
+                                        let mark = ui.painter();
+                                        mark.circle_filled(mark_rect.center(), 30.0, egui::Color32::from_rgb(49, 32, 35));
+                                        mark.circle_stroke(mark_rect.center(), 23.0, egui::Stroke::new(4.0, amber));
+                                        mark.circle_stroke(mark_rect.center(), 14.0, egui::Stroke::new(3.0, teal));
+                                        mark.circle_filled(mark_rect.center() + egui::vec2(18.0, -17.0), 5.0, amber);
+                                        ui.add_space(12.0);
+                                        ui.vertical(|ui| {
+                                            ui.label(egui::RichText::new("A QUIETER WAY TO BROWSE").size(10.0).strong().color(teal));
+                                            ui.add_space(5.0);
+                                            ui.label(egui::RichText::new("Твой интернет.\nТвой ритм.").size(34.0).strong().color(text));
+                                            ui.add_space(5.0);
+                                            ui.label(egui::RichText::new("Пространство для веба без лишнего шума.").size(13.0).color(muted));
+                                        });
+                                    });
+                                    ui.add_space(34.0);
+                                    egui::Frame::default()
+                                        .fill(egui::Color32::from_rgb(28, 25, 32))
+                                        .stroke(egui::Stroke::new(1.3, amber))
+                                        .rounding(egui::Rounding::same(20.0))
+                                        .inner_margin(egui::Margin::symmetric(17.0, 12.0))
+                                        .show(ui, |ui| {
+                                            ui.horizontal(|ui| {
+                                                ui.label(egui::RichText::new("⌕").size(25.0).color(amber));
+                                                let search = ui.add(
+                                                    egui::TextEdit::singleline(&mut self.address_input)
+                                                        .hint_text("Найти в интернете или ввести адрес")
+                                                        .desired_width(ui.available_width().max(220.0))
+                                                        .margin(egui::vec2(7.0, 12.0))
+                                                        .frame(false),
+                                                );
+                                                if self.address_focus {
+                                                    search.request_focus();
+                                                    self.address_focus = false;
+                                                }
+                                                if search.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter)) {
+                                                    self.navigate();
+                                                }
+                                                if ui.add_sized(
+                                                    [42.0, 42.0],
+                                                    egui::Button::new(egui::RichText::new("→").size(23.0).strong().color(egui::Color32::from_rgb(30, 22, 23)))
+                                                        .fill(amber)
+                                                        .rounding(egui::Rounding::same(14.0)),
+                                                ).clicked() {
+                                                    self.navigate();
+                                                }
+                                            });
+                                        });
+                                    ui.add_space(34.0);
+                                    ui.horizontal(|ui| {
+                                        ui.label(egui::RichText::new("✦  ТВОЁ ПРОСТРАНСТВО").size(10.5).strong().color(amber));
+                                        ui.add_space(8.0);
+                                        ui.label(egui::RichText::new("Всё нужное — под рукой").size(10.5).color(muted));
+                                    });
+                                    ui.add_space(13.0);
+                                    ui.horizontal_wrapped(|ui| {
+                                        let cards = [
+                                            ("✧", "Закладки", self.bookmarks.len(), "Сохранённые сайты", 0_u8, egui::Color32::from_rgb(255, 164, 83)),
+                                            ("◷", "История", self.history.len(), "Недавние страницы", 1_u8, teal),
+                                            ("↓", "Загрузки", self.downloads.len(), "Твои файлы", 2_u8, egui::Color32::from_rgb(170, 143, 222)),
+                                            ("⚙", "Настройки", 0, "Настроить браузер", 3_u8, egui::Color32::from_rgb(229, 131, 147)),
+                                        ];
+                                        for (glyph, title, count, subtitle, action, tint) in cards {
+                                            let card = egui::Frame::default()
+                                                .fill(surface)
+                                                .stroke(egui::Stroke::new(1.0, border))
+                                                .rounding(egui::Rounding::same(16.0))
+                                                .inner_margin(egui::Margin::same(15.0))
+                                                .show(ui, |ui| {
+                                                    ui.set_min_size(egui::vec2(145.0, 105.0));
+                                                    ui.vertical(|ui| {
+                                                        ui.horizontal(|ui| {
+                                                            egui::Frame::default().fill(tint.gamma_multiply(0.16)).rounding(egui::Rounding::same(10.0)).inner_margin(egui::Margin::same(8.0)).show(ui, |ui| {
+                                                                ui.label(egui::RichText::new(glyph).size(19.0).color(tint));
+                                                            });
+                                                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                                                if action != 3 {
+                                                                    ui.label(egui::RichText::new(count.to_string()).size(10.0).strong().color(tint));
+                                                                }
+                                                            });
+                                                        });
+                                                        ui.add_space(9.0);
+                                                        ui.label(egui::RichText::new(title).size(14.0).strong().color(text));
+                                                        ui.label(egui::RichText::new(subtitle).size(10.0).color(muted));
+                                                    });
+                                                });
+                                            let response = ui.interact(card.response.rect, ui.make_persistent_id(("obscura_home_card", action)), egui::Sense::click());
+                                            if response.hovered() {
+                                                ui.painter().rect_stroke(card.response.rect, egui::Rounding::same(16.0), egui::Stroke::new(1.4, tint));
+                                            }
+                                            if response.clicked() {
+                                                if action == 3 { self.settings_open = true; } else { self.sidebar_open = true; }
+                                            }
                                         }
                                     });
-                                });
-
-                            ui.add_space(30.0);
-                            ui.set_max_width(700.0);
-                            ui.with_layout(
-                                egui::Layout::left_to_right(egui::Align::Center)
-                                    .with_main_justify(true),
-                                |ui| {
-                                    ui.label(
-                                        egui::RichText::new("БЫСТРЫЙ ДОСТУП")
-                                            .size(11.0)
-                                            .strong()
-                                            .color(muted),
-                                    );
-                                    ui.label(
-                                        egui::RichText::new("ЛИЧНАЯ БИБЛИОТЕКА")
-                                            .size(10.0)
-                                            .color(accent),
-                                    );
+                                    let recent = self.bookmarks.iter().take(4).cloned().collect::<Vec<_>>();
+                                    if !recent.is_empty() {
+                                        ui.add_space(28.0);
+                                        ui.label(egui::RichText::new("НЕДАВНО СОХРАНЁННОЕ").size(10.0).strong().color(muted));
+                                        ui.add_space(8.0);
+                                        for address in recent {
+                                            let label = address.trim_start_matches("https://").trim_start_matches("http://").split('/').next().unwrap_or(&address);
+                                            if ui.add(egui::Button::new(egui::RichText::new(format!("↗   {label}")).color(text)).fill(surface).rounding(egui::Rounding::same(9.0))).clicked() {
+                                                self.address_input = address;
+                                                self.navigate();
+                                            }
+                                        }
+                                    }
                                 },
                             );
-                            ui.add_space(12.0);
-                            ui.horizontal_wrapped(|ui| {
-                                let shortcuts = [
-                                    ("✧", "Закладки", self.bookmarks.len(), "Сохранённые страницы", 0),
-                                    ("◷", "История", self.history.len(), "Недавно посещённые сайты", 1),
-                                    ("↓", "Загрузки", self.downloads.len(), "Файлы и документы", 2),
-                                    ("⚙", "Настройки", 0, "Внешний вид и параметры", 3),
-                                ];
-                                for (glyph, title, count, subtitle, action) in shortcuts {
-                                    let card_width = 156.0;
-                                    let card = egui::Frame::default()
-                                        .fill(raised)
-                                        .stroke(egui::Stroke::new(
-                                            1.0_f32,
-                                            egui::Color32::from_rgb(86, 67, 87),
-                                        ))
-                                        .rounding(egui::Rounding::same(15.0))
-                                        .inner_margin(egui::Margin::same(13.0))
+                            ui.allocate_ui_with_layout(
+                                egui::vec2(side_width, ui.available_height()),
+                                egui::Layout::top_down(egui::Align::Min),
+                                |ui| {
+                                    ui.add_space(30.0);
+                                    egui::Frame::default()
+                                        .fill(egui::Color32::from_rgb(32, 28, 37))
+                                        .stroke(egui::Stroke::new(1.0, border))
+                                        .rounding(egui::Rounding::same(20.0))
+                                        .inner_margin(egui::Margin::same(18.0))
                                         .show(ui, |ui| {
-                                            ui.set_min_size(egui::vec2(card_width, 88.0));
-                                            ui.vertical(|ui| {
-                                                ui.horizontal(|ui| {
-                                                    egui::Frame::default()
-                                                        .fill(egui::Color32::from_rgb(48, 62, 59))
-                                                        .stroke(egui::Stroke::new(
-                                                            1.0_f32,
-                                                            egui::Color32::from_rgb(73, 111, 99),
-                                                        ))
-                                                        .rounding(egui::Rounding::same(9.0))
-                                                        .inner_margin(egui::Margin::same(7.0))
-                                                        .show(ui, |ui| {
-                                                            ui.label(
-                                                                egui::RichText::new(glyph)
-                                                                    .size(18.0)
-                                                                    .color(accent),
-                                                            );
-                                                        });
-                                                    ui.with_layout(
-                                                        egui::Layout::right_to_left(egui::Align::Center),
-                                                        |ui| {
-                                                            if action != 3 {
-                                                                egui::Frame::default()
-                                                                    .fill(egui::Color32::from_rgb(45, 40, 50))
-                                                                    .rounding(egui::Rounding::same(8.0))
-                                                                    .inner_margin(egui::Margin::symmetric(7.0, 3.0))
-                                                                    .show(ui, |ui| {
-                                                                        ui.label(
-                                                                            egui::RichText::new(count.to_string())
-                                                                                .size(10.5)
-                                                                                .strong()
-                                                                                .color(accent),
-                                                                        );
-                                                                    });
-                                                            }
-                                                        },
-                                                    );
+                                            ui.set_min_width(side_width - 36.0);
+                                            ui.horizontal(|ui| {
+                                                ui.label(egui::RichText::new("✦  FOCUS").size(11.0).strong().color(amber));
+                                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                                    ui.label(egui::RichText::new("OBSCURA").size(9.0).strong().color(muted));
                                                 });
-                                                ui.add_space(8.0);
-                                                ui.label(
-                                                    egui::RichText::new(title)
-                                                        .size(14.0)
-                                                        .strong()
-                                                        .color(egui::Color32::from_rgb(241, 244, 248)),
-                                                );
-                                                ui.label(
-                                                    egui::RichText::new(subtitle)
-                                                        .size(10.5)
-                                                        .color(muted),
-                                                );
                                             });
-                                        });
-                                    let response = ui.interact(
-                                        card.response.rect,
-                                        ui.make_persistent_id(("home_shortcut", action)),
-                                        egui::Sense::click(),
-                                    );
-                                    if response.hovered() {
-                                        ui.painter().rect_filled(
-                                            card.response.rect,
-                                            egui::Rounding::same(15.0),
-                                            egui::Color32::from_rgba_unmultiplied(119, 215, 188, 12),
-                                        );
-                                        ui.painter().rect_stroke(
-                                            card.response.rect,
-                                            egui::Rounding::same(15.0),
-                                            egui::Stroke::new(1.5_f32, accent),
-                                        );
-                                    }
-                                    if response.clicked() {
-                                        if action == 3 {
-                                            self.settings_open = true;
-                                        } else {
-                                            self.sidebar_open = true;
-                                        }
-                                    }
-                                }
-                            });
-
-                            ui.add_space(28.0);
-                            egui::Frame::default()
-                                .fill(panel)
-                                .stroke(egui::Stroke::new(
-            1.0_f32, egui::Color32::from_rgb(86, 67, 87)))
-                                .rounding(egui::Rounding::same(14.0))
-                                .inner_margin(egui::Margin::same(16.0))
-                                .show(ui, |ui| {
-                                    ui.set_max_width(700.0);
-                                    ui.horizontal(|ui| {
-                                        ui.vertical(|ui| {
-                                            ui.label(
-                                                egui::RichText::new("Движок Obscura")
-                                                    .strong()
-                                                    .color(egui::Color32::from_rgb(241, 244, 248)),
-                                            );
-                                            ui.add_space(4.0);
-                                            ui.label(
-                                                egui::RichText::new(if self.engine_endpoint.is_some() {
-                                                    "Движок подключён · можно открывать страницы"
-                                                } else {
-                                                    "Запустите движок, чтобы начать просмотр веб-страниц"
-                                                })
-                                                .size(12.0)
-                                                .color(muted),
-                                            );
-                                        });
-                                        ui.with_layout(
-                                            egui::Layout::right_to_left(egui::Align::Center),
-                                            |ui| {
-                                                if self.engine.is_none() {
-                                                    if ui.button("Запустить движок").clicked() {
-                                                        self.start_engine();
+                                            ui.add_space(20.0);
+                                            ui.label(egui::RichText::new("ТВОЯ БИБЛИОТЕКА").size(9.0).strong().color(muted));
+                                            ui.add_space(7.0);
+                                            ui.horizontal(|ui| {
+                                                ui.label(egui::RichText::new("✧").size(23.0).color(amber));
+                                                ui.vertical(|ui| {
+                                                    ui.label(egui::RichText::new(format!("{} закладок", self.bookmarks.len())).size(16.0).strong().color(text));
+                                                    ui.label(egui::RichText::new("Сохранённые страницы").size(10.0).color(muted));
+                                                });
+                                            });
+                                            ui.add_space(17.0);
+                                            ui.separator();
+                                            ui.add_space(12.0);
+                                            ui.label(egui::RichText::new("НЕДАВНИЕ СТРАНИЦЫ").size(9.0).strong().color(muted));
+                                            ui.add_space(8.0);
+                                            let history = self.history.iter().take(4).cloned().collect::<Vec<_>>();
+                                            if history.is_empty() {
+                                                ui.label(egui::RichText::new("Здесь появятся сайты, которые ты посетишь.").size(11.0).color(muted));
+                                            } else {
+                                                for address in history {
+                                                    let label = address.trim_start_matches("https://").trim_start_matches("http://").split('/').next().unwrap_or(&address).to_owned();
+                                                    if ui.add(egui::Button::new(egui::RichText::new(format!("↗  {label}")).size(10.5).color(text)).fill(egui::Color32::from_rgb(42, 37, 46)).rounding(egui::Rounding::same(9.0))).clicked() {
+                                                        self.address_input = address;
+                                                        self.navigate();
                                                     }
-                                                } else {
-                                                    ui.label(
-                                                        egui::RichText::new(&self.engine_status)
-                                                            .color(accent),
-                                                    );
                                                 }
-                                            },
-                                        );
-                                    });
-                                });
-
-                            if !bookmarks.is_empty() {
-                                ui.add_space(24.0);
-                                ui.label(
-                                    egui::RichText::new("НЕДАВНИЕ ЗАКЛАДКИ")
-                                        .size(10.0)
-                                        .strong()
-                                        .color(muted),
-                                );
-                                ui.add_space(8.0);
-                                ui.horizontal_wrapped(|ui| {
-                                    for (index, address) in bookmarks.iter().enumerate() {
-                                        let label = address
-                                            .trim_start_matches("https://")
-                                            .trim_start_matches("http://")
-                                            .split('/')
-                                            .next()
-                                            .unwrap_or(address);
-                                        let chip = egui::Frame::default()
-                                            .fill(egui::Color32::from_rgb(39, 35, 44))
-                                            .stroke(egui::Stroke::new(
-                                                1.0_f32,
-                                                egui::Color32::from_rgb(75, 62, 79),
-                                            ))
-                                            .rounding(egui::Rounding::same(10.0))
-                                            .inner_margin(egui::Margin::symmetric(12.0, 8.0))
-                                            .show(ui, |ui| {
-                                                ui.label(
-                                                    egui::RichText::new(format!("↗  {label}"))
-                                                        .size(12.0)
-                                                        .color(egui::Color32::from_rgb(225, 220, 229)),
-                                                );
+                                            }
+                                            ui.add_space(18.0);
+                                            ui.separator();
+                                            ui.add_space(12.0);
+                                            ui.label(egui::RichText::new("СОСТОЯНИЕ ДВИЖКА").size(9.0).strong().color(muted));
+                                            ui.add_space(8.0);
+                                            let (engine_label, engine_color) = if self.engine_endpoint.is_some() {
+                                                ("Подключён", teal)
+                                            } else if self.engine_status == "Ошибка" {
+                                                ("Ошибка запуска", egui::Color32::from_rgb(232, 133, 139))
+                                            } else {
+                                                ("Не запущен", amber)
+                                            };
+                                            ui.horizontal(|ui| {
+                                                ui.label(egui::RichText::new("●").color(engine_color));
+                                                ui.label(egui::RichText::new(engine_label).strong().color(text));
                                             });
-                                        let response = ui.interact(
-                                            chip.response.rect,
-                                            ui.make_persistent_id(("recent_bookmark", index)),
-                                            egui::Sense::click(),
-                                        );
-                                        if response.hovered() {
-                                            ui.painter().rect_filled(
-                                                chip.response.rect,
-                                                egui::Rounding::same(10.0),
-                                                egui::Color32::from_rgba_unmultiplied(119, 215, 188, 10),
-                                            );
-                                            ui.painter().rect_stroke(
-                                                chip.response.rect,
-                                                egui::Rounding::same(10.0),
-                                                egui::Stroke::new(1.2_f32, accent),
-                                            );
-                                        }
-                                        if response.clicked() {
-                                            self.address_input = address.clone();
-                                            self.navigate();
-                                        }
-                                    }
-                                });
-                            }
-                            ui.add_space(22.0);
-                            ui.label(
-                                egui::RichText::new("Защита от трекеров пока не реализована")
-                                    .size(11.0)
-                                    .color(muted),
+                                            ui.add_space(8.0);
+                                            if self.engine.is_none() {
+                                                if ui.add_sized([ui.available_width(), 38.0], egui::Button::new(egui::RichText::new("Запустить движок  →").strong().color(egui::Color32::from_rgb(30, 22, 23))).fill(amber).rounding(egui::Rounding::same(11.0))).clicked() {
+                                                    self.start_engine();
+                                                }
+                                            } else if ui.button("Остановить движок").clicked() {
+                                                self.stop_engine();
+                                            }
+                                            ui.add_space(14.0);
+                                            ui.label(egui::RichText::new("LOCAL-FIRST").size(9.0).strong().color(teal));
+                                            ui.label(egui::RichText::new("Закладки и история хранятся на этом устройстве.").size(10.0).color(muted));
+                                        });
+                                },
                             );
                         });
                     });
+
             }
         });
 
