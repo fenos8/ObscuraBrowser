@@ -1257,13 +1257,13 @@ impl eframe::App for ObscuraApp {
                 }
             } else {
                 let bookmarks = self.bookmarks.iter().take(6).cloned().collect::<Vec<_>>();
-                let panel = egui::Color32::from_rgb(32, 37, 45);
-                let raised = egui::Color32::from_rgb(39, 46, 56);
-                let accent = egui::Color32::from_rgb(85, 197, 176);
-                let muted = egui::Color32::from_rgb(161, 172, 186);
+                let panel = egui::Color32::from_rgb(43, 39, 48);
+                let raised = egui::Color32::from_rgb(55, 48, 59);
+                let accent = egui::Color32::from_rgb(119, 215, 188);
+                let muted = egui::Color32::from_rgb(185, 177, 190);
 
                 egui::Frame::default()
-                    .fill(egui::Color32::from_rgb(23, 26, 32))
+                    .fill(egui::Color32::from_rgb(25, 23, 30))
                     .inner_margin(egui::Margin::same(24.0))
                     .show(ui, |ui| {
                         ui.vertical_centered(|ui| {
@@ -1282,14 +1282,14 @@ impl eframe::App for ObscuraApp {
                             );
                             ui.add_space(12.0);
                             ui.label(
-                                egui::RichText::new("Спокойное пространство для веба")
+                                egui::RichText::new("Веб начинается с ясности")
                                     .size(30.0)
                                     .strong()
                                     .color(egui::Color32::from_rgb(241, 244, 248)),
                             );
                             ui.add_space(8.0);
                             ui.label(
-                                egui::RichText::new("Меньше шума. Больше внимания важному.")
+                                egui::RichText::new("Ваши сайты, закладки и история — в одном месте.")
                                     .size(14.0)
                                     .color(muted),
                             );
@@ -1298,7 +1298,7 @@ impl eframe::App for ObscuraApp {
                             egui::Frame::default()
                                 .fill(panel)
                                 .stroke(egui::Stroke::new(
-            1.0_f32, egui::Color32::from_rgb(52, 61, 73)))
+            1.0_f32, egui::Color32::from_rgb(70, 60, 75)))
                                 .rounding(egui::Rounding::same(16.0))
                                 .inner_margin(egui::Margin::symmetric(16.0, 10.0))
                                 .show(ui, |ui| {
@@ -1363,7 +1363,7 @@ impl eframe::App for ObscuraApp {
                                         .fill(raised)
                                         .stroke(egui::Stroke::new(
                                             1.0_f32,
-                                            egui::Color32::from_rgb(52, 61, 73),
+                                            egui::Color32::from_rgb(70, 60, 75),
                                         ))
                                         .rounding(egui::Rounding::same(13.0))
                                         .inner_margin(egui::Margin::same(12.0))
@@ -1391,7 +1391,7 @@ impl eframe::App for ObscuraApp {
                             egui::Frame::default()
                                 .fill(panel)
                                 .stroke(egui::Stroke::new(
-            1.0_f32, egui::Color32::from_rgb(52, 61, 73)))
+            1.0_f32, egui::Color32::from_rgb(70, 60, 75)))
                                 .rounding(egui::Rounding::same(14.0))
                                 .inner_margin(egui::Margin::same(16.0))
                                 .show(ui, |ui| {
