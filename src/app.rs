@@ -1002,9 +1002,39 @@ impl eframe::App for ObscuraApp {
                 .default_width(224.0)
                 .width_range(190.0..=300.0)
                 .show(ctx, |ui| {
-                    ui.heading("Obscura");
-                    ui.separator();
-                    ui.label("Библиотека");
+                    egui::Frame::default()
+                        .fill(egui::Color32::from_rgb(53, 43, 57))
+                        .stroke(egui::Stroke::new(
+                            1.0_f32,
+                            egui::Color32::from_rgb(100, 73, 100),
+                        ))
+                        .rounding(egui::Rounding::same(12.0))
+                        .inner_margin(egui::Margin::symmetric(12.0, 10.0))
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                ui.label(
+                                    egui::RichText::new("OBSCURA  /  БИБЛИОТЕКА")
+                                        .size(11.0)
+                                        .strong()
+                                        .color(egui::Color32::from_rgb(151, 222, 198)),
+                                );
+                                ui.with_layout(
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| {
+                                        if ui.small_button("×").on_hover_text("Закрыть панель").clicked() {
+                                            self.sidebar_open = false;
+                                        }
+                                    },
+                                );
+                            });
+                        });
+                    ui.add_space(12.0);
+                    ui.label(
+                        egui::RichText::new("ТВОЁ ПРОСТРАНСТВО")
+                            .size(10.0)
+                            .strong()
+                            .color(egui::Color32::from_rgb(171, 157, 179)),
+                    );
                     let bookmarks = self.bookmarks.clone();
                     ui.collapsing(format!("Закладки ({})", bookmarks.len()), |ui| {
                         let mut remove_bookmark = None;
@@ -1142,14 +1172,39 @@ impl eframe::App for ObscuraApp {
                 });
         }
 
-        egui::TopBottomPanel::bottom("status_bar").show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(&self.status);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.small("ObscuraBrowser · ранняя разработка");
+        egui::TopBottomPanel::bottom("status_bar")
+            .frame(
+                egui::Frame::default()
+                    .fill(egui::Color32::from_rgb(29, 26, 34))
+                    .inner_margin(egui::Margin::symmetric(13.0, 6.0)),
+            )
+            .show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    let status_color = if self.engine_endpoint.is_some() {
+                        egui::Color32::from_rgb(123, 218, 185)
+                    } else {
+                        egui::Color32::from_rgb(188, 166, 190)
+                    };
+                    ui.label(
+                        egui::RichText::new("●")
+                            .size(9.0)
+                            .color(status_color),
+                    );
+                    ui.label(
+                        egui::RichText::new(&self.status)
+                            .size(11.5)
+                            .color(egui::Color32::from_rgb(195, 190, 201)),
+                    );
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(
+                            egui::RichText::new("OBSCURA  •  PRIVATE BY DESIGN")
+                                .size(9.0)
+                                .strong()
+                                .color(egui::Color32::from_rgb(137, 119, 143)),
+                        );
+                    });
                 });
             });
-        });
 
         egui::CentralPanel::default().show(ctx, |ui| {
             if let Some(texture) = self.page_textures.get(&self.active_tab) {
