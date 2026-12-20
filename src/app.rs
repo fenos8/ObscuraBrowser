@@ -48,6 +48,7 @@ pub struct ObscuraApp {
     restore_confirmation: Option<PathBuf>,
     storage_error: Option<String>,
     recovery_backups: Vec<BackupInfo>,
+    recovery_window_open: bool,
 }
 
 impl ObscuraApp {
@@ -61,9 +62,11 @@ impl ObscuraApp {
         let border = egui::Color32::from_rgb(52, 61, 73); // #343D49
         let primary = egui::Color32::from_rgb(241, 244, 248); // #F1F4F8
         let secondary = egui::Color32::from_rgb(161, 172, 186); // #A1ACBA
-        let accent = egui::Color32::from_rgb(85, 197, 176); // #55C5B0
+        let accent = egui::Color32::from_rgb(104, 211, 185); // brighter mint
+        let warm = egui::Color32::from_rgb(221, 171, 111); // warm secondary accent
         style.visuals.dark_mode = true;
-        style.visuals.window_fill = panel;
+        style.visuals.window_fill = egui::Color32::from_rgb(29, 34, 42);
+        style.visuals.window_stroke = egui::Stroke::new(1.2, border);
         style.visuals.panel_fill = base;
         style.visuals.extreme_bg_color = base;
         style.visuals.faint_bg_color = elevated;
@@ -72,21 +75,29 @@ impl ObscuraApp {
         style.visuals.selection.stroke = egui::Stroke::new(1.0_f32, accent);
         style.visuals.window_stroke = egui::Stroke::new(1.0_f32, border);
         style.visuals.widgets.noninteractive.bg_fill = panel;
+        style.visuals.widgets.noninteractive.rounding = egui::Rounding::same(9.0);
         style.visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0_f32, secondary);
         style.visuals.widgets.inactive.bg_fill = elevated;
+        style.visuals.widgets.inactive.weak_bg_fill = egui::Color32::from_rgb(34, 41, 49);
+        style.visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, border);
         style.visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.0_f32, primary);
-        style.visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(109, 214, 195);
+        style.visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(57, 91, 84);
+        style.visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.2, accent);
         style.visuals.widgets.hovered.fg_stroke = egui::Stroke::new(1.0_f32, base);
-        style.visuals.widgets.active.bg_fill = egui::Color32::from_rgb(63, 174, 155);
+        style.visuals.widgets.active.bg_fill = egui::Color32::from_rgb(47, 117, 101);
+        style.visuals.widgets.active.bg_stroke = egui::Stroke::new(1.2, accent);
         style.visuals.widgets.active.fg_stroke = egui::Stroke::new(1.0_f32, base);
         style.visuals.widgets.inactive.rounding = egui::Rounding::same(10.0);
         style.visuals.widgets.hovered.rounding = egui::Rounding::same(10.0);
         style.visuals.widgets.active.rounding = egui::Rounding::same(10.0);
         style.visuals.window_rounding = egui::Rounding::same(14.0);
-        style.spacing.item_spacing = egui::vec2(10.0, 10.0);
-        style.spacing.button_padding = egui::vec2(12.0, 9.0);
-        style.spacing.interact_size = egui::vec2(40.0, 40.0);
-        style.spacing.text_edit_width = 420.0;
+        style.visuals.hyperlink_color = warm;
+        style.visuals.warn_fg_color = warm;
+        style.spacing.item_spacing = egui::vec2(11.0, 11.0);
+        style.spacing.button_padding = egui::vec2(13.0, 10.0);
+        style.spacing.interact_size = egui::vec2(42.0, 42.0);
+        style.spacing.text_edit_width = 460.0;
+        style.spacing.window_margin = egui::Margin::same(18.0);
         cc.egui_ctx.set_style(style);
 
         let mut storage_error = None;
@@ -179,6 +190,7 @@ impl ObscuraApp {
             restore_confirmation: None,
             storage_error,
             recovery_backups,
+            recovery_window_open: storage.is_none(),
         }
     }
 
@@ -659,6 +671,16 @@ impl eframe::App for ObscuraApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_engine();
         self.poll_cdp(ctx);
+
+        if ctx.input(|input| input.key_pressed(egui::Key::Escape)) {
+            if self.restore_confirmation.is_some() {
+                self.restore_confirmation = None;
+            } else if self.settings_open {
+                self.settings_open = false;
+            } else if self.recovery_window_open {
+                self.recovery_window_open = false;
+            }
+        }
 
         let shortcuts = ctx.input(|input| {
             (
@@ -1413,9 +1435,13 @@ impl eframe::App for ObscuraApp {
 
         if self.settings_open {
             let mut backup_feedback = None;
+            let mut close_settings = false;
             let backup_inventory = self.storage.as_ref().map(Storage::list_backups);
             egui::Window::new("Настройки")
-                .resizable(false)
+                .resizable(true)
+                .collapsible(false)
+                .default_width(560.0)
+                .open(&mut self.settings_open)
                 .show(ctx, |ui| {
                     ui.label("Домашняя страница");
                     ui.text_edit_singleline(&mut self.home_url);
@@ -1462,7 +1488,7 @@ impl eframe::App for ObscuraApp {
                                     match result {
                                         Ok(()) => {
                                             self.status = "Настройки сохранены.".to_owned();
-                                            self.settings_open = false;
+                                            close_settings = true;
                                         }
                                         Err(error) => {
                                             self.status =
@@ -1477,7 +1503,7 @@ impl eframe::App for ObscuraApp {
                             }
                         }
                         if ui.button("Закрыть").clicked() {
-                            self.settings_open = false;
+                            close_settings = true;
                         }
                     });
                     ui.separator();
@@ -1551,6 +1577,9 @@ impl eframe::App for ObscuraApp {
                         }
                     }
                 });
+            if close_settings {
+                self.settings_open = false;
+            }
             if let Some(feedback) = backup_feedback {
                 self.status = feedback;
             }
@@ -1559,9 +1588,11 @@ impl eframe::App for ObscuraApp {
         if let Some(backup_path) = self.restore_confirmation.clone() {
             let mut confirm_restore = false;
             let mut cancel_restore = false;
+            let mut confirmation_open = true;
             egui::Window::new("Подтверждение восстановления")
                 .resizable(false)
                 .collapsible(false)
+                .open(&mut confirmation_open)
                 .show(ctx, |ui| {
                     ui.label("Текущая база браузера будет заменена выбранной резервной копией.");
                     ui.label("Перед заменой текущая база будет сохранена отдельно. Закладки, история, настройки и сохранённая сессия будут взяты из копии.");
@@ -1582,7 +1613,7 @@ impl eframe::App for ObscuraApp {
                     });
                 });
 
-            if cancel_restore {
+            if cancel_restore || !confirmation_open {
                 self.restore_confirmation = None;
             } else if confirm_restore {
                 self.restore_confirmation = None;
@@ -1669,11 +1700,12 @@ impl eframe::App for ObscuraApp {
             }
         }
 
-        if self.storage.is_none() {
+        if self.storage.is_none() && self.recovery_window_open {
             egui::Window::new("Восстановление хранилища")
                 .resizable(true)
                 .collapsible(false)
-                .default_width(520.0)
+                .default_width(560.0)
+                .open(&mut self.recovery_window_open)
                 .show(ctx, |ui| {
                     ui.heading("Не удалось открыть базу браузера");
                     ui.label("Браузер запущен в режиме восстановления. Обычное сохранение закладок и истории отключено, пока база не будет восстановлена.");
@@ -1708,6 +1740,7 @@ impl eframe::App for ObscuraApp {
                                 self.storage = Some(storage);
                                 self.storage_error = None;
                                 self.recovery_backups.clear();
+                                self.recovery_window_open = false;
                                 self.status = "Локальное хранилище успешно открыто.".to_owned();
                             }
                             Err(error) => self.storage_error = Some(format!("{error:#}")),
