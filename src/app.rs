@@ -814,7 +814,22 @@ impl eframe::App for ObscuraApp {
                                     .color(egui::Color32::from_rgb(119, 215, 188)),
                             );
                         });
-                    ui.add_space(7.0);
+                    ui.add_space(8.0);
+                    ui.vertical(|ui| {
+                        ui.label(
+                            egui::RichText::new("OBSCURA")
+                                .size(10.5)
+                                .strong()
+                                .color(egui::Color32::from_rgb(239, 232, 241)),
+                        );
+                        ui.label(
+                            egui::RichText::new("BROWSER")
+                                .size(8.0)
+                                .strong()
+                                .color(egui::Color32::from_rgb(126, 181, 164)),
+                        );
+                    });
+                    ui.add_space(8.0);
                     egui::ScrollArea::horizontal()
                         .auto_shrink([false, true])
                         .show(ui, |ui| {
