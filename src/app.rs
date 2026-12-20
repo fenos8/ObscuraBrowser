@@ -975,10 +975,12 @@ impl eframe::App for ObscuraApp {
                         self.navigate();
                     }
                     ui.add_space(8.0);
-                    if nav_button(ui, "☆", "Закладки и библиотека", self.sidebar_open).clicked() {
+                    if nav_button(ui, "☆", "Закладки и библиотека", self.sidebar_open).clicked()
+                    {
                         self.sidebar_open = !self.sidebar_open;
                     }
-                    if nav_button(ui, "◷", "История просмотров", false).clicked() {
+                    if nav_button(ui, "◷", "История просмотров", false).clicked()
+                    {
                         self.sidebar_open = true;
                     }
                     if nav_button(ui, "↓", "Загрузки", false).clicked() {
@@ -1021,7 +1023,11 @@ impl eframe::App for ObscuraApp {
                                 ui.with_layout(
                                     egui::Layout::right_to_left(egui::Align::Center),
                                     |ui| {
-                                        if ui.small_button("×").on_hover_text("Закрыть панель").clicked() {
+                                        if ui
+                                            .small_button("×")
+                                            .on_hover_text("Закрыть панель")
+                                            .clicked()
+                                        {
                                             self.sidebar_open = false;
                                         }
                                     },
@@ -1185,11 +1191,7 @@ impl eframe::App for ObscuraApp {
                     } else {
                         egui::Color32::from_rgb(188, 166, 190)
                     };
-                    ui.label(
-                        egui::RichText::new("●")
-                            .size(9.0)
-                            .color(status_color),
-                    );
+                    ui.label(egui::RichText::new("●").size(9.0).color(status_color));
                     ui.label(
                         egui::RichText::new(&self.status)
                             .size(11.5)
