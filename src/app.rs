@@ -678,15 +678,11 @@ impl eframe::App for ObscuraApp {
         visuals.extreme_bg_color = egui::Color32::from_rgb(23, 21, 28);
         visuals.faint_bg_color = egui::Color32::from_rgb(47, 41, 52);
         visuals.selection.bg_fill = egui::Color32::from_rgb(75, 55, 75);
-        visuals.selection.stroke = egui::Stroke::new(
-            1.0_f32,
-            egui::Color32::from_rgb(151, 108, 139),
-        );
+        visuals.selection.stroke =
+            egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(151, 108, 139));
         visuals.widgets.noninteractive.bg_fill = egui::Color32::from_rgb(43, 38, 48);
-        visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(
-            1.0_f32,
-            egui::Color32::from_rgb(67, 57, 72),
-        );
+        visuals.widgets.noninteractive.bg_stroke =
+            egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(67, 57, 72));
         visuals.widgets.noninteractive.fg_stroke =
             egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(220, 213, 224));
         visuals.widgets.inactive.bg_fill = egui::Color32::from_rgb(49, 42, 54);
