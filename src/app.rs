@@ -1469,8 +1469,8 @@ impl eframe::App for ObscuraApp {
                                         );
                                         let mark = ui.painter();
                                         mark.circle_filled(mark_rect.center(), 30.0, egui::Color32::from_rgb(49, 32, 35));
-                                        mark.circle_stroke(mark_rect.center(), 23.0, egui::Stroke::new(4.0, amber));
-                                        mark.circle_stroke(mark_rect.center(), 14.0, egui::Stroke::new(3.0, teal));
+                                        mark.circle_stroke(mark_rect.center(), 23.0, egui::Stroke::new(4.0_f32, amber));
+                                        mark.circle_stroke(mark_rect.center(), 14.0, egui::Stroke::new(3.0_f32, teal));
                                         mark.circle_filled(mark_rect.center() + egui::vec2(18.0, -17.0), 5.0, amber);
                                         ui.add_space(12.0);
                                         ui.vertical(|ui| {
@@ -1484,7 +1484,7 @@ impl eframe::App for ObscuraApp {
                                     ui.add_space(34.0);
                                     egui::Frame::default()
                                         .fill(egui::Color32::from_rgb(28, 25, 32))
-                                        .stroke(egui::Stroke::new(1.3, amber))
+                                        .stroke(egui::Stroke::new(1.3_f32, amber))
                                         .rounding(egui::Rounding::same(20.0))
                                         .inner_margin(egui::Margin::symmetric(17.0, 12.0))
                                         .show(ui, |ui| {
@@ -1531,7 +1531,7 @@ impl eframe::App for ObscuraApp {
                                         for (glyph, title, count, subtitle, action, tint) in cards {
                                             let card = egui::Frame::default()
                                                 .fill(surface)
-                                                .stroke(egui::Stroke::new(1.0, border))
+                                                .stroke(egui::Stroke::new(1.0_f32, border))
                                                 .rounding(egui::Rounding::same(16.0))
                                                 .inner_margin(egui::Margin::same(15.0))
                                                 .show(ui, |ui| {
@@ -1554,7 +1554,7 @@ impl eframe::App for ObscuraApp {
                                                 });
                                             let response = ui.interact(card.response.rect, ui.make_persistent_id(("obscura_home_card", action)), egui::Sense::click());
                                             if response.hovered() {
-                                                ui.painter().rect_stroke(card.response.rect, egui::Rounding::same(16.0), egui::Stroke::new(1.4, tint));
+                                                ui.painter().rect_stroke(card.response.rect, egui::Rounding::same(16.0), egui::Stroke::new(1.4_f32, tint));
                                             }
                                             if response.clicked() {
                                                 if action == 3 { self.settings_open = true; } else { self.sidebar_open = true; }
