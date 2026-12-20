@@ -44,8 +44,29 @@ impl Storage {
         secure_data_directory(&app_dir).map_err(anyhow::Error::msg)?;
         let database_path = app_dir.join("browser.sqlite3");
         let database_existed = database_path.is_file();
-        let connection =
-            Connection::open(&database_path).context("Failed to open browser database")?;
+
+        // Probe the exact file with Win32 file APIs first. SQLite reports many
+        // Windows path/ACL failures as the generic SQLITE_CANTOPEN (14), which
+        // hides the actionable operating-system error from the recovery screen.
+        drop(
+            OpenOptions::new()
+                .read(true)
+                .write(true)
+                .create(true)
+                .open(&database_path)
+                .with_context(|| {
+                    format!(
+                        "Cannot access browser database file {}. Check the folder and file permissions; the existing file was not deleted",
+                        database_path.display()
+                    )
+                })?,
+        );
+        let connection = Connection::open(&database_path).with_context(|| {
+            format!(
+                "SQLite could not open browser database {} after the Windows file-access check succeeded",
+                database_path.display()
+            )
+        })?;
 
         // Never run migrations against a damaged profile. If an existing legacy
         // database needs migration, create and verify a local backup first.
@@ -68,14 +89,15 @@ impl Storage {
         // Existing schema-v1 profiles may predate the backup feature. Create
         // their first backup once, after migration has completed successfully.
         // A pre-migration backup already present for legacy profiles is retained.
-        if database_existed {
-            let backup_dir = app_dir.join("Backups");
-            fs::create_dir_all(&backup_dir)
-                .context("Failed to create local database backup directory")?;
-            secure_data_directory(&backup_dir).map_err(anyhow::Error::msg)?;
-            ensure_initial_backup(&storage.connection, &backup_dir)?;
-            prune_backup_files(&backup_dir, MAX_BACKUPS)?;
-        }
+        // Every successfully opened profile, including a brand-new one,
+        // receives a first verified backup. This avoids an empty recovery
+        // screen after the very first clean launch.
+        let backup_dir = app_dir.join("Backups");
+        fs::create_dir_all(&backup_dir)
+            .context("Failed to create local database backup directory")?;
+        secure_data_directory(&backup_dir).map_err(anyhow::Error::msg)?;
+        ensure_initial_backup(&storage.connection, &backup_dir)?;
+        prune_backup_files(&backup_dir, MAX_BACKUPS)?;
 
         Ok(storage)
     }
