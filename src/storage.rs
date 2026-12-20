@@ -1019,7 +1019,10 @@ mod tests {
         let root = std::env::temp_dir().join(format!(
             "obscura-restore-corrupt-{}-{}",
             std::process::id(),
-            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         let backup_dir = root.join("Backups");
         fs::create_dir_all(&backup_dir).unwrap();
@@ -1046,7 +1049,10 @@ mod tests {
         let root = std::env::temp_dir().join(format!(
             "obscura-restore-missing-{}-{}",
             std::process::id(),
-            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         let backup_dir = root.join("Backups");
         fs::create_dir_all(&backup_dir).unwrap();

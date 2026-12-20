@@ -1661,7 +1661,9 @@ impl eframe::App for ObscuraApp {
                             self.recovery_backups.clear();
                             self.status = "База восстановлена из резервной копии. Повреждённый исходный файл сохранён, если он существовал.".to_owned();
                         }
-                        Err(error) => self.status = format!("Не удалось восстановить базу: {error:#}"),
+                        Err(error) => {
+                            self.status = format!("Не удалось восстановить базу: {error:#}")
+                        }
                     }
                 }
             }
