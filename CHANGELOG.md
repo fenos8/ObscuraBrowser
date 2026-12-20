@@ -4,6 +4,15 @@ All notable changes to ObscuraBrowser are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- Added a Windows file-access probe before opening SQLite so filesystem and ACL failures are reported with the exact database path and operating-system error instead of only SQLite error 14.
+- Create a first verified SQLite backup after every successful profile initialization, including a brand-new profile, so a clean first launch does not leave the recovery screen without a backup.
+
+### Changed
+- Refined the Deep Graphite theme with warmer secondary accents, stronger surface separation, clearer borders, and more distinct hover/pressed states.
+- Settings and recovery dialogs now have native close controls; restore confirmation can be dismissed with its close control or Escape. Escape also dismisses Settings.
+
+
 ### Added
 - Added regression tests proving startup restore can replace a corrupt database while preserving its original bytes, and recreate a missing database from a verified backup.
 - Added a startup recovery screen when the browser database cannot be opened. It lists only SHA-256-verified local backups, supports confirmed restore without opening the damaged database first, and offers a retry action.
