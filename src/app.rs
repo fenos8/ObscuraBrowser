@@ -1840,7 +1840,19 @@ impl eframe::App for ObscuraApp {
                         });
                     ui.add_space(10.0);
                     ui.horizontal(|ui| {
-                        if ui.button("Сохранить").clicked() {
+                        if ui
+                            .add_sized(
+                                [132.0, 36.0],
+                                egui::Button::new(
+                                    egui::RichText::new("Сохранить настройки")
+                                        .strong()
+                                        .color(egui::Color32::from_rgb(24, 34, 32)),
+                                )
+                                .fill(egui::Color32::from_rgb(119, 215, 188))
+                                .rounding(egui::Rounding::same(10.0)),
+                            )
+                            .clicked()
+                        {
                             if let Some(home) =
                                 normalize_address(&self.home_url, &self.search_provider)
                             {
@@ -1871,7 +1883,15 @@ impl eframe::App for ObscuraApp {
                                 self.status = "Укажите корректную домашнюю страницу.".to_owned();
                             }
                         }
-                        if ui.button("Закрыть").clicked() {
+                        if ui
+                            .add_sized(
+                                [88.0, 36.0],
+                                egui::Button::new("Закрыть")
+                                    .fill(egui::Color32::from_rgb(54, 47, 59))
+                                    .rounding(egui::Rounding::same(10.0)),
+                            )
+                            .clicked()
+                        {
                             close_settings = true;
                         }
                     });
@@ -1919,7 +1939,19 @@ impl eframe::App for ObscuraApp {
                             );
                         });
                     ui.add_space(8.0);
-                    if ui.button("Создать резервную копию").clicked() {
+                    if ui
+                        .add_sized(
+                            [220.0, 36.0],
+                            egui::Button::new(
+                                egui::RichText::new("＋  Создать резервную копию")
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(24, 34, 32)),
+                            )
+                            .fill(egui::Color32::from_rgb(119, 215, 188))
+                            .rounding(egui::Rounding::same(10.0)),
+                        )
+                        .clicked()
+                    {
                         backup_feedback = Some(match self.storage.as_ref() {
                             Some(storage) => match storage.create_backup() {
                                 Ok(path) => format!(
@@ -2018,8 +2050,35 @@ impl eframe::App for ObscuraApp {
                 .resizable(false)
                 .collapsible(false)
                 .open(&mut confirmation_open)
+                .frame(
+                    egui::Frame::default()
+                        .fill(egui::Color32::from_rgb(39, 34, 45))
+                        .stroke(egui::Stroke::new(
+                            1.0_f32,
+                            egui::Color32::from_rgb(105, 76, 104),
+                        ))
+                        .rounding(egui::Rounding::same(15.0))
+                        .inner_margin(egui::Margin::same(16.0)),
+                )
                 .show(ctx, |ui| {
-                    ui.label("Текущая база браузера будет заменена выбранной резервной копией.");
+                    egui::Frame::default()
+                        .fill(egui::Color32::from_rgb(54, 43, 58))
+                        .rounding(egui::Rounding::same(11.0))
+                        .inner_margin(egui::Margin::same(12.0))
+                        .show(ui, |ui| {
+                            ui.label(
+                                egui::RichText::new("ЗАМЕНА ЛОКАЛЬНОЙ БАЗЫ")
+                                    .size(9.5)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(151, 222, 198)),
+                            );
+                            ui.add_space(4.0);
+                            ui.label(
+                                egui::RichText::new("Текущая база браузера будет заменена выбранной резервной копией.")
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(241, 235, 243)),
+                            );
+                        });
                     ui.label("Перед заменой текущая база будет сохранена отдельно. Закладки, история, настройки и сохранённая сессия будут взяты из копии.");
                     ui.add_space(8.0);
                     ui.label(
@@ -2029,10 +2088,30 @@ impl eframe::App for ObscuraApp {
                             .unwrap_or("Выбранная копия"),
                     );
                     ui.horizontal(|ui| {
-                        if ui.button("Восстановить").clicked() {
+                        if ui
+                            .add_sized(
+                                [124.0, 34.0],
+                                egui::Button::new(
+                                    egui::RichText::new("Восстановить")
+                                        .strong()
+                                        .color(egui::Color32::from_rgb(24, 34, 32)),
+                                )
+                                .fill(egui::Color32::from_rgb(119, 215, 188))
+                                .rounding(egui::Rounding::same(9.0)),
+                            )
+                            .clicked()
+                        {
                             confirm_restore = true;
                         }
-                        if ui.button("Отмена").clicked() {
+                        if ui
+                            .add_sized(
+                                [88.0, 34.0],
+                                egui::Button::new("Отмена")
+                                    .fill(egui::Color32::from_rgb(54, 47, 59))
+                                    .rounding(egui::Rounding::same(9.0)),
+                            )
+                            .clicked()
+                        {
                             cancel_restore = true;
                         }
                     });
