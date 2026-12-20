@@ -1848,19 +1848,36 @@ impl eframe::App for ObscuraApp {
                                     .as_deref()
                                     .map(|value| format!(" · SHA-256 {}", &value[..12]))
                                     .unwrap_or_default();
-                                ui.group(|ui| {
-                                    ui.label(filename);
-                                    ui.label(format!(
-                                        "{created} · {} · {verification}{checksum}",
-                                        format_download_size(backup.size_bytes)
-                                    ));
-                                    ui.small(backup.path.display().to_string());
-                                    if backup.verification == BackupVerification::Verified
-                                        && ui.button("Восстановить…").clicked()
-                                    {
-                                        self.restore_confirmation = Some(backup.path.clone());
-                                    }
-                                });
+                                egui::Frame::default()
+                                    .fill(egui::Color32::from_rgb(44, 39, 50))
+                                    .stroke(egui::Stroke::new(
+                                        1.0_f32,
+                                        egui::Color32::from_rgb(75, 62, 79),
+                                    ))
+                                    .rounding(egui::Rounding::same(11.0))
+                                    .inner_margin(egui::Margin::same(11.0))
+                                    .show(ui, |ui| {
+                                        ui.label(
+                                            egui::RichText::new(filename)
+                                                .strong()
+                                                .color(egui::Color32::from_rgb(241, 235, 243)),
+                                        );
+                                        ui.add_space(3.0);
+                                        ui.label(
+                                            egui::RichText::new(format!(
+                                                "{created} · {} · {verification}{checksum}",
+                                                format_download_size(backup.size_bytes)
+                                            ))
+                                            .size(11.0)
+                                            .color(egui::Color32::from_rgb(185, 177, 190)),
+                                        );
+                                        ui.small(backup.path.display().to_string());
+                                        if backup.verification == BackupVerification::Verified
+                                            && ui.button("Восстановить…").clicked()
+                                        {
+                                            self.restore_confirmation = Some(backup.path.clone());
+                                        }
+                                    });
                             }
                         }
                         Some(Ok(_)) => {
