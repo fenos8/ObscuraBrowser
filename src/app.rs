@@ -1531,15 +1531,45 @@ impl eframe::App for ObscuraApp {
             egui::Window::new("Настройки")
                 .resizable(true)
                 .collapsible(false)
-                .default_width(560.0)
+                .default_width(580.0)
+                .frame(
+                    egui::Frame::default()
+                        .fill(egui::Color32::from_rgb(35, 31, 41))
+                        .stroke(egui::Stroke::new(
+                            1.0_f32,
+                            egui::Color32::from_rgb(91, 72, 94),
+                        ))
+                        .rounding(egui::Rounding::same(16.0))
+                        .inner_margin(egui::Margin::same(16.0)),
+                )
                 .open(&mut self.settings_open)
                 .show(ctx, |ui| {
-                    ui.heading("Персонализация");
-                    ui.label(
-                        egui::RichText::new("Настрой основные параметры ObscuraBrowser.")
-                            .color(egui::Color32::from_rgb(161, 172, 186)),
-                    );
-                    ui.add_space(8.0);
+                    egui::Frame::default()
+                        .fill(egui::Color32::from_rgb(54, 43, 58))
+                        .stroke(egui::Stroke::new(
+                            1.0_f32,
+                            egui::Color32::from_rgb(105, 76, 104),
+                        ))
+                        .rounding(egui::Rounding::same(12.0))
+                        .inner_margin(egui::Margin::symmetric(14.0, 12.0))
+                        .show(ui, |ui| {
+                            ui.label(
+                                egui::RichText::new("OBSCURA  /  ПЕРСОНАЛИЗАЦИЯ")
+                                    .size(10.0)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(151, 222, 198)),
+                            );
+                            ui.add_space(5.0);
+                            ui.heading("Настрой своё пространство");
+                            ui.label(
+                                egui::RichText::new(
+                                    "Домашняя страница и поиск — под твоим контролем.",
+                                )
+                                .size(12.0)
+                                .color(egui::Color32::from_rgb(190, 181, 194)),
+                            );
+                        });
+                    ui.add_space(12.0);
                     ui.group(|ui| {
                         ui.label(egui::RichText::new("Домашняя страница").strong());
                         ui.add(
