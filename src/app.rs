@@ -149,7 +149,7 @@ impl ObscuraApp {
         let search_provider = storage
             .as_ref()
             .and_then(|storage| storage.setting("search_provider").ok().flatten())
-            .unwrap_or_else(|| "google".to_owned());
+            .unwrap_or_else(|| "duckduckgo".to_owned());
         let home_url = storage
             .as_ref()
             .and_then(|storage| storage.setting("home_url").ok().flatten())
