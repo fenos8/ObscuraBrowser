@@ -1034,13 +1034,36 @@ impl eframe::App for ObscuraApp {
                                 );
                             });
                         });
+                    ui.add_space(14.0);
+                    egui::Frame::default()
+                        .fill(egui::Color32::from_rgb(47, 40, 51))
+                        .stroke(egui::Stroke::new(
+                            1.0_f32,
+                            egui::Color32::from_rgb(78, 62, 82),
+                        ))
+                        .rounding(egui::Rounding::same(11.0))
+                        .inner_margin(egui::Margin::symmetric(11.0, 10.0))
+                        .show(ui, |ui| {
+                            ui.label(
+                                egui::RichText::new("ТВОЁ ПРОСТРАНСТВО")
+                                    .size(9.5)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(151, 222, 198)),
+                            );
+                            ui.add_space(4.0);
+                            ui.label(
+                                egui::RichText::new("Всё важное — рядом")
+                                    .size(13.0)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(239, 233, 241)),
+                            );
+                            ui.label(
+                                egui::RichText::new("Сохранённые страницы, история и файлы.")
+                                    .size(10.5)
+                                    .color(egui::Color32::from_rgb(174, 164, 180)),
+                            );
+                        });
                     ui.add_space(12.0);
-                    ui.label(
-                        egui::RichText::new("ТВОЁ ПРОСТРАНСТВО")
-                            .size(10.0)
-                            .strong()
-                            .color(egui::Color32::from_rgb(171, 157, 179)),
-                    );
                     let bookmarks = self.bookmarks.clone();
                     ui.collapsing(format!("Закладки ({})", bookmarks.len()), |ui| {
                         let mut remove_bookmark = None;
@@ -1143,38 +1166,71 @@ impl eframe::App for ObscuraApp {
                             "Автосохранение вложений до 50 МБ с Content-Disposition: attachment.",
                         );
                     });
-                    ui.separator();
-                    ui.label("Движок Obscura");
-                    let engine_color = if self.engine_endpoint.is_some() {
-                        egui::Color32::LIGHT_GREEN
-                    } else if self.engine_status == "Ошибка" {
-                        egui::Color32::LIGHT_RED
-                    } else {
-                        egui::Color32::YELLOW
-                    };
-                    ui.colored_label(engine_color, &self.engine_status);
-                    if self.engine.is_none() {
-                        if ui.button("Запустить движок").clicked() {
-                            self.start_engine();
-                        }
-                    } else if ui.button("Остановить движок").clicked() {
-                        self.stop_engine();
-                    }
-                    if let Some(endpoint) = &self.engine_endpoint {
-                        ui.small("Локальный CDP endpoint:");
-                        ui.small(endpoint);
-                        ui.small(format!(
-                            "Подключено вкладок: {} из {}",
-                            self.cdp.len(),
-                            self.tabs.len()
-                        ));
-                        if self.cdp.len() < self.tabs.len()
-                            && ui.button("Переподключить потерянные вкладки").clicked()
-                        {
-                            self.reconnect_missing_tabs();
-                        }
-                    }
-                    ui.small("Obscura 0.2.9");
+                    ui.add_space(12.0);
+                    egui::Frame::default()
+                        .fill(egui::Color32::from_rgb(48, 42, 53))
+                        .stroke(egui::Stroke::new(
+                            1.0_f32,
+                            egui::Color32::from_rgb(91, 72, 94),
+                        ))
+                        .rounding(egui::Rounding::same(12.0))
+                        .inner_margin(egui::Margin::same(11.0))
+                        .show(ui, |ui| {
+                            ui.label(
+                                egui::RichText::new("ДВИЖОК OBSCURA")
+                                    .size(9.5)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(151, 222, 198)),
+                            );
+                            let engine_color = if self.engine_endpoint.is_some() {
+                                egui::Color32::from_rgb(123, 218, 185)
+                            } else if self.engine_status == "Ошибка" {
+                                egui::Color32::from_rgb(232, 133, 139)
+                            } else {
+                                egui::Color32::from_rgb(221, 171, 111)
+                            };
+                            ui.add_space(5.0);
+                            ui.horizontal(|ui| {
+                                ui.label(egui::RichText::new("●").color(engine_color));
+                                ui.label(
+                                    egui::RichText::new(&self.engine_status)
+                                        .strong()
+                                        .color(engine_color),
+                                );
+                            });
+                            ui.add_space(5.0);
+                            if self.engine.is_none() {
+                                if ui.button("Запустить движок").clicked() {
+                                    self.start_engine();
+                                }
+                            } else if ui.button("Остановить движок").clicked() {
+                                self.stop_engine();
+                            }
+                            if let Some(endpoint) = &self.engine_endpoint {
+                                ui.add_space(4.0);
+                                ui.small("Локальный CDP endpoint");
+                                ui.label(
+                                    egui::RichText::new(endpoint)
+                                        .size(10.0)
+                                        .color(egui::Color32::from_rgb(190, 181, 194)),
+                                );
+                                ui.small(format!(
+                                    "Вкладок подключено: {} / {}",
+                                    self.cdp.len(),
+                                    self.tabs.len()
+                                ));
+                                if self.cdp.len() < self.tabs.len()
+                                    && ui.button("Переподключить вкладки").clicked()
+                                {
+                                    self.reconnect_missing_tabs();
+                                }
+                            }
+                            ui.add_space(3.0);
+                            ui.small(
+                                egui::RichText::new("Версия движка 0.2.9")
+                                    .color(egui::Color32::from_rgb(151, 139, 156)),
+                            );
+                        });
                 });
         }
 
