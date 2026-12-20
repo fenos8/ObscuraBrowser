@@ -1059,233 +1059,233 @@ impl eframe::App for ObscuraApp {
                 egui::ScrollArea::vertical()
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
-                    egui::Frame::default()
-                        .fill(egui::Color32::from_rgb(53, 43, 57))
-                        .stroke(egui::Stroke::new(
-                            1.0_f32,
-                            egui::Color32::from_rgb(100, 73, 100),
-                        ))
-                        .rounding(egui::Rounding::same(12.0))
-                        .inner_margin(egui::Margin::symmetric(12.0, 10.0))
-                        .show(ui, |ui| {
-                            ui.horizontal(|ui| {
+                        egui::Frame::default()
+                            .fill(egui::Color32::from_rgb(53, 43, 57))
+                            .stroke(egui::Stroke::new(
+                                1.0_f32,
+                                egui::Color32::from_rgb(100, 73, 100),
+                            ))
+                            .rounding(egui::Rounding::same(12.0))
+                            .inner_margin(egui::Margin::symmetric(12.0, 10.0))
+                            .show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    ui.label(
+                                        egui::RichText::new("OBSCURA  /  БИБЛИОТЕКА")
+                                            .size(11.0)
+                                            .strong()
+                                            .color(egui::Color32::from_rgb(151, 222, 198)),
+                                    );
+                                    ui.with_layout(
+                                        egui::Layout::right_to_left(egui::Align::Center),
+                                        |ui| {
+                                            if ui
+                                                .small_button("×")
+                                                .on_hover_text("Закрыть панель")
+                                                .clicked()
+                                            {
+                                                self.sidebar_open = false;
+                                            }
+                                        },
+                                    );
+                                });
+                            });
+                        ui.add_space(14.0);
+                        egui::Frame::default()
+                            .fill(egui::Color32::from_rgb(47, 40, 51))
+                            .stroke(egui::Stroke::new(
+                                1.0_f32,
+                                egui::Color32::from_rgb(78, 62, 82),
+                            ))
+                            .rounding(egui::Rounding::same(11.0))
+                            .inner_margin(egui::Margin::symmetric(11.0, 10.0))
+                            .show(ui, |ui| {
                                 ui.label(
-                                    egui::RichText::new("OBSCURA  /  БИБЛИОТЕКА")
-                                        .size(11.0)
+                                    egui::RichText::new("ТВОЁ ПРОСТРАНСТВО")
+                                        .size(9.5)
                                         .strong()
                                         .color(egui::Color32::from_rgb(151, 222, 198)),
                                 );
-                                ui.with_layout(
-                                    egui::Layout::right_to_left(egui::Align::Center),
-                                    |ui| {
-                                        if ui
-                                            .small_button("×")
-                                            .on_hover_text("Закрыть панель")
-                                            .clicked()
-                                        {
-                                            self.sidebar_open = false;
-                                        }
-                                    },
+                                ui.add_space(4.0);
+                                ui.label(
+                                    egui::RichText::new("Всё важное — рядом")
+                                        .size(13.0)
+                                        .strong()
+                                        .color(egui::Color32::from_rgb(239, 233, 241)),
+                                );
+                                ui.label(
+                                    egui::RichText::new("Сохранённые страницы, история и файлы.")
+                                        .size(10.5)
+                                        .color(egui::Color32::from_rgb(174, 164, 180)),
                                 );
                             });
+                        ui.add_space(12.0);
+                        let bookmarks = self.bookmarks.clone();
+                        ui.collapsing(format!("Закладки ({})", bookmarks.len()), |ui| {
+                            let mut remove_bookmark = None;
+                            for address in bookmarks.iter().take(20) {
+                                let label = address.chars().take(30).collect::<String>();
+                                ui.horizontal(|ui| {
+                                    if ui.small_button(label).clicked() {
+                                        self.address_input = address.clone();
+                                        self.navigate();
+                                    }
+                                    if ui
+                                        .small_button("×")
+                                        .on_hover_text("Удалить закладку")
+                                        .clicked()
+                                    {
+                                        remove_bookmark = Some(address.clone());
+                                    }
+                                });
+                            }
+                            if let Some(address) = remove_bookmark {
+                                if let Some(storage) = &self.storage {
+                                    match storage.remove_bookmark(&address) {
+                                        Ok(()) => {
+                                            self.bookmarks.retain(|item| item != &address);
+                                            self.status = "Закладка удалена.".to_owned();
+                                        }
+                                        Err(error) => {
+                                            self.status =
+                                                format!("Не удалось удалить закладку: {error}")
+                                        }
+                                    }
+                                }
+                            }
                         });
-                    ui.add_space(14.0);
-                    egui::Frame::default()
-                        .fill(egui::Color32::from_rgb(47, 40, 51))
-                        .stroke(egui::Stroke::new(
-                            1.0_f32,
-                            egui::Color32::from_rgb(78, 62, 82),
-                        ))
-                        .rounding(egui::Rounding::same(11.0))
-                        .inner_margin(egui::Margin::symmetric(11.0, 10.0))
-                        .show(ui, |ui| {
-                            ui.label(
-                                egui::RichText::new("ТВОЁ ПРОСТРАНСТВО")
-                                    .size(9.5)
-                                    .strong()
-                                    .color(egui::Color32::from_rgb(151, 222, 198)),
-                            );
-                            ui.add_space(4.0);
-                            ui.label(
-                                egui::RichText::new("Всё важное — рядом")
-                                    .size(13.0)
-                                    .strong()
-                                    .color(egui::Color32::from_rgb(239, 233, 241)),
-                            );
-                            ui.label(
-                                egui::RichText::new("Сохранённые страницы, история и файлы.")
-                                    .size(10.5)
-                                    .color(egui::Color32::from_rgb(174, 164, 180)),
-                            );
-                        });
-                    ui.add_space(12.0);
-                    let bookmarks = self.bookmarks.clone();
-                    ui.collapsing(format!("Закладки ({})", bookmarks.len()), |ui| {
-                        let mut remove_bookmark = None;
-                        for address in bookmarks.iter().take(20) {
-                            let label = address.chars().take(30).collect::<String>();
-                            ui.horizontal(|ui| {
+                        let history = self.history.clone();
+                        ui.collapsing(format!("История ({})", history.len()), |ui| {
+                            for address in history.iter().take(20) {
+                                let label = address.chars().take(30).collect::<String>();
                                 if ui.small_button(label).clicked() {
                                     self.address_input = address.clone();
                                     self.navigate();
                                 }
-                                if ui
-                                    .small_button("×")
-                                    .on_hover_text("Удалить закладку")
-                                    .clicked()
-                                {
-                                    remove_bookmark = Some(address.clone());
-                                }
-                            });
-                        }
-                        if let Some(address) = remove_bookmark {
-                            if let Some(storage) = &self.storage {
-                                match storage.remove_bookmark(&address) {
-                                    Ok(()) => {
-                                        self.bookmarks.retain(|item| item != &address);
-                                        self.status = "Закладка удалена.".to_owned();
+                            }
+                            if !history.is_empty() && ui.small_button("Очистить историю").clicked()
+                            {
+                                if let Some(storage) = &self.storage {
+                                    match storage.clear_history() {
+                                        Ok(()) => {
+                                            self.history.clear();
+                                            self.status = "История очищена.".to_owned();
+                                        }
+                                        Err(error) => {
+                                            self.status =
+                                                format!("Не удалось очистить историю: {error}")
+                                        }
                                     }
-                                    Err(error) => {
-                                        self.status =
-                                            format!("Не удалось удалить закладку: {error}")
-                                    }
+                                } else {
+                                    self.history.clear();
+                                    self.status =
+                                    "Локальное хранилище недоступно; очищена только история в памяти."
+                                        .to_owned();
                                 }
                             }
-                        }
-                    });
-                    let history = self.history.clone();
-                    ui.collapsing(format!("История ({})", history.len()), |ui| {
-                        for address in history.iter().take(20) {
-                            let label = address.chars().take(30).collect::<String>();
-                            if ui.small_button(label).clicked() {
-                                self.address_input = address.clone();
-                                self.navigate();
+                        });
+                        let downloads = self.downloads.clone();
+                        ui.collapsing(format!("Загрузки ({})", downloads.len()), |ui| {
+                            if downloads.is_empty() {
+                                ui.small("Здесь появятся файлы, загруженные со страниц.");
                             }
-                        }
-                        if !history.is_empty() && ui.small_button("Очистить историю").clicked()
-                        {
-                            if let Some(storage) = &self.storage {
-                                match storage.clear_history() {
-                                    Ok(()) => {
-                                        self.history.clear();
-                                        self.status = "История очищена.".to_owned();
-                                    }
-                                    Err(error) => {
-                                        self.status =
-                                            format!("Не удалось очистить историю: {error}")
-                                    }
-                                }
-                            } else {
-                                self.history.clear();
-                                self.status =
-                                "Локальное хранилище недоступно; очищена только история в памяти."
-                                    .to_owned();
-                            }
-                        }
-                    });
-                    let downloads = self.downloads.clone();
-                    ui.collapsing(format!("Загрузки ({})", downloads.len()), |ui| {
-                        if downloads.is_empty() {
-                            ui.small("Здесь появятся файлы, загруженные со страниц.");
-                        }
-                        for download in downloads.iter().take(12) {
-                            ui.horizontal(|ui| {
-                                let label = download.filename.chars().take(18).collect::<String>();
-                                ui.label(label).on_hover_text(&download.path);
-                                ui.small(format_download_size(download.size));
-                                if ui
-                                    .small_button("↗")
-                                    .on_hover_text("Показать файл в папке")
-                                    .clicked()
-                                {
-                                    if let Err(error) = reveal_download(&download.path) {
-                                        self.status = error;
-                                    }
-                                }
-                            });
-                        }
-                        if ui.button("Открыть папку загрузок").clicked() {
-                            match download_directory() {
-                                Ok(path) => {
-                                    if let Err(error) =
-                                        Command::new("explorer.exe").arg(path).spawn()
+                            for download in downloads.iter().take(12) {
+                                ui.horizontal(|ui| {
+                                    let label = download.filename.chars().take(18).collect::<String>();
+                                    ui.label(label).on_hover_text(&download.path);
+                                    ui.small(format_download_size(download.size));
+                                    if ui
+                                        .small_button("↗")
+                                        .on_hover_text("Показать файл в папке")
+                                        .clicked()
                                     {
-                                        self.status =
-                                            format!("Не удалось открыть папку загрузок: {error}");
+                                        if let Err(error) = reveal_download(&download.path) {
+                                            self.status = error;
+                                        }
                                     }
-                                }
-                                Err(error) => self.status = error,
+                                });
                             }
-                        }
-                        ui.small(
-                            "Автосохранение вложений до 50 МБ с Content-Disposition: attachment.",
-                        );
-                    });
-                    ui.add_space(12.0);
-                    egui::Frame::default()
-                        .fill(egui::Color32::from_rgb(48, 42, 53))
-                        .stroke(egui::Stroke::new(
-                            1.0_f32,
-                            egui::Color32::from_rgb(91, 72, 94),
-                        ))
-                        .rounding(egui::Rounding::same(12.0))
-                        .inner_margin(egui::Margin::same(11.0))
-                        .show(ui, |ui| {
-                            ui.label(
-                                egui::RichText::new("ДВИЖОК OBSCURA")
-                                    .size(9.5)
-                                    .strong()
-                                    .color(egui::Color32::from_rgb(151, 222, 198)),
-                            );
-                            let engine_color = if self.engine_endpoint.is_some() {
-                                egui::Color32::from_rgb(123, 218, 185)
-                            } else if self.engine_status == "Ошибка" {
-                                egui::Color32::from_rgb(232, 133, 139)
-                            } else {
-                                egui::Color32::from_rgb(221, 171, 111)
-                            };
-                            ui.add_space(5.0);
-                            ui.horizontal(|ui| {
-                                ui.label(egui::RichText::new("●").color(engine_color));
-                                ui.label(
-                                    egui::RichText::new(&self.engine_status)
-                                        .strong()
-                                        .color(engine_color),
-                                );
-                            });
-                            ui.add_space(5.0);
-                            if self.engine.is_none() {
-                                if ui.button("Запустить движок").clicked() {
-                                    self.start_engine();
-                                }
-                            } else if ui.button("Остановить движок").clicked() {
-                                self.stop_engine();
-                            }
-                            if let Some(endpoint) = &self.engine_endpoint {
-                                ui.add_space(4.0);
-                                ui.small("Локальный CDP endpoint");
-                                ui.label(
-                                    egui::RichText::new(endpoint)
-                                        .size(10.0)
-                                        .color(egui::Color32::from_rgb(190, 181, 194)),
-                                );
-                                ui.small(format!(
-                                    "Вкладок подключено: {} / {}",
-                                    self.cdp.len(),
-                                    self.tabs.len()
-                                ));
-                                if self.cdp.len() < self.tabs.len()
-                                    && ui.button("Переподключить вкладки").clicked()
-                                {
-                                    self.reconnect_missing_tabs();
+                            if ui.button("Открыть папку загрузок").clicked() {
+                                match download_directory() {
+                                    Ok(path) => {
+                                        if let Err(error) =
+                                            Command::new("explorer.exe").arg(path).spawn()
+                                        {
+                                            self.status =
+                                                format!("Не удалось открыть папку загрузок: {error}");
+                                        }
+                                    }
+                                    Err(error) => self.status = error,
                                 }
                             }
-                            ui.add_space(3.0);
                             ui.small(
-                                egui::RichText::new("Версия движка 0.2.9")
-                                    .color(egui::Color32::from_rgb(151, 139, 156)),
+                                "Автосохранение вложений до 50 МБ с Content-Disposition: attachment.",
                             );
                         });
+                        ui.add_space(12.0);
+                        egui::Frame::default()
+                            .fill(egui::Color32::from_rgb(48, 42, 53))
+                            .stroke(egui::Stroke::new(
+                                1.0_f32,
+                                egui::Color32::from_rgb(91, 72, 94),
+                            ))
+                            .rounding(egui::Rounding::same(12.0))
+                            .inner_margin(egui::Margin::same(11.0))
+                            .show(ui, |ui| {
+                                ui.label(
+                                    egui::RichText::new("ДВИЖОК OBSCURA")
+                                        .size(9.5)
+                                        .strong()
+                                        .color(egui::Color32::from_rgb(151, 222, 198)),
+                                );
+                                let engine_color = if self.engine_endpoint.is_some() {
+                                    egui::Color32::from_rgb(123, 218, 185)
+                                } else if self.engine_status == "Ошибка" {
+                                    egui::Color32::from_rgb(232, 133, 139)
+                                } else {
+                                    egui::Color32::from_rgb(221, 171, 111)
+                                };
+                                ui.add_space(5.0);
+                                ui.horizontal(|ui| {
+                                    ui.label(egui::RichText::new("●").color(engine_color));
+                                    ui.label(
+                                        egui::RichText::new(&self.engine_status)
+                                            .strong()
+                                            .color(engine_color),
+                                    );
+                                });
+                                ui.add_space(5.0);
+                                if self.engine.is_none() {
+                                    if ui.button("Запустить движок").clicked() {
+                                        self.start_engine();
+                                    }
+                                } else if ui.button("Остановить движок").clicked() {
+                                    self.stop_engine();
+                                }
+                                if let Some(endpoint) = &self.engine_endpoint {
+                                    ui.add_space(4.0);
+                                    ui.small("Локальный CDP endpoint");
+                                    ui.label(
+                                        egui::RichText::new(endpoint)
+                                            .size(10.0)
+                                            .color(egui::Color32::from_rgb(190, 181, 194)),
+                                    );
+                                    ui.small(format!(
+                                        "Вкладок подключено: {} / {}",
+                                        self.cdp.len(),
+                                        self.tabs.len()
+                                    ));
+                                    if self.cdp.len() < self.tabs.len()
+                                        && ui.button("Переподключить вкладки").clicked()
+                                    {
+                                        self.reconnect_missing_tabs();
+                                    }
+                                }
+                                ui.add_space(3.0);
+                                ui.small(
+                                    egui::RichText::new("Версия движка 0.2.9")
+                                        .color(egui::Color32::from_rgb(151, 139, 156)),
+                                );
+                            });
                     });
             });
         }
