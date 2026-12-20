@@ -520,6 +520,7 @@ impl ObscuraApp {
                         );
                     }
                     if tab_id == active_tab {
+                        self.status = "Страница отображается · кадр получен".to_owned();
                         ctx.request_repaint();
                     }
                 }
@@ -840,29 +841,30 @@ impl eframe::App for ObscuraApp {
 
                 ui.add_space(7.0);
                 ui.horizontal(|ui| {
-                    let icon_button = |ui: &mut egui::Ui, glyph: &str, hint: &str| {
+                    let icon_button = |ui: &mut egui::Ui, label: &str, hint: &str| {
                         ui.add_sized(
-                            [40.0, 40.0],
+                            [54.0, 38.0],
                             egui::Button::new(
-                                egui::RichText::new(glyph)
-                                    .size(19.0)
-                                    .color(egui::Color32::from_rgb(161, 172, 186)),
+                                egui::RichText::new(label)
+                                    .size(11.5)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(225, 231, 238)),
                             )
                             .fill(egui::Color32::from_rgb(39, 46, 56)),
                         )
                         .on_hover_text(hint)
                     };
-                    if icon_button(ui, "←", "Назад").clicked() {
+                    if icon_button(ui, "Назад", "Назад").clicked() {
                         if let Some(cdp) = self.cdp.get(&self.active_tab) {
                             cdp.send(CdpCommand::Back);
                         }
                     }
-                    if icon_button(ui, "→", "Вперёд").clicked() {
+                    if icon_button(ui, "Вперёд", "Вперёд").clicked() {
                         if let Some(cdp) = self.cdp.get(&self.active_tab) {
                             cdp.send(CdpCommand::Forward);
                         }
                     }
-                    if icon_button(ui, "↻", "Обновить").clicked() {
+                    if icon_button(ui, "Обновить", "Обновить").clicked() {
                         if let Some(cdp) = self.cdp.get(&self.active_tab) {
                             cdp.send(CdpCommand::Reload);
                         }
@@ -903,14 +905,14 @@ impl eframe::App for ObscuraApp {
                             });
                         });
 
-                    if icon_button(ui, "☆", "Добавить или удалить закладку (Ctrl+D)").clicked()
+                    if icon_button(ui, "Закладка", "Добавить или удалить закладку (Ctrl+D)").clicked()
                     {
                         self.toggle_current_bookmark();
                     }
-                    if icon_button(ui, "↓", "Загрузки").clicked() {
+                    if icon_button(ui, "Загрузки", "Загрузки").clicked() {
                         self.sidebar_open = true;
                     }
-                    if icon_button(ui, "⋯", "Настройки").clicked() {
+                    if icon_button(ui, "Меню", "Настройки").clicked() {
                         self.settings_open = true;
                     }
                 });
@@ -926,14 +928,14 @@ impl eframe::App for ObscuraApp {
             )
             .show(ctx, |ui| {
                 ui.vertical_centered(|ui| {
-                    let nav_button = |ui: &mut egui::Ui, glyph: &str, hint: &str, active: bool| {
+                    let nav_button = |ui: &mut egui::Ui, label: &str, hint: &str, active: bool| {
                         ui.add_sized(
-                            [44.0, 44.0],
-                            egui::Button::new(egui::RichText::new(glyph).size(20.0).color(
+                            [54.0, 40.0],
+                            egui::Button::new(egui::RichText::new(label).size(11.0).strong().color(
                                 if active {
-                                    egui::Color32::from_rgb(85, 197, 176)
+                                    egui::Color32::from_rgb(104, 211, 185)
                                 } else {
-                                    egui::Color32::from_rgb(161, 172, 186)
+                                    egui::Color32::from_rgb(190, 199, 210)
                                 },
                             ))
                             .fill(if active {
@@ -944,24 +946,24 @@ impl eframe::App for ObscuraApp {
                         )
                         .on_hover_text(hint)
                     };
-                    if nav_button(ui, "⌂", "Домашняя страница", false).clicked() {
+                    if nav_button(ui, "Домой", "Домашняя страница", false).clicked() {
                         self.address_input = self.home_url.clone();
                         self.navigate();
                     }
                     ui.add_space(8.0);
-                    if nav_button(ui, "☆", "Закладки и библиотека", self.sidebar_open).clicked()
+                    if nav_button(ui, "Закл.", "Закладки и библиотека", self.sidebar_open).clicked()
                     {
                         self.sidebar_open = !self.sidebar_open;
                     }
-                    if nav_button(ui, "◷", "История просмотров", false).clicked()
+                    if nav_button(ui, "История", "История просмотров", false).clicked()
                     {
                         self.sidebar_open = true;
                     }
-                    if nav_button(ui, "↓", "Загрузки", false).clicked() {
+                    if nav_button(ui, "Файлы", "Загрузки", false).clicked() {
                         self.sidebar_open = true;
                     }
                     ui.add_space(8.0);
-                    if nav_button(ui, "⚙", "Настройки", false).clicked() {
+                    if nav_button(ui, "Настр.", "Настройки", false).clicked() {
                         self.settings_open = true;
                     }
                 });
