@@ -53,6 +53,7 @@ impl Storage {
                 .read(true)
                 .write(true)
                 .create(true)
+                .truncate(false)
                 .open(&database_path)
                 .with_context(|| {
                     format!(
