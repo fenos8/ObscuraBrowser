@@ -671,6 +671,47 @@ impl ObscuraApp {
 
 impl eframe::App for ObscuraApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // A single warm, layered visual language across native egui controls.
+        let mut visuals = egui::Visuals::dark();
+        visuals.panel_fill = egui::Color32::from_rgb(28, 25, 33);
+        visuals.window_fill = egui::Color32::from_rgb(39, 34, 45);
+        visuals.extreme_bg_color = egui::Color32::from_rgb(23, 21, 28);
+        visuals.faint_bg_color = egui::Color32::from_rgb(47, 41, 52);
+        visuals.selection.bg_fill = egui::Color32::from_rgb(75, 55, 75);
+        visuals.selection.stroke = egui::Stroke::new(
+            1.0_f32,
+            egui::Color32::from_rgb(151, 108, 139),
+        );
+        visuals.widgets.noninteractive.bg_fill = egui::Color32::from_rgb(43, 38, 48);
+        visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(
+            1.0_f32,
+            egui::Color32::from_rgb(67, 57, 72),
+        );
+        visuals.widgets.noninteractive.fg_stroke =
+            egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(220, 213, 224));
+        visuals.widgets.inactive.bg_fill = egui::Color32::from_rgb(49, 42, 54);
+        visuals.widgets.inactive.bg_stroke =
+            egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(83, 68, 87));
+        visuals.widgets.inactive.fg_stroke =
+            egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(229, 222, 232));
+        visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(67, 53, 70);
+        visuals.widgets.hovered.bg_stroke =
+            egui::Stroke::new(1.2_f32, egui::Color32::from_rgb(119, 215, 188));
+        visuals.widgets.hovered.fg_stroke =
+            egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(248, 243, 249));
+        visuals.widgets.active.bg_fill = egui::Color32::from_rgb(78, 57, 76);
+        visuals.widgets.active.bg_stroke =
+            egui::Stroke::new(1.4_f32, egui::Color32::from_rgb(151, 108, 139));
+        visuals.widgets.open.bg_fill = egui::Color32::from_rgb(57, 46, 61);
+        visuals.widgets.open.bg_stroke =
+            egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(119, 215, 188));
+        ctx.set_visuals(visuals);
+        ctx.style_mut(|style| {
+            style.spacing.item_spacing = egui::vec2(8.0, 8.0);
+            style.spacing.button_padding = egui::vec2(11.0, 7.0);
+            style.visuals.window_rounding = egui::Rounding::same(16.0);
+        });
+
         self.poll_engine();
         self.poll_cdp(ctx);
 
