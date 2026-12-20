@@ -1485,7 +1485,7 @@ impl eframe::App for ObscuraApp {
                         } else {
                             available_width
                         };
-                        let main_width = content_width.min(900.0).max(320.0);
+                        let main_width = content_width.clamp(320.0, 900.0);
                         let side_width = if show_focus_panel { 278.0 } else { 0.0 };
                         ui.horizontal_top(|ui| {
                             ui.allocate_ui_with_layout(
