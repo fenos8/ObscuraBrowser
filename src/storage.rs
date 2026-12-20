@@ -289,6 +289,24 @@ impl Storage {
         list_backup_files(&backup_dir)
     }
 
+    /// Lists backups even when the main database cannot be opened.
+    pub fn recovery_backups() -> Result<Vec<BackupInfo>> {
+        let backup_dir = Self::backup_directory()?;
+        list_backup_files(&backup_dir)
+    }
+
+    /// Rebuilds an unavailable on-disk database from a verified local backup.
+    pub fn recover_unopened_database(backup_path: &Path) -> Result<Self> {
+        let local_data =
+            dirs::data_local_dir().context("Windows Local AppData path is unavailable")?;
+        let app_dir = local_data.join("ObscuraBrowser");
+        fs::create_dir_all(&app_dir).context("Failed to create browser data directory")?;
+        secure_data_directory(&app_dir).map_err(anyhow::Error::msg)?;
+        let database_path = app_dir.join("browser.sqlite3");
+        restore_database_file(&database_path, backup_path)?;
+        Self::open()
+    }
+
     /// Creates and verifies a local SQLite backup, then applies safe retention.
     /// Only checksum-verified backups are eligible for rotation.
     pub fn create_backup(&self) -> Result<PathBuf> {
@@ -375,9 +393,6 @@ fn restore_database_file(database_path: &Path, backup_path: &Path) -> Result<Pat
     let expected_checksum =
         expected_checksum.context("Verified backup did not provide a SHA-256 checksum")?;
 
-    if !database_path.is_file() {
-        anyhow::bail!("Current browser database is missing; refusing an unsafe in-place restore");
-    }
     let timestamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .context("System clock is before UNIX epoch")?
@@ -440,27 +455,33 @@ fn restore_database_file(database_path: &Path, backup_path: &Path) -> Result<Pat
         }
     }
 
-    if let Err(error) = fs::copy(database_path, &rollback_path) {
-        let _ = fs::remove_file(&staged_path);
-        return Err(error).context("Failed to preserve the current database before restore");
-    }
-    if let Err(error) = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .open(&rollback_path)
-        .and_then(|file| file.sync_all())
-    {
-        let _ = fs::remove_file(&staged_path);
-        let _ = fs::remove_file(&rollback_path);
-        return Err(error).context("Failed to flush the pre-restore recovery copy");
-    }
-
-    if let Err(error) = fs::rename(database_path, &displaced_path) {
-        let _ = fs::remove_file(&staged_path);
-        return Err(error).context("Could not move the current database out of the way");
+    let had_database = database_path.is_file();
+    if had_database {
+        if let Err(error) = fs::copy(database_path, &rollback_path) {
+            let _ = fs::remove_file(&staged_path);
+            return Err(error).context("Failed to preserve the current database before restore");
+        }
+        if let Err(error) = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&rollback_path)
+            .and_then(|file| file.sync_all())
+        {
+            let _ = fs::remove_file(&staged_path);
+            let _ = fs::remove_file(&rollback_path);
+            return Err(error).context("Failed to flush the pre-restore recovery copy");
+        }
+        if let Err(error) = fs::rename(database_path, &displaced_path) {
+            let _ = fs::remove_file(&staged_path);
+            return Err(error).context("Could not move the current database out of the way");
+        }
     }
     if let Err(error) = fs::rename(&staged_path, database_path) {
-        let rollback_error = fs::rename(&displaced_path, database_path).err();
+        let rollback_error = if had_database {
+            fs::rename(&displaced_path, database_path).err()
+        } else {
+            None
+        };
         let _ = fs::remove_file(&staged_path);
         return match rollback_error {
             Some(rollback_error) => Err(anyhow::anyhow!(
@@ -488,7 +509,14 @@ fn restore_database_file(database_path: &Path, backup_path: &Path) -> Result<Pat
 
     if let Err(error) = validation {
         let _ = fs::rename(database_path, &failed_path);
-        let rollback_result = fs::rename(&displaced_path, database_path);
+        let rollback_result = if had_database {
+            fs::rename(&displaced_path, database_path)
+        } else {
+            Err(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                "there was no previous database to restore",
+            ))
+        };
         return match rollback_result {
             Ok(()) => Err(error).context(format!(
                 "Restored database failed validation; previous database was restored. Recovery copy: {}. Failed file: {}",
@@ -496,7 +524,7 @@ fn restore_database_file(database_path: &Path, backup_path: &Path) -> Result<Pat
                 failed_path.display()
             )),
             Err(rollback_error) => Err(anyhow::anyhow!(
-                "Restored database failed validation: {error}; rollback also failed: {rollback_error}. Previous database copy: {}. Failed restore: {}",
+                "Restored database failed validation: {error}; rollback was unavailable: {rollback_error}. Previous database copy: {}. Failed restore: {}",
                 rollback_path.display(),
                 failed_path.display()
             )),
@@ -506,8 +534,12 @@ fn restore_database_file(database_path: &Path, backup_path: &Path) -> Result<Pat
     // The verified raw recovery copy is intentionally retained. If the temporary
     // displaced file cannot be cleaned up, keeping it is safer than reporting a
     // failed restore after the new database has already passed validation.
-    let _ = fs::remove_file(&displaced_path);
-    Ok(rollback_path)
+    if had_database {
+        let _ = fs::remove_file(&displaced_path);
+        Ok(rollback_path)
+    } else {
+        Ok(database_path.to_path_buf())
+    }
 }
 
 fn validate_integrity(connection: &Connection) -> Result<()> {

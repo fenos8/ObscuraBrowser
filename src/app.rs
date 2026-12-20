@@ -2,7 +2,7 @@ use crate::cdp::{CdpClient, CdpCommand, CdpEvent};
 use crate::downloads::{download_directory, DownloadRecord};
 use crate::engine::{EngineEvent, EngineSupervisor};
 use crate::navigation::normalize_address;
-use crate::storage::{BackupVerification, Storage};
+use crate::storage::{BackupInfo, BackupVerification, Storage};
 use eframe::egui;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -46,6 +46,8 @@ pub struct ObscuraApp {
     settings_open: bool,
     sidebar_open: bool,
     restore_confirmation: Option<PathBuf>,
+    storage_error: Option<String>,
+    recovery_backups: Vec<BackupInfo>,
 }
 
 impl ObscuraApp {
@@ -87,12 +89,19 @@ impl ObscuraApp {
         style.spacing.text_edit_width = 420.0;
         cc.egui_ctx.set_style(style);
 
+        let mut storage_error = None;
         let storage = match Storage::open() {
             Ok(storage) => Some(storage),
             Err(error) => {
                 tracing::error!("Browser storage unavailable: {error:#}");
+                storage_error = Some(format!("{error:#}"));
                 None
             }
+        };
+        let recovery_backups = if storage.is_none() {
+            Storage::recovery_backups().unwrap_or_default()
+        } else {
+            Vec::new()
         };
         let bookmarks = storage
             .as_ref()
@@ -168,6 +177,8 @@ impl ObscuraApp {
             settings_open: false,
             sidebar_open: false,
             restore_confirmation: None,
+            storage_error,
+            recovery_backups,
         }
     }
 
@@ -1640,10 +1651,67 @@ impl eframe::App for ObscuraApp {
                         }
                     }
                 } else {
-                    self.status =
-                        "Локальное хранилище недоступно; восстановление невозможно.".to_owned();
+                    match Storage::recover_unopened_database(&backup_path) {
+                        Ok(restored_storage) => {
+                            self.bookmarks = restored_storage.load_bookmarks().unwrap_or_default();
+                            self.history = restored_storage.load_history().unwrap_or_default();
+                            self.downloads = restored_storage.load_downloads().unwrap_or_default();
+                            self.storage = Some(restored_storage);
+                            self.storage_error = None;
+                            self.recovery_backups.clear();
+                            self.status = "База восстановлена из резервной копии. Повреждённый исходный файл сохранён, если он существовал.".to_owned();
+                        }
+                        Err(error) => self.status = format!("Не удалось восстановить базу: {error:#}"),
+                    }
                 }
             }
+        }
+
+        if self.storage.is_none() {
+            egui::Window::new("Восстановление хранилища")
+                .resizable(true)
+                .collapsible(false)
+                .default_width(520.0)
+                .show(ctx, |ui| {
+                    ui.heading("Не удалось открыть базу браузера");
+                    ui.label("Браузер запущен в режиме восстановления. Обычное сохранение закладок и истории отключено, пока база не будет восстановлена.");
+                    if let Some(error) = &self.storage_error {
+                        ui.collapsing("Подробности ошибки", |ui| ui.label(error));
+                    }
+                    ui.separator();
+                    ui.label("Доступные резервные копии с подтверждённой SHA-256:");
+                    let verified = self.recovery_backups.iter()
+                        .filter(|backup| backup.verification == BackupVerification::Verified)
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    if verified.is_empty() {
+                        ui.label("Проверенных резервных копий не найдено. Исходный файл не удалён.");
+                    }
+                    for backup in verified.iter().rev() {
+                        let filename = backup.path.file_name().and_then(|name| name.to_str()).unwrap_or("backup");
+                        ui.group(|ui| {
+                            ui.label(filename);
+                            ui.small(format!("{} · SHA-256 подтверждён", format_download_size(backup.size_bytes)));
+                            if ui.button("Восстановить из этой копии…").clicked() {
+                                self.restore_confirmation = Some(backup.path.clone());
+                            }
+                        });
+                    }
+                    if ui.button("Повторить открытие базы").clicked() {
+                        match Storage::open() {
+                            Ok(storage) => {
+                                self.bookmarks = storage.load_bookmarks().unwrap_or_default();
+                                self.history = storage.load_history().unwrap_or_default();
+                                self.downloads = storage.load_downloads().unwrap_or_default();
+                                self.storage = Some(storage);
+                                self.storage_error = None;
+                                self.recovery_backups.clear();
+                                self.status = "Локальное хранилище успешно открыто.".to_owned();
+                            }
+                            Err(error) => self.storage_error = Some(format!("{error:#}")),
+                        }
+                    }
+                });
         }
     }
 }
