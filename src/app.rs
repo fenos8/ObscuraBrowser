@@ -50,6 +50,7 @@ pub struct ObscuraApp {
     search_provider: String,
     settings_open: bool,
     sidebar_open: bool,
+    sidebar_right: bool,
     compact_mode: bool,
     workspaces: Vec<String>,
     active_workspace: usize,
@@ -165,6 +166,7 @@ impl ObscuraApp {
             .and_then(|storage| storage.setting("search_provider").ok().flatten())
             .unwrap_or_else(|| "google".to_owned());
         let compact_mode = storage.as_ref().and_then(|storage| storage.setting("compact_mode").ok().flatten()).as_deref() == Some("true");
+        let sidebar_right = storage.as_ref().and_then(|storage| storage.setting("sidebar_right").ok().flatten()).as_deref() == Some("true");
         let active_workspace = storage.as_ref().and_then(|storage| storage.setting("active_workspace").ok().flatten()).and_then(|value| value.parse::<usize>().ok()).unwrap_or(0);
         let workspaces = storage.as_ref().and_then(|storage| storage.setting("workspaces").ok().flatten()).map(|value| value.split("\u{1f}").filter(|name| !name.trim().is_empty()).map(str::to_owned).collect::<Vec<_>>()).filter(|items| !items.is_empty()).unwrap_or_else(|| vec!["General".to_owned()]);
         let home_url = storage
@@ -228,6 +230,7 @@ impl ObscuraApp {
             search_provider,
             settings_open: false,
             sidebar_open: true,
+            sidebar_right,
             compact_mode,
             workspaces,
             active_workspace,
@@ -869,7 +872,10 @@ impl eframe::App for ObscuraApp {
 
         if self.compact_mode {
             let reveal_boundary = if self.sidebar_open { 360.0 } else { 72.0 };
-            let hovering_sidebar = ctx.pointer_hover_pos().is_some_and(|pos| pos.x <= reveal_boundary);
+            let screen_right = ctx.input(|input| input.screen_rect().right());
+            let hovering_sidebar = ctx.pointer_hover_pos().is_some_and(|pos| {
+                if self.sidebar_right { screen_right - pos.x <= reveal_boundary } else { pos.x <= reveal_boundary }
+            });
             self.sidebar_open = hovering_sidebar;
         }
 
@@ -962,7 +968,8 @@ impl eframe::App for ObscuraApp {
         let sidebar_width = if self.compact_mode { ctx.animate_value_with_time(egui::Id::new("zen-compact-sidebar-width"), if self.sidebar_open { 268.0 } else { 50.0 }, 0.18) } else { 268.0 };
 
         if !self.sidebar_open && !self.compact_mode {
-        egui::SidePanel::left("navigation_rail")
+        let rail_panel = if self.sidebar_right { egui::SidePanel::right("navigation_rail") } else { egui::SidePanel::left("navigation_rail") };
+        rail_panel
             .resizable(false)
             .exact_width(50.0)
             .frame(
@@ -1015,7 +1022,13 @@ impl eframe::App for ObscuraApp {
         }
 
         if self.sidebar_open || self.compact_mode {
-            let mut sidebar = if self.compact_mode { egui::SidePanel::left("sidebar").exact_width(sidebar_width) } else { egui::SidePanel::left("sidebar").default_width(268.0) };
+            let mut sidebar = if self.sidebar_right {
+                if self.compact_mode { egui::SidePanel::right("sidebar").exact_width(sidebar_width) } else { egui::SidePanel::right("sidebar").default_width(268.0) }
+            } else if self.compact_mode {
+                egui::SidePanel::left("sidebar").exact_width(sidebar_width)
+            } else {
+                egui::SidePanel::left("sidebar").default_width(268.0)
+            };
             sidebar = sidebar.resizable(!self.compact_mode);
             sidebar
                 .frame(
@@ -1886,6 +1899,11 @@ impl eframe::App for ObscuraApp {
                                     );
                                 });
                         });
+                    ui.add_space(10.0);
+                    ui.checkbox(&mut self.sidebar_right, "Разместить боковую панель справа");
+                    if let Some(storage) = &self.storage {
+                        let _ = storage.set_setting("sidebar_right", if self.sidebar_right { "true" } else { "false" });
+                    }
                     ui.add_space(10.0);
                     ui.horizontal(|ui| {
                         if ui
