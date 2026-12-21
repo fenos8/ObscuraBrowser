@@ -55,15 +55,15 @@ impl ObscuraApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let mut style = (*cc.egui_ctx.style()).clone();
         style.visuals = egui::Visuals::dark();
-        // Obscura / Deep Graphite — warm charcoal surfaces with a restrained teal accent.
-        let base = egui::Color32::from_rgb(23, 26, 32); // #171A20
-        let panel = egui::Color32::from_rgb(39, 34, 45); // #20252D
-        let elevated = egui::Color32::from_rgb(39, 46, 56); // #272E38
-        let border = egui::Color32::from_rgb(52, 61, 73); // #343D49
+        // Obscura / Atelier — graphite surfaces with a restrained champagne accent.
+        let base = egui::Color32::from_rgb(18, 18, 19); // deep graphite
+        let panel = egui::Color32::from_rgb(29, 28, 27); // warm graphite
+        let elevated = egui::Color32::from_rgb(38, 36, 33); // elevated charcoal
+        let border = egui::Color32::from_rgb(64, 58, 49); // muted bronze border
         let primary = egui::Color32::from_rgb(241, 244, 248); // #F1F4F8
-        let secondary = egui::Color32::from_rgb(161, 172, 186); // #A1ACBA
-        let accent = egui::Color32::from_rgb(104, 211, 185); // brighter mint
-        let warm = egui::Color32::from_rgb(221, 171, 111); // warm secondary accent
+        let secondary = egui::Color32::from_rgb(171, 163, 149); // warm muted text
+        let accent = egui::Color32::from_rgb(218, 174, 116); // champagne gold
+        let warm = egui::Color32::from_rgb(235, 198, 145); // soft gold
         style.visuals.dark_mode = true;
         style.visuals.window_fill = egui::Color32::from_rgb(29, 34, 42);
         style.visuals.window_stroke = egui::Stroke::new(1.2_f32, border);
@@ -71,7 +71,7 @@ impl ObscuraApp {
         style.visuals.extreme_bg_color = base;
         style.visuals.faint_bg_color = elevated;
         style.visuals.override_text_color = Some(primary);
-        style.visuals.selection.bg_fill = egui::Color32::from_rgb(32, 58, 55);
+        style.visuals.selection.bg_fill = egui::Color32::from_rgb(68, 54, 39);
         style.visuals.selection.stroke = egui::Stroke::new(1.0_f32, accent);
         style.visuals.window_stroke = egui::Stroke::new(1.0_f32, border);
         style.visuals.widgets.noninteractive.bg_fill = panel;
@@ -81,10 +81,10 @@ impl ObscuraApp {
         style.visuals.widgets.inactive.weak_bg_fill = egui::Color32::from_rgb(34, 41, 49);
         style.visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, border);
         style.visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.0_f32, primary);
-        style.visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(57, 91, 84);
+        style.visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(76, 62, 45);
         style.visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.2_f32, accent);
         style.visuals.widgets.hovered.fg_stroke = egui::Stroke::new(1.0_f32, base);
-        style.visuals.widgets.active.bg_fill = egui::Color32::from_rgb(47, 117, 101);
+        style.visuals.widgets.active.bg_fill = egui::Color32::from_rgb(105, 78, 48);
         style.visuals.widgets.active.bg_stroke = egui::Stroke::new(1.2_f32, accent);
         style.visuals.widgets.active.fg_stroke = egui::Stroke::new(1.0_f32, base);
         style.visuals.widgets.inactive.rounding = egui::Rounding::same(10.0);
@@ -1464,7 +1464,7 @@ impl eframe::App for ObscuraApp {
                 egui::ScrollArea::vertical()
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
-                        let content_width = ui.available_width().min(900.0);
+                        let content_width = ui.available_width().min(820.0);
                         let left = ((ui.available_width() - content_width) * 0.5).max(0.0);
                         ui.add_space(34.0);
                         ui.add_space(left);
@@ -1576,7 +1576,7 @@ impl eframe::App for ObscuraApp {
                                     ("Настройки", 0, "Внешний вид и поиск", 3_u8),
                                 ];
                                 let card_gap = 12.0;
-                                let card_width = ((content_width - card_gap * 3.0) / 4.0).max(150.0);
+                                let card_width = ((content_width - card_gap * 3.0) / 4.0).max(0.0).min(190.0);
                                 ui.horizontal(|ui| {
                                     for (title, count, subtitle, action) in cards {
                                         let (rect, response) = ui.allocate_exact_size(
