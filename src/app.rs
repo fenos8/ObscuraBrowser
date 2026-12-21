@@ -954,7 +954,9 @@ impl eframe::App for ObscuraApp {
                 });
             });
 
-        if !self.sidebar_open {
+        let sidebar_width = if self.compact_mode { ctx.animate_value_with_time(egui::Id::new("zen-compact-sidebar-width"), if self.sidebar_open { 268.0 } else { 50.0 }, 0.18) } else { 268.0 };
+
+        if !self.sidebar_open && !self.compact_mode {
         egui::SidePanel::left("navigation_rail")
             .resizable(false)
             .exact_width(50.0)
@@ -1007,17 +1009,27 @@ impl eframe::App for ObscuraApp {
             }); 
         }
 
-        if self.sidebar_open {
-            egui::SidePanel::left("sidebar")
+        if self.sidebar_open || self.compact_mode {
+            let mut sidebar = if self.compact_mode { egui::SidePanel::left("sidebar").exact_width(sidebar_width) } else { egui::SidePanel::left("sidebar").default_width(268.0) };
+            sidebar = sidebar.resizable(!self.compact_mode);
+            sidebar
                 .frame(
                     egui::Frame::default()
                         .fill(egui::Color32::from_rgb(25, 26, 33))
                         .inner_margin(egui::Margin::same(12.0)),
                 )
-                .resizable(true)
-                .default_width(268.0)
                 .width_range(224.0..=340.0)
                 .show(ctx, |ui| {
+                    if self.compact_mode && !self.sidebar_open {
+                        ui.vertical_centered(|ui| {
+                            let nav_button = |ui: &mut egui::Ui, glyph: &str, hint: &str| ui.add_sized([36.0, 36.0], egui::Button::new(egui::RichText::new(glyph).size(19.0)).rounding(egui::Rounding::same(9.0))).on_hover_text(hint);
+                            if nav_button(ui, "⌂", "Домашняя страница").clicked() { self.address_input = self.home_url.clone(); self.navigate(); }
+                            if nav_button(ui, "☆", "Закладки").clicked() { self.sidebar_open = true; }
+                            if nav_button(ui, "◷", "История").clicked() { self.sidebar_open = true; }
+                            if nav_button(ui, "↓", "Загрузки").clicked() { self.sidebar_open = true; }
+                            if nav_button(ui, "⚙", "Настройки").clicked() { self.settings_open = true; }
+                        });
+                    } else {
                     egui::ScrollArea::vertical()
                         .auto_shrink([false, false])
                         .show(ui, |ui| {
@@ -1348,6 +1360,7 @@ impl eframe::App for ObscuraApp {
                                 );
                             });
                     });
+                    }
             });
         }
 
