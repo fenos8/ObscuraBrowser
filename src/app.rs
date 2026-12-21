@@ -149,7 +149,7 @@ impl ObscuraApp {
         let search_provider = storage
             .as_ref()
             .and_then(|storage| storage.setting("search_provider").ok().flatten())
-            .unwrap_or_else(|| "duckduckgo".to_owned());
+            .unwrap_or_else(|| "google".to_owned());
         let home_url = storage
             .as_ref()
             .and_then(|storage| storage.setting("home_url").ok().flatten())
@@ -248,7 +248,9 @@ impl ObscuraApp {
         if let Some(endpoint) = self.engine_endpoint.clone() {
             match CdpClient::connect(endpoint) {
                 Ok(client) => {
-                    client.send(CdpCommand::Navigate(self.home_url.clone()));
+                    if self.home_url != "about:blank" {
+                        client.send(CdpCommand::Navigate(self.home_url.clone()));
+                    }
                     self.cdp.insert(tab_id, client);
                 }
                 Err(error) => {
@@ -274,7 +276,9 @@ impl ObscuraApp {
             if let Some(endpoint) = self.engine_endpoint.clone() {
                 match CdpClient::connect(endpoint) {
                     Ok(client) => {
+                        if self.home_url != "about:blank" {
                         client.send(CdpCommand::Navigate(self.home_url.clone()));
+                    }
                         self.cdp.insert(0, client);
                     }
                     Err(error) => {
@@ -412,7 +416,7 @@ impl ObscuraApp {
             match CdpClient::connect(endpoint.clone()) {
                 Ok(client) => {
                     if let Some(tab) = self.tabs.get(tab_id) {
-                        if !tab.address.is_empty() {
+                        if !tab.address.is_empty() && tab.address != "about:blank" {
                             client.send(CdpCommand::Navigate(tab.address.clone()));
                         }
                     }
@@ -449,7 +453,7 @@ impl ObscuraApp {
                     match CdpClient::connect(websocket_url.clone()) {
                         Ok(client) => {
                             if let Some(tab) = self.tabs.get(tab_id) {
-                                if !tab.address.is_empty() {
+                                if !tab.address.is_empty() && tab.address != "about:blank" {
                                     client.send(CdpCommand::Navigate(tab.address.clone()));
                                 }
                             }
