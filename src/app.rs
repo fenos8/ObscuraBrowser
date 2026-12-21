@@ -53,6 +53,8 @@ pub struct ObscuraApp {
     compact_mode: bool,
     workspaces: Vec<String>,
     active_workspace: usize,
+    workspace_rename: Option<usize>,
+    workspace_name_input: String,
     restore_confirmation: Option<PathBuf>,
     storage_error: Option<String>,
     recovery_backups: Vec<BackupInfo>,
@@ -229,6 +231,8 @@ impl ObscuraApp {
             compact_mode,
             workspaces,
             active_workspace,
+            workspace_rename: None,
+            workspace_name_input: String::new(),
             restore_confirmation: None,
             storage_error,
             recovery_backups,
@@ -1056,9 +1060,11 @@ impl eframe::App for ObscuraApp {
                         });
                         ui.horizontal_wrapped(|ui| {
                             let workspace_names = self.workspaces.clone();
+                            let mut workspace_action = None;
                             for (index, name) in workspace_names.iter().enumerate() {
                                 let selected = index == self.active_workspace;
-                                if ui.add(egui::Button::new(egui::RichText::new(name).size(10.5).strong()).fill(if selected { egui::Color32::from_rgb(61, 54, 88) } else { egui::Color32::from_rgb(36, 38, 47) }).rounding(egui::Rounding::same(8.0))).clicked() {
+                                let response = ui.add(egui::Button::new(egui::RichText::new(name).size(10.5).strong()).fill(if selected { egui::Color32::from_rgb(61, 54, 88) } else { egui::Color32::from_rgb(36, 38, 47) }).rounding(egui::Rounding::same(8.0)));
+                                if response.clicked() {
                                     self.active_workspace = index;
                                     if let Some(storage) = &self.storage { let _ = storage.set_setting("active_workspace", &index.to_string()); }
                                     if let Some(tab_index) = self.tabs.iter().position(|tab| tab.workspace == index) {
@@ -1068,6 +1074,31 @@ impl eframe::App for ObscuraApp {
                                     } else {
                                         self.new_tab();
                                     }
+                                }
+                                response.context_menu(|ui| {
+                                    if ui.button("Переименовать").clicked() { workspace_action = Some((index, false)); ui.close_menu(); }
+                                    if self.workspaces.len() > 1 && ui.button("Удалить пространство").clicked() { workspace_action = Some((index, true)); ui.close_menu(); }
+                                });
+                            }
+                            if let Some((index, remove)) = workspace_action {
+                                if remove {
+                                    self.workspaces.remove(index);
+                                    for tab in &mut self.tabs {
+                                        if tab.workspace == index { tab.workspace = 0; }
+                                        else if tab.workspace > index { tab.workspace -= 1; }
+                                    }
+                                    self.active_workspace = self.active_workspace.min(self.workspaces.len().saturating_sub(1));
+                                    if let Some(tab_index) = self.tabs.iter().position(|tab| tab.workspace == self.active_workspace) {
+                                        self.active_tab = tab_index;
+                                        self.sync_address_from_tab();
+                                    } else {
+                                        self.new_tab();
+                                    }
+                                    if let Some(storage) = &self.storage { let _ = storage.set_setting("workspaces", &self.workspaces.join("\u{1f}")); let _ = storage.set_setting("active_workspace", &self.active_workspace.to_string()); }
+                                    self.persist_session();
+                                } else {
+                                    self.workspace_rename = Some(index);
+                                    self.workspace_name_input = self.workspaces[index].clone();
                                 }
                             }
                         });
@@ -1363,6 +1394,32 @@ impl eframe::App for ObscuraApp {
                     });
                     }
             });
+        }
+
+        if let Some(rename_index) = self.workspace_rename {
+            let mut open = true;
+            let mut save = false;
+            egui::Window::new("Переименовать рабочее пространство")
+                .collapsible(false)
+                .resizable(false)
+                .open(&mut open)
+                .show(ctx, |ui| {
+                    ui.add(egui::TextEdit::singleline(&mut self.workspace_name_input).desired_width(240.0));
+                    ui.horizontal(|ui| {
+                        if ui.button("Сохранить").clicked() { save = true; }
+                        if ui.button("Отмена").clicked() { open = false; }
+                    });
+                });
+            if save {
+                let name = self.workspace_name_input.trim().to_owned();
+                if !name.is_empty() {
+                    if let Some(workspace) = self.workspaces.get_mut(rename_index) { *workspace = name; }
+                    if let Some(storage) = &self.storage { let _ = storage.set_setting("workspaces", &self.workspaces.join("\u{1f}")); }
+                }
+                self.workspace_rename = None;
+            } else if !open {
+                self.workspace_rename = None;
+            }
         }
 
         egui::TopBottomPanel::bottom("status_bar")
