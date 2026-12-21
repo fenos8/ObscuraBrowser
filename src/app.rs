@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::process::Command;
 
-const MAX_TABS: usize = 4;
+const MAX_TABS: usize = 64;
 
 #[derive(Clone)]
 struct BrowserTab {
@@ -249,7 +249,7 @@ impl ObscuraApp {
 
     fn new_tab(&mut self) {
         if self.tabs.len() >= MAX_TABS {
-            self.status = format!("Доступно не более {MAX_TABS} вкладок в текущей версии.");
+            self.status = format!("Достигнут предел вкладок: {MAX_TABS}.");
             return;
         }
         let tab_id = self.tabs.len();
