@@ -745,7 +745,7 @@ impl eframe::App for ObscuraApp {
         visuals.widgets.active.bg_stroke = egui::Stroke::new(1.2_f32, accent);
         visuals.widgets.open.bg_fill = egui::Color32::from_rgb(47, 43, 65);
         visuals.widgets.open.bg_stroke = egui::Stroke::new(1.0_f32, accent);
-        visuals.window_rounding = egui::Rounding::same(13.0);
+        visuals.window_rounding = egui::Rounding::same(16.0);
         visuals.widgets.noninteractive.rounding = egui::Rounding::same(9.0);
         visuals.widgets.inactive.rounding = egui::Rounding::same(9.0);
         visuals.widgets.hovered.rounding = egui::Rounding::same(9.0);
@@ -846,21 +846,22 @@ impl eframe::App for ObscuraApp {
         egui::TopBottomPanel::top("browser_chrome")
             .frame(
                 egui::Frame::default()
-                    .fill(egui::Color32::from_rgb(23, 24, 30))
-                    .inner_margin(egui::Margin::symmetric(9.0, 3.0)),
+                    .fill(egui::Color32::from_rgb(24, 25, 32))
+                    .inner_margin(egui::Margin::symmetric(12.0, 7.0)),
             )
             .show(ctx, |ui| {
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
                     let nav_button = |ui: &mut egui::Ui, glyph: &str, hint: &str| {
                         ui.add_sized(
-                            [28.0, 28.0],
+                            [32.0, 32.0],
                             egui::Button::new(
                                 egui::RichText::new(glyph)
                                     .size(18.0)
                                     .color(egui::Color32::from_rgb(239, 240, 247)),
                             )
-                            .fill(egui::Color32::from_rgb(42, 44, 55)),
+                            .fill(egui::Color32::from_rgb(38, 40, 49))
+                                .rounding(egui::Rounding::same(10.0)),
                         )
                         .on_hover_text(hint)
                     };
@@ -881,15 +882,12 @@ impl eframe::App for ObscuraApp {
                     }
 
                     egui::Frame::default()
-                        .fill(egui::Color32::from_rgb(20, 21, 26))
-                        .stroke(egui::Stroke::new(
-                            1.0_f32,
-                            egui::Color32::from_rgb(59, 63, 78),
-                        ))
-                        .rounding(egui::Rounding::same(15.0))
-                        .inner_margin(egui::Margin::symmetric(9.0, 3.0))
+                        .fill(egui::Color32::from_rgb(31, 32, 40))
+                        .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(48, 50, 61)))
+                        .rounding(egui::Rounding::same(17.0))
+                        .inner_margin(egui::Margin::symmetric(13.0, 5.0))
                         .show(ui, |ui| {
-                            ui.set_min_height(28.0);
+                            ui.set_min_height(34.0);
                             ui.horizontal(|ui| {
                                 ui.label(
                                     egui::RichText::new("⌕")
@@ -986,18 +984,18 @@ impl eframe::App for ObscuraApp {
             egui::SidePanel::left("sidebar")
                 .frame(
                     egui::Frame::default()
-                        .fill(egui::Color32::from_rgb(30, 32, 40))
-                        .inner_margin(egui::Margin::same(14.0)),
+                        .fill(egui::Color32::from_rgb(25, 26, 33))
+                        .inner_margin(egui::Margin::same(12.0)),
                 )
                 .resizable(true)
-                .default_width(252.0)
-                .width_range(210.0..=320.0)
+                .default_width(268.0)
+                .width_range(224.0..=340.0)
                 .show(ctx, |ui| {
                     egui::ScrollArea::vertical()
                         .auto_shrink([false, false])
                         .show(ui, |ui| {
                         ui.horizontal(|ui| {
-                            ui.label(egui::RichText::new("РАБОЧЕЕ ПРОСТРАНСТВО")
+                            ui.label(egui::RichText::new("WORKSPACE")
                                 .size(9.0).strong().color(egui::Color32::from_rgb(157, 161, 179)));
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 if ui.small_button("＋").on_hover_text("Новая вкладка · Ctrl+T").clicked() {
@@ -1085,66 +1083,8 @@ impl eframe::App for ObscuraApp {
                             self.close_tab(index);
                         }
                         ui.add_space(13.0);
-                        egui::Frame::default()
-                            .fill(egui::Color32::from_rgb(36, 38, 47))
-                            .stroke(egui::Stroke::new(
-                                1.0_f32,
-                                egui::Color32::from_rgb(59, 63, 78),
-                            ))
-                            .rounding(egui::Rounding::same(12.0))
-                            .inner_margin(egui::Margin::symmetric(12.0, 10.0))
-                            .show(ui, |ui| {
-                                ui.horizontal(|ui| {
-                                    ui.label(
-                                        egui::RichText::new("OBSCURA  /  БИБЛИОТЕКА")
-                                            .size(11.0)
-                                            .strong()
-                                            .color(egui::Color32::from_rgb(178, 160, 255)),
-                                    );
-                                    ui.with_layout(
-                                        egui::Layout::right_to_left(egui::Align::Center),
-                                        |ui| {
-                                            if ui
-                                                .small_button("×")
-                                                .on_hover_text("Закрыть панель")
-                                                .clicked()
-                                            {
-                                                self.sidebar_open = false;
-                                            }
-                                        },
-                                    );
-                                });
-                            });
-                        ui.add_space(14.0);
-                        egui::Frame::default()
-                            .fill(egui::Color32::from_rgb(36, 38, 47))
-                            .stroke(egui::Stroke::new(
-                                1.0_f32,
-                                egui::Color32::from_rgb(59, 63, 78),
-                            ))
-                            .rounding(egui::Rounding::same(11.0))
-                            .inner_margin(egui::Margin::symmetric(11.0, 10.0))
-                            .show(ui, |ui| {
-                                ui.label(
-                                    egui::RichText::new("БИБЛИОТЕКА")
-                                        .size(9.5)
-                                        .strong()
-                                        .color(egui::Color32::from_rgb(178, 160, 255)),
-                                );
-                                ui.add_space(4.0);
-                                ui.label(
-                                    egui::RichText::new("Твои страницы под рукой")
-                                        .size(13.0)
-                                        .strong()
-                                        .color(egui::Color32::from_rgb(239, 240, 247)),
-                                );
-                                ui.label(
-                                    egui::RichText::new("Закладки, история и загрузки в одном месте.")
-                                        .size(10.5)
-                                        .color(egui::Color32::from_rgb(157, 161, 179)),
-                                );
-                            });
-                        ui.add_space(12.0);
+                        ui.separator();
+                        ui.add_space(5.0);
                         let bookmarks = self.bookmarks.clone();
                         ui.collapsing(format!("Закладки ({})", bookmarks.len()), |ui| {
                             let mut remove_bookmark = None;
@@ -1486,10 +1426,10 @@ impl eframe::App for ObscuraApp {
             } else {
                 let canvas = ui.max_rect();
                 let painter = ui.painter();
-                let bg = egui::Color32::from_rgb(20, 21, 26);
-                let surface = egui::Color32::from_rgb(30, 32, 40);
-                let surface_hover = egui::Color32::from_rgb(42, 44, 55);
-                let border = egui::Color32::from_rgb(59, 63, 78);
+                let bg = egui::Color32::from_rgb(19, 20, 26);
+                let surface = egui::Color32::from_rgb(29, 30, 38);
+                let surface_hover = egui::Color32::from_rgb(40, 41, 52);
+                let border = egui::Color32::from_rgb(49, 51, 63);
                 let accent = egui::Color32::from_rgb(178, 160, 255);
                 let text = egui::Color32::from_rgb(239, 240, 247);
                 let muted = egui::Color32::from_rgb(157, 161, 179);
@@ -1499,7 +1439,7 @@ impl eframe::App for ObscuraApp {
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         let content_width = ui.available_width().min(820.0);
-                        ui.add_space(24.0);
+                        ui.add_space(42.0);
                         ui.with_layout(egui::Layout::top_down(egui::Align::Center), |ui| {
                             ui.allocate_ui_with_layout(
                                 egui::vec2(content_width, ui.available_height()),
@@ -1509,26 +1449,26 @@ impl eframe::App for ObscuraApp {
                                     ui.add_space(10.0);
                                     ui.label(
                                         egui::RichText::new("Новая вкладка")
-                                            .size(25.0)
+                                            .size(30.0)
                                             .strong()
                                             .color(text),
                                     );
                                     ui.add_space(5.0);
                                     ui.label(
-                                        egui::RichText::new("Поиск, любимые сайты и твоя библиотека.")
+                                        egui::RichText::new("Всё нужное для спокойного и быстрого просмотра.")
                                             .size(13.0)
                                             .color(muted),
                                     );
                                 });
 
-                                ui.add_space(30.0);
+                                ui.add_space(36.0);
                                 egui::Frame::default()
                                     .fill(egui::Color32::from_rgb(30, 32, 40))
                                     .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(59, 63, 78)))
-                                    .rounding(egui::Rounding::same(15.0))
-                                    .inner_margin(egui::Margin::symmetric(16.0, 8.0))
+                                    .rounding(egui::Rounding::same(19.0))
+                                    .inner_margin(egui::Margin::symmetric(18.0, 9.0))
                                     .show(ui, |ui| {
-                                        ui.set_min_height(48.0);
+                                        ui.set_min_height(54.0);
                                         ui.horizontal(|ui| {
                                             ui.label(
                                                 egui::RichText::new("⌕")
@@ -1598,7 +1538,7 @@ impl eframe::App for ObscuraApp {
                                     ui.spacing_mut().item_spacing = egui::vec2(card_gap, card_gap);
                                     for (title, count, subtitle, action) in cards {
                                         let (rect, response) = ui.allocate_exact_size(
-                                            egui::vec2(card_width, 112.0),
+                                            egui::vec2(card_width, 124.0),
                                             egui::Sense::click(),
                                         );
                                         let fill = if response.hovered() { surface_hover } else { surface };
