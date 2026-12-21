@@ -4,7 +4,7 @@ use crate::engine::{EngineEvent, EngineSupervisor};
 use crate::navigation::normalize_address;
 use crate::storage::{BackupInfo, BackupVerification, Storage};
 use eframe::egui;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -2096,7 +2096,7 @@ impl eframe::App for ObscuraApp {
                                     .collect::<Vec<_>>();
                                 if !restored_tabs.is_empty() {
                                     self.tabs = restored_tabs;
-                                    self.active_workspace = self.tabs.get(0).map(|tab| tab.workspace).unwrap_or(0);
+                                    self.active_workspace = self.tabs.first().map(|tab| tab.workspace).unwrap_or(0);
                                     self.active_tab =
                                         saved_active_tab.min(self.tabs.len().saturating_sub(1));
                                     self.sync_address_from_tab();
