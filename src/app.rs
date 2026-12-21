@@ -1515,13 +1515,12 @@ impl eframe::App for ObscuraApp {
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         let content_width = ui.available_width().min(820.0);
-                        let left = ((ui.available_width() - content_width) * 0.5).max(0.0);
-                        ui.add_space(34.0);
-                        ui.add_space(left);
-                        ui.allocate_ui_with_layout(
-                            egui::vec2(content_width, ui.available_height()),
-                            egui::Layout::top_down(egui::Align::Min),
-                            |ui| {
+                        ui.add_space(24.0);
+                        ui.with_layout(egui::Layout::top_down(egui::Align::Center), |ui| {
+                            ui.allocate_ui_with_layout(
+                                egui::vec2(content_width, ui.available_height()),
+                                egui::Layout::top_down(egui::Align::Min),
+                                |ui| {
                                 ui.vertical_centered(|ui| {
                                     let (mark_rect, _) = ui.allocate_exact_size(
                                         egui::vec2(54.0, 54.0),
@@ -1732,8 +1731,9 @@ impl eframe::App for ObscuraApp {
                                             .color(muted),
                                     );
                                 });
-                            },
-                        );
+                                },
+                            );
+                        });
                     });
             }
         });
