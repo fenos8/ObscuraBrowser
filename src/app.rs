@@ -516,6 +516,14 @@ impl ObscuraApp {
         self.page_textures
             .retain(|tab_id, _| *tab_id == self.active_tab);
 
+        let is_native_start_page = self
+            .tabs
+            .get(self.active_tab)
+            .is_some_and(|tab| tab.address == "about:blank");
+        if is_native_start_page {
+            return;
+        }
+
         if let Some(client) = self.cdp.get(&self.active_tab) {
             client.send(CdpCommand::SetScreencast(true));
             self.screencast_tab = Some(self.active_tab);
