@@ -58,6 +58,7 @@ pub struct ObscuraApp {
     workspace_rename: Option<usize>,
     workspace_name_input: String,
     tab_drag_source: Option<usize>,
+    tab_search: String,
     compact_last_hover: f64,
     restore_confirmation: Option<PathBuf>,
     storage_error: Option<String>,
@@ -242,6 +243,7 @@ impl ObscuraApp {
             workspace_rename: None,
             workspace_name_input: String::new(),
             tab_drag_source: None,
+            tab_search: String::new(),
             compact_last_hover: 0.0,
             restore_confirmation: None,
             storage_error,
@@ -1219,6 +1221,11 @@ impl eframe::App for ObscuraApp {
                             }
                         });
                         ui.add_space(8.0);
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.tab_search)
+                                .hint_text("Поиск по вкладкам")
+                                .desired_width(f32::INFINITY),
+                        );
                         let essentials = self.bookmarks.iter().take(5).cloned().collect::<Vec<_>>();
                         if !essentials.is_empty() {
                             ui.label(
@@ -1251,8 +1258,16 @@ impl eframe::App for ObscuraApp {
                         let mut tab_to_close = None;
                         let mut close_others_in_workspace = None;
                         for pinned_section in [true, false] {
+                            let query = self.tab_search.trim().to_lowercase();
                             let visible_indices = (0..self.tabs.len())
-                                .filter(|index| self.tabs[*index].workspace == self.active_workspace && self.tabs[*index].pinned == pinned_section)
+                                .filter(|index| {
+                                    let tab = &self.tabs[*index];
+                                    tab.workspace == self.active_workspace
+                                        && tab.pinned == pinned_section
+                                        && (query.is_empty()
+                                            || tab.title.to_lowercase().contains(&query)
+                                            || tab.address.to_lowercase().contains(&query))
+                                })
                                 .collect::<Vec<_>>();
                             if visible_indices.is_empty() {
                                 continue;
