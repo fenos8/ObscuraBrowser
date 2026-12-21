@@ -57,6 +57,7 @@ pub struct ObscuraApp {
     workspace_rename: Option<usize>,
     workspace_name_input: String,
     tab_drag_source: Option<usize>,
+    compact_last_hover: f64,
     restore_confirmation: Option<PathBuf>,
     storage_error: Option<String>,
     recovery_backups: Vec<BackupInfo>,
@@ -238,6 +239,7 @@ impl ObscuraApp {
             workspace_rename: None,
             workspace_name_input: String::new(),
             tab_drag_source: None,
+            compact_last_hover: 0.0,
             restore_confirmation: None,
             storage_error,
             recovery_backups,
@@ -297,6 +299,40 @@ impl ObscuraApp {
                 }
             }
         }
+        self.persist_session();
+    }
+
+    fn close_other_tabs_in_workspace(&mut self, keep_index: usize) {
+        let Some(keep_tab) = self.tabs.get(keep_index).cloned() else {
+            return;
+        };
+        let workspace = keep_tab.workspace;
+        let old_active = self.active_tab;
+        let old_screencast = self.screencast_tab;
+        let mut index_map = HashMap::new();
+        let mut retained = Vec::new();
+
+        for (old_index, tab) in self.tabs.drain(..).enumerate() {
+            if tab.workspace != workspace || old_index == keep_index {
+                index_map.insert(old_index, retained.len());
+                retained.push(tab);
+            }
+        }
+
+        let fallback = index_map.get(&keep_index).copied().unwrap_or(0);
+        self.cdp = std::mem::take(&mut self.cdp)
+            .into_iter()
+            .filter_map(|(old, client)| index_map.get(&old).copied().map(|new| (new, client)))
+            .collect();
+        self.page_textures = std::mem::take(&mut self.page_textures)
+            .into_iter()
+            .filter_map(|(old, texture)| index_map.get(&old).copied().map(|new| (new, texture)))
+            .collect();
+        self.tabs = retained;
+        self.active_tab = index_map.get(&old_active).copied().unwrap_or(fallback);
+        self.active_workspace = workspace;
+        self.screencast_tab = old_screencast.and_then(|old| index_map.get(&old).copied());
+        self.sync_address_from_tab();
         self.persist_session();
     }
 
@@ -909,10 +945,18 @@ impl eframe::App for ObscuraApp {
         if self.compact_mode {
             let reveal_boundary = if self.sidebar_open { 360.0 } else { 72.0 };
             let screen_right = ctx.input(|input| input.screen_rect().right());
+            let now = ctx.input(|input| input.time);
             let hovering_sidebar = ctx.pointer_hover_pos().is_some_and(|pos| {
                 if self.sidebar_right { screen_right - pos.x <= reveal_boundary } else { pos.x <= reveal_boundary }
             });
-            self.sidebar_open = hovering_sidebar;
+            if hovering_sidebar {
+                self.compact_last_hover = now;
+                self.sidebar_open = true;
+            } else if now - self.compact_last_hover > 0.24 {
+                self.sidebar_open = false;
+            } else if self.sidebar_open {
+                ctx.request_repaint_after(std::time::Duration::from_millis(32));
+            }
         }
 
         egui::TopBottomPanel::top("browser_chrome")
@@ -1199,81 +1243,137 @@ impl eframe::App for ObscuraApp {
                         ui.add_space(7.0);
                         let mut tab_to_close = None;
                         for pinned_section in [true, false] {
-                            let section_has_tabs = self.tabs.iter().any(|tab| tab.workspace == self.active_workspace && tab.pinned == pinned_section);
-                            if section_has_tabs { ui.label(egui::RichText::new(if pinned_section { "ЗАКРЕПЛЁННЫЕ" } else { "ВКЛАДКИ" }).size(9.0).strong().color(egui::Color32::from_rgb(157, 161, 179))); }
-                            for index in 0..self.tabs.len() {
-                            if self.tabs[index].workspace != self.active_workspace || self.tabs[index].pinned != pinned_section { continue; }
-                            let selected = index == self.active_tab;
-                            let title = self.tabs[index].title.chars().take(24).collect::<String>();
-                            let address = self.tabs[index].address.clone();
-                            egui::Frame::default()
-                                .fill(if selected { egui::Color32::from_rgb(54, 48, 77) } else { egui::Color32::from_rgb(36, 38, 47) })
-                                .rounding(egui::Rounding::same(9.0))
-                                .inner_margin(egui::Margin::symmetric(9.0, 7.0))
-                                .show(ui, |ui| {
-                                    ui.horizontal(|ui| {
-                                        ui.label(egui::RichText::new(if selected { "●" } else { "○" })
-                                            .size(9.0).color(if selected { egui::Color32::from_rgb(178, 160, 255) } else { egui::Color32::from_rgb(125, 130, 148) }));
-                                        let response = ui.add(egui::Label::new(
-                                            egui::RichText::new(&title).size(11.5).color(egui::Color32::from_rgb(239, 240, 247))
-                                        ).sense(egui::Sense::click_and_drag())).on_hover_text(format!("{title}\n{address}\nПеретащите, чтобы изменить порядок"));
+                            let visible_indices = (0..self.tabs.len())
+                                .filter(|index| self.tabs[*index].workspace == self.active_workspace && self.tabs[*index].pinned == pinned_section)
+                                .collect::<Vec<_>>();
+                            if visible_indices.is_empty() {
+                                continue;
+                            }
+                            ui.label(
+                                egui::RichText::new(if pinned_section { "ЗАКРЕПЛЁННЫЕ" } else { "ВКЛАДКИ" })
+                                    .size(9.0)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(157, 161, 179)),
+                            );
+                            if pinned_section {
+                                ui.horizontal_wrapped(|ui| {
+                                    for index in visible_indices {
+                                        let selected = index == self.active_tab;
+                                        let title = self.tabs[index].title.clone();
+                                        let address = self.tabs[index].address.clone();
+                                        let glyph = title.chars().find(|ch| ch.is_alphanumeric()).unwrap_or('◉').to_uppercase().to_string();
+                                        let response = ui.add_sized(
+                                            [44.0, 40.0],
+                                            egui::Button::new(
+                                                egui::RichText::new(glyph)
+                                                    .size(16.0)
+                                                    .strong()
+                                                    .color(if selected { egui::Color32::from_rgb(239, 240, 247) } else { egui::Color32::from_rgb(177, 181, 197) }),
+                                            )
+                                            .fill(if selected { egui::Color32::from_rgb(61, 54, 88) } else { egui::Color32::from_rgb(36, 38, 47) })
+                                            .rounding(egui::Rounding::same(10.0)),
+                                        ).on_hover_text(format!("{title}\n{address}"));
                                         if response.clicked() {
                                             self.active_tab = index;
                                             self.active_workspace = self.tabs[index].workspace;
                                             self.sync_address_from_tab();
                                             self.persist_session();
                                         }
-                                        if response.drag_started() {
-                                            self.tab_drag_source = Some(index);
-                                        }
-                                        if response.hovered() && ctx.input(|input| input.pointer.any_released()) {
-                                            if let Some(source) = self.tab_drag_source.take() {
-                                                self.move_tab(source, index);
-                                            }
-                                        }
                                         response.context_menu(|ui| {
-                                            let pinned = self.tabs[index].pinned;
-                                            if ui.button(if pinned { "Открепить вкладку" } else { "Закрепить вкладку" }).clicked() {
-                                                self.tabs[index].pinned = !pinned;
+                                            if ui.button("Открепить вкладку").clicked() {
+                                                self.tabs[index].pinned = false;
                                                 self.persist_session();
+                                                ui.close_menu();
+                                            }
+                                            if ui.button("Закрыть вкладку").clicked() {
+                                                tab_to_close = Some(index);
                                                 ui.close_menu();
                                             }
                                             if ui.button("Закрыть другие вкладки").clicked() {
-                                                let keep = self.tabs[index].clone();
-                                                let keep_old_index = index;
-                                                let old_clients = std::mem::take(&mut self.cdp);
-                                                let old_textures = std::mem::take(&mut self.page_textures);
-                                                self.tabs = vec![keep];
-                                                self.cdp = old_clients.into_iter().filter(|(old, _)| *old == keep_old_index).map(|(_, client)| (0, client)).collect();
-                                                self.page_textures = old_textures.into_iter().filter(|(old, _)| *old == keep_old_index).map(|(_, texture)| (0, texture)).collect();
-                                                self.active_tab = 0;
-                                                self.screencast_tab = if self.screencast_tab == Some(keep_old_index) { Some(0) } else { None };
-                                                self.sync_address_from_tab();
-                                                self.persist_session();
+                                                self.close_other_tabs_in_workspace(index);
                                                 ui.close_menu();
                                             }
-                                            ui.menu_button("Переместить в рабочее пространство", |ui| {
-                                                let destinations = self.workspaces.clone();
-                                                for (workspace_index, workspace_name) in destinations.iter().enumerate() {
-                                                    if workspace_index != self.tabs[index].workspace && ui.button(workspace_name).clicked() {
-                                                        self.tabs[index].workspace = workspace_index;
-                                                        if index == self.active_tab { self.active_workspace = workspace_index; }
+                                        });
+                                    }
+                                });
+                                ui.add_space(7.0);
+                            } else {
+                                for index in visible_indices {
+                                    let selected = index == self.active_tab;
+                                    let title = self.tabs[index].title.chars().take(24).collect::<String>();
+                                    let address = self.tabs[index].address.clone();
+                                    egui::Frame::default()
+                                        .fill(if selected { egui::Color32::from_rgb(54, 48, 77) } else { egui::Color32::from_rgb(36, 38, 47) })
+                                        .rounding(egui::Rounding::same(9.0))
+                                        .inner_margin(egui::Margin::symmetric(9.0, 7.0))
+                                        .show(ui, |ui| {
+                                            ui.horizontal(|ui| {
+                                                ui.label(
+                                                    egui::RichText::new(if selected { "●" } else { "○" })
+                                                        .size(9.0)
+                                                        .color(if selected { egui::Color32::from_rgb(178, 160, 255) } else { egui::Color32::from_rgb(125, 130, 148) }),
+                                                );
+                                                let response = ui.add(
+                                                    egui::Label::new(
+                                                        egui::RichText::new(&title)
+                                                            .size(11.5)
+                                                            .color(egui::Color32::from_rgb(239, 240, 247)),
+                                                    )
+                                                    .sense(egui::Sense::click_and_drag()),
+                                                ).on_hover_text(format!("{title}\n{address}\nПеретащите, чтобы изменить порядок"));
+                                                if response.clicked() {
+                                                    self.active_tab = index;
+                                                    self.active_workspace = self.tabs[index].workspace;
+                                                    self.sync_address_from_tab();
+                                                    self.persist_session();
+                                                }
+                                                if response.drag_started() {
+                                                    self.tab_drag_source = Some(index);
+                                                }
+                                                if response.hovered() && ctx.input(|input| input.pointer.any_released()) {
+                                                    if let Some(source) = self.tab_drag_source.take() {
+                                                        self.move_tab(source, index);
+                                                    }
+                                                }
+                                                response.context_menu(|ui| {
+                                                    let pinned = self.tabs[index].pinned;
+                                                    if ui.button(if pinned { "Открепить вкладку" } else { "Закрепить вкладку" }).clicked() {
+                                                        self.tabs[index].pinned = !pinned;
                                                         self.persist_session();
                                                         ui.close_menu();
                                                     }
-                                                }
+                                                    if ui.button("Закрыть другие вкладки").clicked() {
+                                                        self.close_other_tabs_in_workspace(index);
+                                                        ui.close_menu();
+                                                    }
+                                                    ui.menu_button("Переместить в рабочее пространство", |ui| {
+                                                        let destinations = self.workspaces.clone();
+                                                        for (workspace_index, workspace_name) in destinations.iter().enumerate() {
+                                                            if workspace_index != self.tabs[index].workspace && ui.button(workspace_name).clicked() {
+                                                                self.tabs[index].workspace = workspace_index;
+                                                                if index == self.active_tab {
+                                                                    self.active_workspace = workspace_index;
+                                                                }
+                                                                self.persist_session();
+                                                                ui.close_menu();
+                                                            }
+                                                        }
+                                                    });
+                                                });
+                                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                                    let pinned = self.tabs[index].pinned;
+                                                    if ui.small_button(if pinned { "◆" } else { "◇" }).on_hover_text("Закрепить / открепить вкладку").clicked() {
+                                                        self.tabs[index].pinned = !pinned;
+                                                        self.persist_session();
+                                                    }
+                                                    if ui.small_button("×").on_hover_text("Закрыть вкладку").clicked() {
+                                                        tab_to_close = Some(index);
+                                                    }
+                                                });
                                             });
                                         });
-                                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                            let pinned = self.tabs[index].pinned;
-                                            if ui.small_button(if pinned { "◆" } else { "◇" }).on_hover_text("Закрепить / открепить вкладку").clicked() { self.tabs[index].pinned = !pinned; self.persist_session(); }
-                                            if ui.small_button("×").on_hover_text("Закрыть вкладку").clicked() {
-                                                tab_to_close = Some(index);
-                                            }
-                                        });
-                                    });
-                                });
-                            ui.add_space(3.0);
+                                    ui.add_space(3.0);
+                                }
                             }
                         }
                         if let Some(index) = tab_to_close {
