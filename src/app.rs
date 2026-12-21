@@ -226,6 +226,13 @@ impl ObscuraApp {
         }
         self.address_input = address.clone();
         self.persist_session();
+        if address == "about:blank" {
+            // The new-tab page is rendered by the native UI. Do not ask Obscura
+            // to render about:blank, otherwise its white page hides our start screen.
+            self.page_textures.remove(&self.active_tab);
+            self.status = "Открыта стартовая страница.".to_owned();
+            return;
+        }
         if let Some(cdp) = self.cdp.get(&self.active_tab) {
             cdp.send(CdpCommand::Navigate(address));
             self.status = "Переход отправлен движку Obscura.".to_owned();
