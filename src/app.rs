@@ -1037,6 +1037,7 @@ impl eframe::App for ObscuraApp {
                                 let name = format!("Workspace {}", self.workspaces.len() + 1);
                                 self.workspaces.push(name);
                                 self.active_workspace = self.workspaces.len() - 1;
+                                self.new_tab();
                                 if let Some(storage) = &self.storage { let _ = storage.set_setting("workspaces", &self.workspaces.join("\u{1f}")); let _ = storage.set_setting("active_workspace", &self.active_workspace.to_string()); }
                             }
                         });
