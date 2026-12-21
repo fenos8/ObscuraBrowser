@@ -1459,34 +1459,17 @@ impl eframe::App for ObscuraApp {
                                 egui::Layout::top_down(egui::Align::Min),
                                 |ui| {
                                 ui.vertical_centered(|ui| {
-                                    let (mark_rect, _) = ui.allocate_exact_size(
-                                        egui::vec2(54.0, 54.0),
-                                        egui::Sense::hover(),
-                                    );
-                                    let mark = ui.painter();
-                                    mark.circle_filled(mark_rect.center(), 25.0, egui::Color32::from_rgb(37, 35, 51));
-                                    mark.circle_stroke(mark_rect.center(), 19.0, egui::Stroke::new(2.5_f32, accent));
-                                    mark.circle_stroke(mark_rect.center(), 11.0, egui::Stroke::new(2.0_f32, egui::Color32::from_rgb(133, 119, 205)));
-                                    mark.circle_filled(mark_rect.center() + egui::vec2(19.0, -17.0), 4.0, accent);
-                                    ui.add_space(12.0);
+                                    ui.add_space(10.0);
                                     ui.label(
-                                        egui::RichText::new("OBSCURA")
-                                            .size(11.0)
-                                            .strong()
-                                            .extra_letter_spacing(2.0)
-                                            .color(accent),
-                                    );
-                                    ui.add_space(22.0);
-                                    ui.label(
-                                        egui::RichText::new("Твой интернет. Твоё пространство.")
-                                            .size(31.0)
+                                        egui::RichText::new("Новая вкладка")
+                                            .size(25.0)
                                             .strong()
                                             .color(text),
                                     );
-                                    ui.add_space(8.0);
+                                    ui.add_space(5.0);
                                     ui.label(
-                                        egui::RichText::new("Открой вкладку, найди нужное и продолжай.")
-                                            .size(14.0)
+                                        egui::RichText::new("Поиск, любимые сайты и твоя библиотека.")
+                                            .size(13.0)
                                             .color(muted),
                                     );
                                 });
@@ -1540,7 +1523,7 @@ impl eframe::App for ObscuraApp {
                                 ui.add_space(34.0);
                                 ui.horizontal(|ui| {
                                     ui.label(
-                                        egui::RichText::new("ТВОЯ БИБЛИОТЕКА")
+                                        egui::RichText::new("БЫСТРЫЙ ДОСТУП")
                                             .size(10.0)
                                             .strong()
                                             .extra_letter_spacing(1.2)
@@ -1548,7 +1531,7 @@ impl eframe::App for ObscuraApp {
                                     );
                                     ui.add_space(10.0);
                                     ui.label(
-                                        egui::RichText::new("Всё нужное — рядом")
+                                        egui::RichText::new("Твои инструменты")
                                             .size(11.0)
                                             .color(muted),
                                     );
@@ -1562,7 +1545,7 @@ impl eframe::App for ObscuraApp {
                                     ("Настройки", 0, "Внешний вид и поиск", 3_u8),
                                 ];
                                 let card_gap = 12.0;
-                                let columns = if content_width < 560.0 { 2.0 } else { 4.0 };
+                                let columns = if content_width < 700.0 { 2.0 } else { 4.0 };
                                 let card_width = ((content_width - card_gap * (columns - 1.0)) / columns).clamp(150.0, 190.0);
                                 ui.horizontal_wrapped(|ui| {
                                     ui.spacing_mut().item_spacing = egui::vec2(card_gap, card_gap);
