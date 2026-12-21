@@ -56,6 +56,7 @@ pub struct ObscuraApp {
     active_workspace: usize,
     workspace_rename: Option<usize>,
     workspace_name_input: String,
+    tab_drag_source: Option<usize>,
     restore_confirmation: Option<PathBuf>,
     storage_error: Option<String>,
     recovery_backups: Vec<BackupInfo>,
@@ -236,6 +237,7 @@ impl ObscuraApp {
             active_workspace,
             workspace_rename: None,
             workspace_name_input: String::new(),
+            tab_drag_source: None,
             restore_confirmation: None,
             storage_error,
             recovery_backups,
@@ -295,6 +297,40 @@ impl ObscuraApp {
                 }
             }
         }
+        self.persist_session();
+    }
+
+    fn move_tab(&mut self, from: usize, to: usize) {
+        if from >= self.tabs.len() || to >= self.tabs.len() || from == to {
+            return;
+        }
+
+        let tab = self.tabs.remove(from);
+        self.tabs.insert(to, tab);
+
+        let remap = |old: usize| -> usize {
+            if old == from {
+                to
+            } else if from < to && old > from && old <= to {
+                old - 1
+            } else if from > to && old >= to && old < from {
+                old + 1
+            } else {
+                old
+            }
+        };
+
+        self.cdp = std::mem::take(&mut self.cdp)
+            .into_iter()
+            .map(|(index, client)| (remap(index), client))
+            .collect();
+        self.page_textures = std::mem::take(&mut self.page_textures)
+            .into_iter()
+            .map(|(index, texture)| (remap(index), texture))
+            .collect();
+        self.active_tab = remap(self.active_tab);
+        self.screencast_tab = self.screencast_tab.map(remap);
+        self.tab_drag_source = None;
         self.persist_session();
     }
 
@@ -1180,16 +1216,39 @@ impl eframe::App for ObscuraApp {
                                             .size(9.0).color(if selected { egui::Color32::from_rgb(178, 160, 255) } else { egui::Color32::from_rgb(125, 130, 148) }));
                                         let response = ui.add(egui::Label::new(
                                             egui::RichText::new(&title).size(11.5).color(egui::Color32::from_rgb(239, 240, 247))
-                                        ).sense(egui::Sense::click())).on_hover_text(format!("{title}\n{address}"));
+                                        ).sense(egui::Sense::click_and_drag())).on_hover_text(format!("{title}\n{address}\nПеретащите, чтобы изменить порядок"));
                                         if response.clicked() {
                                             self.active_tab = index;
+                                            self.active_workspace = self.tabs[index].workspace;
                                             self.sync_address_from_tab();
                                             self.persist_session();
+                                        }
+                                        if response.drag_started() {
+                                            self.tab_drag_source = Some(index);
+                                        }
+                                        if response.hovered() && ctx.input(|input| input.pointer.any_released()) {
+                                            if let Some(source) = self.tab_drag_source.take() {
+                                                self.move_tab(source, index);
+                                            }
                                         }
                                         response.context_menu(|ui| {
                                             let pinned = self.tabs[index].pinned;
                                             if ui.button(if pinned { "Открепить вкладку" } else { "Закрепить вкладку" }).clicked() {
                                                 self.tabs[index].pinned = !pinned;
+                                                self.persist_session();
+                                                ui.close_menu();
+                                            }
+                                            if ui.button("Закрыть другие вкладки").clicked() {
+                                                let keep = self.tabs[index].clone();
+                                                let keep_old_index = index;
+                                                let old_clients = std::mem::take(&mut self.cdp);
+                                                let old_textures = std::mem::take(&mut self.page_textures);
+                                                self.tabs = vec![keep];
+                                                self.cdp = old_clients.into_iter().filter(|(old, _)| *old == keep_old_index).map(|(_, client)| (0, client)).collect();
+                                                self.page_textures = old_textures.into_iter().filter(|(old, _)| *old == keep_old_index).map(|(_, texture)| (0, texture)).collect();
+                                                self.active_tab = 0;
+                                                self.screencast_tab = if self.screencast_tab == Some(keep_old_index) { Some(0) } else { None };
+                                                self.sync_address_from_tab();
                                                 self.persist_session();
                                                 ui.close_menu();
                                             }
@@ -1453,6 +1512,10 @@ impl eframe::App for ObscuraApp {
             } else if !open || cancel {
                 self.workspace_rename = None;
             }
+        }
+
+        if ctx.input(|input| input.pointer.any_released()) {
+            self.tab_drag_source = None;
         }
 
         egui::TopBottomPanel::bottom("status_bar")
