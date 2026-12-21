@@ -1162,7 +1162,8 @@ impl eframe::App for ObscuraApp {
                             let mut workspace_action = None;
                             for (index, name) in workspace_names.iter().enumerate() {
                                 let selected = index == self.active_workspace;
-                                let response = ui.add(egui::Button::new(egui::RichText::new(name).size(10.5).strong()).fill(if selected { egui::Color32::from_rgb(61, 54, 88) } else { egui::Color32::from_rgb(36, 38, 47) }).rounding(egui::Rounding::same(8.0)));
+                                let workspace_icons = ["◈", "◉", "✦", "⬡", "◇", "◎", "✧", "◌"];
+                                let response = ui.add(egui::Button::new(egui::RichText::new(format!("{}  {}", workspace_icons[index % workspace_icons.len()], name)).size(10.5).strong()).fill(if selected { egui::Color32::from_rgb(61, 54, 88) } else { egui::Color32::from_rgb(36, 38, 47) }).rounding(egui::Rounding::same(8.0)));
                                 if response.clicked() {
                                     self.active_workspace = index;
                                     if let Some(storage) = &self.storage { let _ = storage.set_setting("active_workspace", &index.to_string()); }
@@ -1248,6 +1249,7 @@ impl eframe::App for ObscuraApp {
                         }
                         ui.add_space(7.0);
                         let mut tab_to_close = None;
+                        let mut close_others_in_workspace = None;
                         for pinned_section in [true, false] {
                             let visible_indices = (0..self.tabs.len())
                                 .filter(|index| self.tabs[*index].workspace == self.active_workspace && self.tabs[*index].pinned == pinned_section)
@@ -1296,7 +1298,7 @@ impl eframe::App for ObscuraApp {
                                                 ui.close_menu();
                                             }
                                             if ui.button("Закрыть другие вкладки").clicked() {
-                                                self.close_other_tabs_in_workspace(index);
+                                                close_others_in_workspace = Some(index);
                                                 ui.close_menu();
                                             }
                                         });
@@ -1349,7 +1351,7 @@ impl eframe::App for ObscuraApp {
                                                         ui.close_menu();
                                                     }
                                                     if ui.button("Закрыть другие вкладки").clicked() {
-                                                        self.close_other_tabs_in_workspace(index);
+                                                        close_others_in_workspace = Some(index);
                                                         ui.close_menu();
                                                     }
                                                     ui.menu_button("Переместить в рабочее пространство", |ui| {
@@ -1381,6 +1383,9 @@ impl eframe::App for ObscuraApp {
                                     ui.add_space(3.0);
                                 }
                             }
+                        }
+                        if let Some(index) = close_others_in_workspace {
+                            self.close_other_tabs_in_workspace(index);
                         }
                         if let Some(index) = tab_to_close {
                             self.close_tab(index);
@@ -2069,13 +2074,15 @@ impl eframe::App for ObscuraApp {
                                 });
                         });
                     ui.add_space(10.0);
-                    ui.checkbox(&mut self.sidebar_right, "Разместить боковую панель справа");
-                    if let Some(storage) = &self.storage {
-                        let _ = storage.set_setting("sidebar_right", if self.sidebar_right { "true" } else { "false" });
+                    if ui.checkbox(&mut self.sidebar_right, "Разместить боковую панель справа").changed() {
+                        if let Some(storage) = &self.storage {
+                            let _ = storage.set_setting("sidebar_right", if self.sidebar_right { "true" } else { "false" });
+                        }
                     }
-                    ui.checkbox(&mut self.compact_hide_toolbar, "Скрывать панель инструментов в компактном режиме");
-                    if let Some(storage) = &self.storage {
-                        let _ = storage.set_setting("compact_hide_toolbar", if self.compact_hide_toolbar { "true" } else { "false" });
+                    if ui.checkbox(&mut self.compact_hide_toolbar, "Скрывать панель инструментов в компактном режиме").changed() {
+                        if let Some(storage) = &self.storage {
+                            let _ = storage.set_setting("compact_hide_toolbar", if self.compact_hide_toolbar { "true" } else { "false" });
+                        }
                     }
                     ui.add_space(10.0);
                     ui.horizontal(|ui| {
