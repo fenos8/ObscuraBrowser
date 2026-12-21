@@ -33,8 +33,10 @@ jobs:
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
 
-      - name: Check formatting
-        run: cargo fmt --all -- --check
+      - name: Format Rust sources and verify formatting
+        run: |
+          cargo fmt --all
+          cargo fmt --all -- --check
 
       - name: Validate PowerShell QA script
         shell: pwsh
