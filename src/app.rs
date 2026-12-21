@@ -706,20 +706,20 @@ impl eframe::App for ObscuraApp {
         visuals.extreme_bg_color = egui::Color32::from_rgb(15, 15, 16);
         visuals.faint_bg_color = elevated;
         visuals.selection.bg_fill = egui::Color32::from_rgb(68, 54, 39);
-        visuals.selection.stroke = egui::Stroke::new(1.0, accent);
+        visuals.selection.stroke = egui::Stroke::new(1.0_f32, accent);
         visuals.widgets.noninteractive.bg_fill = panel;
-        visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0, border);
-        visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0, secondary);
+        visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0_f32, border);
+        visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0_f32, secondary);
         visuals.widgets.inactive.bg_fill = elevated;
-        visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, border);
-        visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.0, primary);
+        visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, border);
+        visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.0_f32, primary);
         visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(76, 62, 45);
-        visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.2, accent);
-        visuals.widgets.hovered.fg_stroke = egui::Stroke::new(1.0, primary);
+        visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.2_f32, accent);
+        visuals.widgets.hovered.fg_stroke = egui::Stroke::new(1.0_f32, primary);
         visuals.widgets.active.bg_fill = egui::Color32::from_rgb(105, 78, 48);
-        visuals.widgets.active.bg_stroke = egui::Stroke::new(1.2, accent);
+        visuals.widgets.active.bg_stroke = egui::Stroke::new(1.2_f32, accent);
         visuals.widgets.open.bg_fill = egui::Color32::from_rgb(54, 45, 35);
-        visuals.widgets.open.bg_stroke = egui::Stroke::new(1.0, accent);
+        visuals.widgets.open.bg_stroke = egui::Stroke::new(1.0_f32, accent);
         visuals.window_rounding = egui::Rounding::same(13.0);
         visuals.widgets.noninteractive.rounding = egui::Rounding::same(9.0);
         visuals.widgets.inactive.rounding = egui::Rounding::same(9.0);
@@ -1484,8 +1484,8 @@ impl eframe::App for ObscuraApp {
                                     );
                                     let mark = ui.painter();
                                     mark.circle_filled(mark_rect.center(), 25.0, egui::Color32::from_rgb(45, 34, 34));
-                                    mark.circle_stroke(mark_rect.center(), 19.0, egui::Stroke::new(2.5, accent));
-                                    mark.circle_stroke(mark_rect.center(), 11.0, egui::Stroke::new(2.0, egui::Color32::from_rgb(196, 128, 83)));
+                                    mark.circle_stroke(mark_rect.center(), 19.0, egui::Stroke::new(2.5_f32, accent));
+                                    mark.circle_stroke(mark_rect.center(), 11.0, egui::Stroke::new(2.0_f32, egui::Color32::from_rgb(196, 128, 83)));
                                     mark.circle_filled(mark_rect.center() + egui::vec2(19.0, -17.0), 4.0, accent);
                                     ui.add_space(12.0);
                                     ui.label(
@@ -1513,7 +1513,7 @@ impl eframe::App for ObscuraApp {
                                 ui.add_space(30.0);
                                 egui::Frame::default()
                                     .fill(egui::Color32::from_rgb(25, 23, 28))
-                                    .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(111, 77, 57)))
+                                    .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(111, 77, 57)))
                                     .rounding(egui::Rounding::same(15.0))
                                     .inner_margin(egui::Margin::symmetric(16.0, 8.0))
                                     .show(ui, |ui| {
@@ -1581,7 +1581,7 @@ impl eframe::App for ObscuraApp {
                                     ("Настройки", 0, "Внешний вид и поиск", 3_u8),
                                 ];
                                 let card_gap = 12.0;
-                                let card_width = ((content_width - card_gap * 3.0) / 4.0).max(0.0).min(190.0);
+                                let card_width = ((content_width - card_gap * 3.0) / 4.0).clamp(0.0, 190.0);
                                 ui.horizontal(|ui| {
                                     for (title, count, subtitle, action) in cards {
                                         let (rect, response) = ui.allocate_exact_size(
@@ -1593,7 +1593,7 @@ impl eframe::App for ObscuraApp {
                                         ui.painter().rect_stroke(
                                             rect,
                                             egui::Rounding::same(13.0),
-                                            egui::Stroke::new(1.0, if response.hovered() { accent } else { border }),
+                                            egui::Stroke::new(1.0_f32, if response.hovered() { accent } else { border }),
                                         );
                                         ui.painter().text(
                                             rect.left_top() + egui::vec2(16.0, 18.0),
@@ -1661,7 +1661,7 @@ impl eframe::App for ObscuraApp {
                                                     egui::RichText::new(label).size(11.0).color(text),
                                                 )
                                                 .fill(surface)
-                                                .stroke(egui::Stroke::new(1.0, border))
+                                                .stroke(egui::Stroke::new(1.0_f32, border))
                                                 .rounding(egui::Rounding::same(8.0)),
                                             ).clicked() {
                                                 self.address_input = address;
