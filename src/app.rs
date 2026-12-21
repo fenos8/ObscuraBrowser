@@ -213,7 +213,7 @@ impl ObscuraApp {
             home_url,
             search_provider,
             settings_open: false,
-            sidebar_open: false,
+            sidebar_open: true,
             restore_confirmation: None,
             storage_error,
             recovery_backups,
@@ -850,112 +850,67 @@ impl eframe::App for ObscuraApp {
                     .inner_margin(egui::Margin::symmetric(9.0, 3.0)),
             )
             .show(ctx, |ui| {
-                let mut tab_to_close = None;
                 ui.horizontal(|ui| {
-                    ui.add_space(2.0);
-                    if ui.add_sized(
-                        [30.0, 28.0],
-                        egui::Button::new(
-                            egui::RichText::new("◈")
-                                .size(17.0)
-                                .strong()
-                                .color(egui::Color32::from_rgb(178, 160, 255)),
+                    let nav_button = |ui: &mut egui::Ui, glyph: &str, hint: &str| {
+                        ui.add_sized(
+                            [30.0, 30.0],
+                            egui::Button::new(
+                                egui::RichText::new(glyph)
+                                    .size(18.0)
+                                    .color(egui::Color32::from_rgb(239, 240, 247)),
+                            )
+                            .fill(egui::Color32::from_rgb(42, 44, 55))
+                            .rounding(egui::Rounding::same(9.0)),
                         )
-                        .fill(egui::Color32::from_rgb(36, 38, 47))
-                        .rounding(egui::Rounding::same(9.0)),
-                    ).on_hover_text("Obscura · Открыть библиотеку").clicked() {
-                        self.sidebar_open = !self.sidebar_open;
+                        .on_hover_text(hint)
+                    };
+                    if nav_button(ui, "←", "Назад").clicked() {
+                        if let Some(cdp) = self.cdp.get(&self.active_tab) {
+                            cdp.send(CdpCommand::Back);
+                        }
                     }
-                    ui.add_space(7.0);
-                    egui::ScrollArea::horizontal()
-                        .auto_shrink([false, true])
+                    if nav_button(ui, "→", "Вперёд").clicked() {
+                        if let Some(cdp) = self.cdp.get(&self.active_tab) {
+                            cdp.send(CdpCommand::Forward);
+                        }
+                    }
+                    if nav_button(ui, "↻", "Обновить").clicked() {
+                        if let Some(cdp) = self.cdp.get(&self.active_tab) {
+                            cdp.send(CdpCommand::Reload);
+                        }
+                    }
+                    egui::Frame::default()
+                        .fill(egui::Color32::from_rgb(20, 21, 26))
+                        .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(59, 63, 78)))
+                        .rounding(egui::Rounding::same(11.0))
+                        .inner_margin(egui::Margin::symmetric(10.0, 3.0))
                         .show(ui, |ui| {
+                            ui.set_min_height(30.0);
                             ui.horizontal(|ui| {
-                                for index in 0..self.tabs.len() {
-                                    let (title, tooltip, selected) = {
-                                        let tab = &self.tabs[index];
-                                        (
-                                            tab.title.chars().take(18).collect::<String>(),
-                                            format!("{}\n{}", tab.title, tab.address),
-                                            index == self.active_tab,
-                                        )
-                                    };
-                                    let tab_fill = if selected {
-                                        egui::Color32::from_rgb(54, 48, 77)
-                                    } else {
-                                        egui::Color32::from_rgb(36, 38, 47)
-                                    };
-                                    let tab_stroke = if selected {
-                                        egui::Color32::from_rgb(178, 160, 255)
-                                    } else {
-                                        egui::Color32::from_rgb(59, 63, 78)
-                                    };
-                                    egui::Frame::default()
-                                        .fill(tab_fill)
-                                        .stroke(egui::Stroke::new(
-                                            if selected { 1.2_f32 } else { 0.7_f32 },
-                                            tab_stroke,
-                                        ))
-                                        .rounding(egui::Rounding::same(8.0))
-                                        .inner_margin(egui::Margin::symmetric(8.0, 3.0))
-                                        .show(ui, |ui| {
-                                            ui.horizontal(|ui| {
-                                                let dot = if selected { "●" } else { "○" };
-                                                let response = ui
-                                                    .selectable_label(
-                                                        selected,
-                                                        egui::RichText::new(format!(
-                                                            "{dot}  {title}"
-                                                        ))
-                                                        .size(11.0)
-                                                        .strong()
-                                                        .color(if selected {
-                                                            egui::Color32::from_rgb(239, 240, 247)
-                                                        } else {
-                                                            egui::Color32::from_rgb(157, 161, 179)
-                                                        }),
-                                                    )
-                                                    .on_hover_text(tooltip);
-                                                if response.clicked() {
-                                                    self.active_tab = index;
-                                                    self.sync_address_from_tab();
-                                                    self.persist_session();
-                                                }
-                                                if ui
-                                                    .small_button(
-                                                        egui::RichText::new("×").size(15.0),
-                                                    )
-                                                    .on_hover_text("Закрыть вкладку")
-                                                    .clicked()
-                                                {
-                                                    tab_to_close = Some(index);
-                                                }
-                                            });
-                                        });
+                                ui.label(egui::RichText::new("⌕").size(20.0).color(egui::Color32::from_rgb(178, 160, 255)));
+                                let address = ui.add(
+                                    egui::TextEdit::singleline(&mut self.address_input)
+                                        .hint_text("Поиск в интернете или введите адрес")
+                                        .desired_width((ui.available_width() - 70.0).max(120.0))
+                                        .margin(egui::vec2(4.0, 6.0))
+                                        .frame(false),
+                                );
+                                if self.address_focus {
+                                    address.request_focus();
+                                    self.address_focus = false;
+                                }
+                                if address.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter)) {
+                                    self.navigate();
                                 }
                             });
                         });
-                    if self.tabs.len() < MAX_TABS
-                        && ui
-                            .add_sized(
-                                [30.0, 28.0],
-                                egui::Button::new(
-                                    egui::RichText::new("+")
-                                        .size(21.0)
-                                        .color(egui::Color32::from_rgb(178, 160, 255)),
-                                )
-                                .fill(egui::Color32::from_rgb(42, 44, 55)),
-                            )
-                            .on_hover_text("Новая вкладка · Ctrl+T")
-                            .clicked()
-                    {
-                        self.new_tab();
+                    if nav_button(ui, "☆", "Добавить или удалить закладку · Ctrl+D").clicked() {
+                        self.toggle_current_bookmark();
+                    }
+                    if nav_button(ui, "☰", "Настройки").clicked() {
+                        self.settings_open = true;
                     }
                 });
-                if let Some(index) = tab_to_close {
-                    self.close_tab(index);
-                }
-
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
                     let nav_button = |ui: &mut egui::Ui, glyph: &str, hint: &str| {
@@ -1100,6 +1055,50 @@ impl eframe::App for ObscuraApp {
                     egui::ScrollArea::vertical()
                         .auto_shrink([false, false])
                         .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.label(egui::RichText::new("РАБОЧЕЕ ПРОСТРАНСТВО")
+                                .size(9.0).strong().color(egui::Color32::from_rgb(157, 161, 179)));
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                if ui.small_button("＋").on_hover_text("Новая вкладка · Ctrl+T").clicked() {
+                                    self.new_tab();
+                                }
+                            });
+                        });
+                        ui.add_space(7.0);
+                        let mut tab_to_close = None;
+                        for index in 0..self.tabs.len() {
+                            let selected = index == self.active_tab;
+                            let title = self.tabs[index].title.chars().take(24).collect::<String>();
+                            let address = self.tabs[index].address.clone();
+                            egui::Frame::default()
+                                .fill(if selected { egui::Color32::from_rgb(54, 48, 77) } else { egui::Color32::from_rgb(36, 38, 47) })
+                                .rounding(egui::Rounding::same(9.0))
+                                .inner_margin(egui::Margin::symmetric(9.0, 7.0))
+                                .show(ui, |ui| {
+                                    ui.horizontal(|ui| {
+                                        ui.label(egui::RichText::new(if selected { "●" } else { "○" })
+                                            .size(9.0).color(if selected { egui::Color32::from_rgb(178, 160, 255) } else { egui::Color32::from_rgb(125, 130, 148) }));
+                                        let response = ui.add(egui::Label::new(
+                                            egui::RichText::new(&title).size(11.5).color(egui::Color32::from_rgb(239, 240, 247))
+                                        ).sense(egui::Sense::click())).on_hover_text(format!("{title}\n{address}"));
+                                        if response.clicked() {
+                                            self.active_tab = index;
+                                            self.sync_address_from_tab();
+                                            self.persist_session();
+                                        }
+                                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                            if ui.small_button("×").on_hover_text("Закрыть вкладку").clicked() {
+                                                tab_to_close = Some(index);
+                                            }
+                                        });
+                                    });
+                                });
+                            ui.add_space(3.0);
+                        }
+                        if let Some(index) = tab_to_close {
+                            self.close_tab(index);
+                        }
+                        ui.add_space(13.0);
                         egui::Frame::default()
                             .fill(egui::Color32::from_rgb(36, 38, 47))
                             .stroke(egui::Stroke::new(
