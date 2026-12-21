@@ -1047,7 +1047,13 @@ impl eframe::App for ObscuraApp {
                                 if ui.add(egui::Button::new(egui::RichText::new(name).size(10.5).strong()).fill(if selected { egui::Color32::from_rgb(61, 54, 88) } else { egui::Color32::from_rgb(36, 38, 47) }).rounding(egui::Rounding::same(8.0))).clicked() {
                                     self.active_workspace = index;
                                     if let Some(storage) = &self.storage { let _ = storage.set_setting("active_workspace", &index.to_string()); }
-                                    if let Some((tab_index, _)) = self.tabs.iter().enumerate().find(|(_, tab)| tab.workspace == index) { self.active_tab = tab_index; self.sync_address_from_tab(); }
+                                    if let Some(tab_index) = self.tabs.iter().position(|tab| tab.workspace == index) {
+                                        self.active_tab = tab_index;
+                                        self.sync_address_from_tab();
+                                        self.persist_session();
+                                    } else {
+                                        self.new_tab();
+                                    }
                                 }
                             }
                         });
