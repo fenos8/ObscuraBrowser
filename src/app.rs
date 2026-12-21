@@ -1326,6 +1326,17 @@ impl eframe::App for ObscuraApp {
                                                 close_others_in_workspace = Some(index);
                                                 ui.close_menu();
                                             }
+                                            ui.menu_button("Переместить в рабочее пространство", |ui| {
+                                                let destinations = self.workspaces.clone();
+                                                for (workspace_index, workspace_name) in destinations.iter().enumerate() {
+                                                    if workspace_index != self.tabs[index].workspace && ui.button(workspace_name).clicked() {
+                                                        self.tabs[index].workspace = workspace_index;
+                                                        if index == self.active_tab { self.active_workspace = workspace_index; }
+                                                        self.persist_session();
+                                                        ui.close_menu();
+                                                    }
+                                                }
+                                            });
                                         });
                                     }
                                 });
