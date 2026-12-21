@@ -1173,6 +1173,25 @@ impl eframe::App for ObscuraApp {
                                             self.sync_address_from_tab();
                                             self.persist_session();
                                         }
+                                        response.context_menu(|ui| {
+                                            let pinned = self.tabs[index].pinned;
+                                            if ui.button(if pinned { "Открепить вкладку" } else { "Закрепить вкладку" }).clicked() {
+                                                self.tabs[index].pinned = !pinned;
+                                                self.persist_session();
+                                                ui.close_menu();
+                                            }
+                                            ui.menu_button("Переместить в рабочее пространство", |ui| {
+                                                let destinations = self.workspaces.clone();
+                                                for (workspace_index, workspace_name) in destinations.iter().enumerate() {
+                                                    if workspace_index != self.tabs[index].workspace && ui.button(workspace_name).clicked() {
+                                                        self.tabs[index].workspace = workspace_index;
+                                                        if index == self.active_tab { self.active_workspace = workspace_index; }
+                                                        self.persist_session();
+                                                        ui.close_menu();
+                                                    }
+                                                }
+                                            });
+                                        });
                                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                             let pinned = self.tabs[index].pinned;
                                             if ui.small_button(if pinned { "◆" } else { "◇" }).on_hover_text("Закрепить / открепить вкладку").clicked() { self.tabs[index].pinned = !pinned; self.persist_session(); }
