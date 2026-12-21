@@ -850,67 +850,6 @@ impl eframe::App for ObscuraApp {
                     .inner_margin(egui::Margin::symmetric(9.0, 3.0)),
             )
             .show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    let nav_button = |ui: &mut egui::Ui, glyph: &str, hint: &str| {
-                        ui.add_sized(
-                            [30.0, 30.0],
-                            egui::Button::new(
-                                egui::RichText::new(glyph)
-                                    .size(18.0)
-                                    .color(egui::Color32::from_rgb(239, 240, 247)),
-                            )
-                            .fill(egui::Color32::from_rgb(42, 44, 55))
-                            .rounding(egui::Rounding::same(9.0)),
-                        )
-                        .on_hover_text(hint)
-                    };
-                    if nav_button(ui, "←", "Назад").clicked() {
-                        if let Some(cdp) = self.cdp.get(&self.active_tab) {
-                            cdp.send(CdpCommand::Back);
-                        }
-                    }
-                    if nav_button(ui, "→", "Вперёд").clicked() {
-                        if let Some(cdp) = self.cdp.get(&self.active_tab) {
-                            cdp.send(CdpCommand::Forward);
-                        }
-                    }
-                    if nav_button(ui, "↻", "Обновить").clicked() {
-                        if let Some(cdp) = self.cdp.get(&self.active_tab) {
-                            cdp.send(CdpCommand::Reload);
-                        }
-                    }
-                    egui::Frame::default()
-                        .fill(egui::Color32::from_rgb(20, 21, 26))
-                        .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(59, 63, 78)))
-                        .rounding(egui::Rounding::same(11.0))
-                        .inner_margin(egui::Margin::symmetric(10.0, 3.0))
-                        .show(ui, |ui| {
-                            ui.set_min_height(30.0);
-                            ui.horizontal(|ui| {
-                                ui.label(egui::RichText::new("⌕").size(20.0).color(egui::Color32::from_rgb(178, 160, 255)));
-                                let address = ui.add(
-                                    egui::TextEdit::singleline(&mut self.address_input)
-                                        .hint_text("Поиск в интернете или введите адрес")
-                                        .desired_width((ui.available_width() - 70.0).max(120.0))
-                                        .margin(egui::vec2(4.0, 6.0))
-                                        .frame(false),
-                                );
-                                if self.address_focus {
-                                    address.request_focus();
-                                    self.address_focus = false;
-                                }
-                                if address.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter)) {
-                                    self.navigate();
-                                }
-                            });
-                        });
-                    if nav_button(ui, "☆", "Добавить или удалить закладку · Ctrl+D").clicked() {
-                        self.toggle_current_bookmark();
-                    }
-                    if nav_button(ui, "☰", "Настройки").clicked() {
-                        self.settings_open = true;
-                    }
-                });
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
                     let nav_button = |ui: &mut egui::Ui, glyph: &str, hint: &str| {
@@ -959,7 +898,7 @@ impl eframe::App for ObscuraApp {
                                 );
                                 let address = ui.add(
                                     egui::TextEdit::singleline(&mut self.address_input)
-                                        .hint_text("Введите адрес или найдите что-нибудь")
+                                        .hint_text("Поиск или адрес сайта")
                                         .desired_width((ui.available_width() - 62.0).max(110.0))
                                         .margin(egui::vec2(5.0, 7.0))
                                         .frame(false),
@@ -1049,8 +988,8 @@ impl eframe::App for ObscuraApp {
                         .inner_margin(egui::Margin::same(14.0)),
                 )
                 .resizable(true)
-                .default_width(224.0)
-                .width_range(190.0..=300.0)
+                .default_width(252.0)
+                .width_range(210.0..=320.0)
                 .show(ctx, |ui| {
                     egui::ScrollArea::vertical()
                         .auto_shrink([false, false])
@@ -1140,20 +1079,20 @@ impl eframe::App for ObscuraApp {
                             .inner_margin(egui::Margin::symmetric(11.0, 10.0))
                             .show(ui, |ui| {
                                 ui.label(
-                                    egui::RichText::new("ТВОЁ ПРОСТРАНСТВО")
+                                    egui::RichText::new("БИБЛИОТЕКА")
                                         .size(9.5)
                                         .strong()
                                         .color(egui::Color32::from_rgb(178, 160, 255)),
                                 );
                                 ui.add_space(4.0);
                                 ui.label(
-                                    egui::RichText::new("Всё важное — рядом")
+                                    egui::RichText::new("Твои страницы под рукой")
                                         .size(13.0)
                                         .strong()
                                         .color(egui::Color32::from_rgb(239, 240, 247)),
                                 );
                                 ui.label(
-                                    egui::RichText::new("Сохранённые страницы, история и файлы.")
+                                    egui::RichText::new("Закладки, история и загрузки в одном месте.")
                                         .size(10.5)
                                         .color(egui::Color32::from_rgb(157, 161, 179)),
                                 );
@@ -1623,8 +1562,10 @@ impl eframe::App for ObscuraApp {
                                     ("Настройки", 0, "Внешний вид и поиск", 3_u8),
                                 ];
                                 let card_gap = 12.0;
-                                let card_width = ((content_width - card_gap * 3.0) / 4.0).clamp(0.0, 190.0);
-                                ui.horizontal(|ui| {
+                                let columns = if content_width < 560.0 { 2.0 } else { 4.0 };
+                                let card_width = ((content_width - card_gap * (columns - 1.0)) / columns).clamp(150.0, 190.0);
+                                ui.horizontal_wrapped(|ui| {
+                                    ui.spacing_mut().item_spacing = egui::vec2(card_gap, card_gap);
                                     for (title, count, subtitle, action) in cards {
                                         let (rect, response) = ui.allocate_exact_size(
                                             egui::vec2(card_width, 112.0),
