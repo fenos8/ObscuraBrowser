@@ -1297,6 +1297,19 @@ impl eframe::App for ObscuraApp {
                             }
                         });
                         ui.add_space(12.0);
+                        ui.collapsing("Быстрые инструменты", |ui| {
+                            if ui.button("＋  Новая вкладка").clicked() {
+                                self.new_tab();
+                            }
+                            if ui.button("⌂  На стартовую страницу").clicked() {
+                                self.address_input = self.home_url.clone();
+                                self.navigate();
+                            }
+                            if ui.button("⚙  Настройки браузера").clicked() {
+                                self.settings_open = true;
+                            }
+                        });
+                        ui.add_space(12.0);
                         egui::Frame::default()
                             .fill(egui::Color32::from_rgb(29, 28, 27))
                             .stroke(egui::Stroke::new(
