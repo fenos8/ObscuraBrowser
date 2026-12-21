@@ -929,6 +929,7 @@ impl eframe::App for ObscuraApp {
                 });
             });
 
+        if !self.sidebar_open {
         egui::SidePanel::left("navigation_rail")
             .resizable(false)
             .exact_width(50.0)
@@ -978,7 +979,8 @@ impl eframe::App for ObscuraApp {
                         self.settings_open = true;
                     }
                 });
-            });
+            }); 
+        }
 
         if self.sidebar_open {
             egui::SidePanel::left("sidebar")
@@ -1002,6 +1004,22 @@ impl eframe::App for ObscuraApp {
                                     self.new_tab();
                                 }
                             });
+                        });
+                        ui.add_space(8.0);
+                        ui.horizontal(|ui| {
+                            if ui.small_button("⌂").on_hover_text("Домашняя страница").clicked() {
+                                self.address_input = self.home_url.clone();
+                                self.navigate();
+                            }
+                            if ui.small_button("☆").on_hover_text("Добавить или удалить закладку").clicked() {
+                                self.toggle_current_bookmark();
+                            }
+                            if ui.small_button("⚙").on_hover_text("Настройки").clicked() {
+                                self.settings_open = true;
+                            }
+                            if ui.small_button("‹").on_hover_text("Свернуть боковую панель").clicked() {
+                                self.sidebar_open = false;
+                            }
                         });
                         ui.add_space(7.0);
                         let mut tab_to_close = None;
