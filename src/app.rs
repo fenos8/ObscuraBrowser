@@ -4,7 +4,7 @@ use crate::engine::{EngineEvent, EngineSupervisor};
 use crate::navigation::normalize_address;
 use crate::storage::{BackupInfo, BackupVerification, Storage};
 use eframe::egui;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -14,6 +14,8 @@ const MAX_TABS: usize = 64;
 struct BrowserTab {
     title: String,
     address: String,
+    workspace: usize,
+    pinned: bool,
 }
 
 impl BrowserTab {
@@ -21,6 +23,8 @@ impl BrowserTab {
         Self {
             title: "Новая вкладка".to_owned(),
             address: String::new(),
+            workspace: 0,
+            pinned: false,
         }
     }
 }
@@ -46,6 +50,9 @@ pub struct ObscuraApp {
     search_provider: String,
     settings_open: bool,
     sidebar_open: bool,
+    compact_mode: bool,
+    workspaces: Vec<String>,
+    active_workspace: usize,
     restore_confirmation: Option<PathBuf>,
     storage_error: Option<String>,
     recovery_backups: Vec<BackupInfo>,
@@ -155,6 +162,9 @@ impl ObscuraApp {
             .as_ref()
             .and_then(|storage| storage.setting("search_provider").ok().flatten())
             .unwrap_or_else(|| "google".to_owned());
+        let compact_mode = storage.as_ref().and_then(|storage| storage.setting("compact_mode").ok().flatten()).as_deref() == Some("true");
+        let active_workspace = storage.as_ref().and_then(|storage| storage.setting("active_workspace").ok().flatten()).and_then(|value| value.parse::<usize>().ok()).unwrap_or(0);
+        let workspaces = storage.as_ref().and_then(|storage| storage.setting("workspaces").ok().flatten()).map(|value| value.split("\u{1f}").filter(|name| !name.trim().is_empty()).map(str::to_owned).collect::<Vec<_>>()).filter(|items| !items.is_empty()).unwrap_or_else(|| vec!["General".to_owned()]);
         let home_url = storage
             .as_ref()
             .and_then(|storage| storage.setting("home_url").ok().flatten())
@@ -170,12 +180,10 @@ impl ObscuraApp {
             .filter_map(|(title, address)| {
                 let address = normalize_address(&address, &search_provider)?;
                 Some(BrowserTab {
-                    title: if title.trim().is_empty() {
-                        address.clone()
-                    } else {
-                        title
-                    },
+                    title: if title.trim().is_empty() { address.clone() } else { title },
                     address,
+                    workspace: 0,
+                    pinned: false,
                 })
             })
             .collect::<Vec<_>>();
@@ -214,6 +222,9 @@ impl ObscuraApp {
             search_provider,
             settings_open: false,
             sidebar_open: true,
+            compact_mode,
+            workspaces,
+            active_workspace: active_workspace.min(workspaces.len().saturating_sub(1)),
             restore_confirmation: None,
             storage_error,
             recovery_backups,
@@ -254,7 +265,9 @@ impl ObscuraApp {
         }
         let tab_id = self.tabs.len();
         let mut tab = BrowserTab::new();
+        tab.workspace = self.active_workspace;
         tab.address = self.home_url.clone();
+        tab.workspace = self.active_workspace;
         self.tabs.push(tab);
         self.active_tab = tab_id;
         self.address_input = self.home_url.clone();
@@ -280,6 +293,7 @@ impl ObscuraApp {
         }
         if self.tabs.len() == 1 {
             self.tabs[0] = BrowserTab::new();
+            self.tabs[0].workspace = self.active_workspace;
             self.tabs[0].address = self.home_url.clone();
             self.address_input = self.home_url.clone();
             self.cdp.remove(&0);
@@ -843,6 +857,11 @@ impl eframe::App for ObscuraApp {
         }
         self.sync_active_screencast();
 
+        if self.compact_mode {
+            let hovering_rail = ctx.pointer_hover_pos().is_some_and(|pos| pos.x <= 72.0);
+            self.sidebar_open = hovering_rail;
+        }
+
         egui::TopBottomPanel::top("browser_chrome")
             .frame(
                 egui::Frame::default()
@@ -920,10 +939,12 @@ impl eframe::App for ObscuraApp {
                     if nav_button(ui, "↓", "Загрузки").clicked() {
                         self.sidebar_open = true;
                     }
-                    if nav_button(ui, "☰", "Настройки и управление").clicked()
-                    {
-                        self.settings_open = true;
+                    if nav_button(ui, "◧", "Компактный режим Zen").clicked() {
+                        self.compact_mode = !self.compact_mode;
+                        self.sidebar_open = !self.compact_mode;
+                        if let Some(storage) = &self.storage { let _ = storage.set_setting("compact_mode", if self.compact_mode { "true" } else { "false" }); }
                     }
+                    if nav_button(ui, "☰", "Настройки и управление").clicked() { self.settings_open = true; }
                 });
             });
 
@@ -1005,6 +1026,26 @@ impl eframe::App for ObscuraApp {
                         });
                         ui.add_space(8.0);
                         ui.horizontal(|ui| {
+                            ui.label(egui::RichText::new("РАБОЧИЕ ПРОСТРАНСТВА").size(9.0).strong().color(egui::Color32::from_rgb(157, 161, 179)));
+                            if ui.small_button("＋").on_hover_text("Создать рабочее пространство").clicked() && self.workspaces.len() < 8 {
+                                let name = format!("Workspace {}", self.workspaces.len() + 1);
+                                self.workspaces.push(name);
+                                self.active_workspace = self.workspaces.len() - 1;
+                                if let Some(storage) = &self.storage { let _ = storage.set_setting("workspaces", &self.workspaces.join("\u{1f}")); let _ = storage.set_setting("active_workspace", &self.active_workspace.to_string()); }
+                            }
+                        });
+                        ui.horizontal_wrapped(|ui| {
+                            for (index, name) in self.workspaces.iter().enumerate() {
+                                let selected = index == self.active_workspace;
+                                if ui.add(egui::Button::new(egui::RichText::new(name).size(10.5).strong()).fill(if selected { egui::Color32::from_rgb(61, 54, 88) } else { egui::Color32::from_rgb(36, 38, 47) }).rounding(egui::Rounding::same(8.0))).clicked() {
+                                    self.active_workspace = index;
+                                    if let Some(storage) = &self.storage { let _ = storage.set_setting("active_workspace", &index.to_string()); }
+                                    if let Some((tab_index, _)) = self.tabs.iter().enumerate().find(|(_, tab)| tab.workspace == index) { self.active_tab = tab_index; self.sync_address_from_tab(); }
+                                }
+                            }
+                        });
+                        ui.add_space(8.0);
+                        ui.horizontal(|ui| {
                             if ui.small_button("⌂").on_hover_text("Домашняя страница").clicked() {
                                 self.address_input = self.home_url.clone();
                                 self.navigate();
@@ -1051,6 +1092,7 @@ impl eframe::App for ObscuraApp {
                         ui.add_space(7.0);
                         let mut tab_to_close = None;
                         for index in 0..self.tabs.len() {
+                            if self.tabs[index].workspace != self.active_workspace { continue; }
                             let selected = index == self.active_tab;
                             let title = self.tabs[index].title.chars().take(24).collect::<String>();
                             let address = self.tabs[index].address.clone();
@@ -1071,6 +1113,8 @@ impl eframe::App for ObscuraApp {
                                             self.persist_session();
                                         }
                                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                            let pinned = self.tabs[index].pinned;
+                                            if ui.small_button(if pinned { "◆" } else { "◇" }).on_hover_text("Закрепить / открепить вкладку").clicked() { self.tabs[index].pinned = !pinned; }
                                             if ui.small_button("×").on_hover_text("Закрыть вкладку").clicked() {
                                                 tab_to_close = Some(index);
                                             }
