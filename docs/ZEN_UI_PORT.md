@@ -25,7 +25,7 @@ Obscura remains a Rust/egui application with its existing Obscura rendering engi
 | Compact mode | Animated collapsed navigation rail that reveals the sidebar on rail hover and remains open while the pointer is inside the expanded sidebar |
 | Single-toolbar browser chrome | One top navigation and URL row |
 | Rounded URL field | Framed address field with integrated search affordance |
-| Sidebar library | Left/right placement preference plus collapsible bookmarks, history, downloads and notes sections |
+| Sidebar library | Left/right placement preference, tab search, plus collapsible bookmarks, history, downloads and notes sections |
 | New-tab page | Centered search field and quick-access cards |
 
 ## Current native behavior
