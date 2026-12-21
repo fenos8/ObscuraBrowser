@@ -817,6 +817,9 @@ impl ObscuraApp {
             }
             let metadata = self.tabs.iter().map(|tab| format!("{},{}", tab.workspace, if tab.pinned { 1 } else { 0 })).collect::<Vec<_>>().join(";");
             if let Err(error) = storage.set_setting("tab_metadata", &metadata) { tracing::warn!("Failed to persist tab metadata: {error:#}"); }
+            if let Err(error) = storage.set_setting("active_workspace", &self.active_workspace.to_string()) {
+                tracing::warn!("Failed to persist active workspace: {error:#}");
+            }
         }
     }
 }
