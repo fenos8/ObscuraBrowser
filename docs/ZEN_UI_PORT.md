@@ -20,7 +20,7 @@ Obscura remains a Rust/egui application with its existing Obscura rendering engi
 | Zen interface concept | Obscura implementation |
 | --- | --- |
 | Vertical tabs | Native egui sidebar with selectable, draggable tab rows and active-tab treatment |
-| Pinned tabs | Dedicated pinned section above regular tabs; toolbar and context-menu pin actions; pin state persists across restarts |
+| Pinned tabs | Dedicated icon-grid pinned section above regular tabs; toolbar and context-menu pin actions; pin state persists across restarts |
 | Workspaces | Switchable workspace groups, isolated tab lists, create, rename, delete, move-tab actions and persisted selection |
 | Compact mode | Animated collapsed navigation rail that reveals the sidebar on rail hover and remains open while the pointer is inside the expanded sidebar |
 | Single-toolbar browser chrome | One top navigation and URL row |
@@ -33,14 +33,14 @@ Obscura remains a Rust/egui application with its existing Obscura rendering engi
 - Up to 64 tabs can be represented in the native tab list.
 - Tabs belong to a workspace; switching workspaces filters the visible tab list and activates a tab in that workspace. An empty workspace receives a new tab.
 - Pinned state and workspace assignment are saved with the existing local session metadata.
-- Compact mode is a persistent setting and uses an animated navigation rail as the reveal target.
-- Tab context menus can pin/unpin tabs, close other tabs and move tabs between workspaces; tabs can be reordered by dragging.
+- Compact mode is a persistent setting with an animated rail, delayed hover collapse, optional auto-hidden top toolbar and left/right sidebar placement.
+- Tab context menus can pin/unpin tabs, close other tabs and move tabs between workspaces; tabs can be reordered by dragging; closing other tabs is scoped to the current workspace.
 - Workspace context menus can rename or remove workspaces.
 - The existing browser navigation, CDP session, bookmarks, history, downloads and recovery flows remain in place.
 
 ## Licensing note
 
-The current native implementation uses Zen as a design and behavior reference. No Firefox-specific CSS, JavaScript, XUL markup, or token source files are copied into the Obscura executable. If any MPL-covered source is copied or adapted in a later change, preserve its applicable MPL-2.0 notices, identify modified files, and distribute the corresponding source as required by the license. The complete upstream license is available at https://github.com/zen-browser/desktop/blob/dev/LICENSE.
+The current native implementation uses Zen as a design and behavior reference. No Firefox-specific CSS, JavaScript, XUL markup, or token source files are copied into the Obscura executable. Zen's MPL-2.0 files are referenced as upstream implementation guides; the native egui code is independently authored. If any MPL-covered source is copied or adapted in a later change, preserve its applicable MPL-2.0 notices, identify modified files, and distribute the corresponding source as required by the license. The complete upstream license is available at https://github.com/zen-browser/desktop/blob/dev/LICENSE.
 
 ## Remaining compatibility boundary
 
