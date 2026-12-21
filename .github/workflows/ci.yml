@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - feature/native-browser-shell
+      - design/**
   pull_request:
     branches:
       - main
