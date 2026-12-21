@@ -1021,6 +1021,35 @@ impl eframe::App for ObscuraApp {
                                 self.sidebar_open = false;
                             }
                         });
+                        ui.add_space(8.0);
+                        let essentials = self.bookmarks.iter().take(5).cloned().collect::<Vec<_>>();
+                        if !essentials.is_empty() {
+                            ui.label(
+                                egui::RichText::new("ИЗБРАННОЕ")
+                                    .size(9.0)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(157, 161, 179)),
+                            );
+                            ui.add_space(5.0);
+                            ui.horizontal_wrapped(|ui| {
+                                for address in essentials {
+                                    let label = address
+                                        .trim_start_matches("https://")
+                                        .trim_start_matches("http://")
+                                        .split('/')
+                                        .next()
+                                        .unwrap_or(&address)
+                                        .chars()
+                                        .take(13)
+                                        .collect::<String>();
+                                    if ui.small_button(format!("◉ {label}")).on_hover_text(&address).clicked() {
+                                        self.address_input = address;
+                                        self.navigate();
+                                    }
+                                }
+                            });
+                            ui.add_space(9.0);
+                        }
                         ui.add_space(7.0);
                         let mut tab_to_close = None;
                         for index in 0..self.tabs.len() {
