@@ -34,7 +34,8 @@ Obscura remains a Rust/egui application with its existing Obscura rendering engi
 - Tabs belong to a workspace; switching workspaces filters the visible tab list and activates a tab in that workspace. An empty workspace receives a new tab.
 - Pinned state and workspace assignment are saved with the existing local session metadata.
 - Compact mode is a persistent setting with an animated rail, delayed hover collapse, optional auto-hidden top toolbar and left/right sidebar placement.
-- Tab context menus can pin/unpin tabs, close other tabs and move tabs between workspaces; tabs can be reordered by dragging; closing other tabs is scoped to the current workspace.
+- Tab context menus can pin/unpin tabs, close other tabs and move regular or pinned tabs between workspaces; tabs can be reordered by dragging; close controls appear on hover; closing other tabs is scoped to the current workspace.
+- Tab search filters the current workspace by title or address. Ctrl+Tab and Ctrl+1–4 cycle/select tabs within the active workspace, and the active workspace is persisted with the session.
 - Workspace context menus can rename or remove workspaces.
 - The existing browser navigation, CDP session, bookmarks, history, downloads and recovery flows remain in place.
 
