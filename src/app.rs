@@ -174,6 +174,8 @@ impl ObscuraApp {
             .as_ref()
             .and_then(|storage| storage.load_session().ok())
             .unwrap_or_default();
+        let tab_metadata = storage.as_ref().and_then(|storage| storage.setting("tab_metadata").ok().flatten()).unwrap_or_default();
+        let metadata = tab_metadata.split(';').map(|entry| { let mut parts = entry.split(','); (parts.next().and_then(|value| value.parse::<usize>().ok()).unwrap_or(0), parts.next() == Some("1")) }).collect::<Vec<_>>();
         let mut tabs = saved_tabs
             .into_iter()
             .take(MAX_TABS)
@@ -187,6 +189,7 @@ impl ObscuraApp {
                 })
             })
             .collect::<Vec<_>>();
+        for (index, tab) in tabs.iter_mut().enumerate() { if let Some((workspace, pinned)) = metadata.get(index) { tab.workspace = (*workspace).min(workspaces.len().saturating_sub(1)); tab.pinned = *pinned; } }
         if tabs.is_empty() {
             let mut initial_tab = BrowserTab::new();
             initial_tab.address = home_url.clone();
@@ -201,6 +204,7 @@ impl ObscuraApp {
         };
 
         let recovery_window_open = storage.is_none();
+        let active_workspace = active_workspace.min(workspaces.len().saturating_sub(1));
         Self {
             tabs,
             active_tab,
@@ -224,7 +228,7 @@ impl ObscuraApp {
             sidebar_open: true,
             compact_mode,
             workspaces,
-            active_workspace: active_workspace.min(workspaces.len().saturating_sub(1)),
+            active_workspace,
             restore_confirmation: None,
             storage_error,
             recovery_backups,
@@ -724,6 +728,8 @@ impl ObscuraApp {
             if let Err(error) = storage.save_session(&tabs, self.active_tab) {
                 tracing::warn!("Failed to persist browser session: {error:#}");
             }
+            let metadata = self.tabs.iter().map(|tab| format!("{},{}", tab.workspace, if tab.pinned { 1 } else { 0 })).collect::<Vec<_>>().join(";");
+            if let Err(error) = storage.set_setting("tab_metadata", &metadata) { tracing::warn!("Failed to persist tab metadata: {error:#}"); }
         }
     }
 }
@@ -1035,7 +1041,8 @@ impl eframe::App for ObscuraApp {
                             }
                         });
                         ui.horizontal_wrapped(|ui| {
-                            for (index, name) in self.workspaces.iter().enumerate() {
+                            let workspace_names = self.workspaces.clone();
+                            for (index, name) in workspace_names.iter().enumerate() {
                                 let selected = index == self.active_workspace;
                                 if ui.add(egui::Button::new(egui::RichText::new(name).size(10.5).strong()).fill(if selected { egui::Color32::from_rgb(61, 54, 88) } else { egui::Color32::from_rgb(36, 38, 47) }).rounding(egui::Rounding::same(8.0))).clicked() {
                                     self.active_workspace = index;
@@ -2076,17 +2083,16 @@ impl eframe::App for ObscuraApp {
                                         let address =
                                             normalize_address(&address, &self.search_provider)?;
                                         Some(BrowserTab {
-                                            title: if title.trim().is_empty() {
-                                                address.clone()
-                                            } else {
-                                                title
-                                            },
+                                            title: if title.trim().is_empty() { address.clone() } else { title },
                                             address,
+                                            workspace: self.active_workspace,
+                                            pinned: false,
                                         })
                                     })
                                     .collect::<Vec<_>>();
                                 if !restored_tabs.is_empty() {
                                     self.tabs = restored_tabs;
+                                    self.active_workspace = self.tabs.get(0).map(|tab| tab.workspace).unwrap_or(0);
                                     self.active_tab =
                                         saved_active_tab.min(self.tabs.len().saturating_sub(1));
                                     self.sync_address_from_tab();
