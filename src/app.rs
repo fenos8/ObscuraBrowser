@@ -52,6 +52,7 @@ pub struct ObscuraApp {
     sidebar_open: bool,
     sidebar_right: bool,
     compact_mode: bool,
+    compact_hide_toolbar: bool,
     workspaces: Vec<String>,
     active_workspace: usize,
     workspace_rename: Option<usize>,
@@ -168,6 +169,7 @@ impl ObscuraApp {
             .and_then(|storage| storage.setting("search_provider").ok().flatten())
             .unwrap_or_else(|| "google".to_owned());
         let compact_mode = storage.as_ref().and_then(|storage| storage.setting("compact_mode").ok().flatten()).as_deref() == Some("true");
+        let compact_hide_toolbar = storage.as_ref().and_then(|storage| storage.setting("compact_hide_toolbar").ok().flatten()).as_deref() == Some("true");
         let sidebar_right = storage.as_ref().and_then(|storage| storage.setting("sidebar_right").ok().flatten()).as_deref() == Some("true");
         let active_workspace = storage.as_ref().and_then(|storage| storage.setting("active_workspace").ok().flatten()).and_then(|value| value.parse::<usize>().ok()).unwrap_or(0);
         let workspaces = storage.as_ref().and_then(|storage| storage.setting("workspaces").ok().flatten()).map(|value| value.split("\u{1f}").filter(|name| !name.trim().is_empty()).map(str::to_owned).collect::<Vec<_>>()).filter(|items| !items.is_empty()).unwrap_or_else(|| vec!["General".to_owned()]);
@@ -234,6 +236,7 @@ impl ObscuraApp {
             sidebar_open: true,
             sidebar_right,
             compact_mode,
+            compact_hide_toolbar,
             workspaces,
             active_workspace,
             workspace_rename: None,
@@ -959,6 +962,8 @@ impl eframe::App for ObscuraApp {
             }
         }
 
+        let show_toolbar = !self.compact_mode || !self.compact_hide_toolbar || ctx.pointer_hover_pos().is_some_and(|pos| pos.y <= 56.0);
+        if show_toolbar {
         egui::TopBottomPanel::top("browser_chrome")
             .frame(
                 egui::Frame::default()
@@ -1044,6 +1049,7 @@ impl eframe::App for ObscuraApp {
                     if nav_button(ui, "☰", "Настройки и управление").clicked() { self.settings_open = true; }
                 });
             });
+        }
 
         let sidebar_width = if self.compact_mode { ctx.animate_value_with_time(egui::Id::new("zen-compact-sidebar-width"), if self.sidebar_open { 268.0 } else { 50.0 }, 0.18) } else { 268.0 };
 
@@ -2066,6 +2072,10 @@ impl eframe::App for ObscuraApp {
                     ui.checkbox(&mut self.sidebar_right, "Разместить боковую панель справа");
                     if let Some(storage) = &self.storage {
                         let _ = storage.set_setting("sidebar_right", if self.sidebar_right { "true" } else { "false" });
+                    }
+                    ui.checkbox(&mut self.compact_hide_toolbar, "Скрывать панель инструментов в компактном режиме");
+                    if let Some(storage) = &self.storage {
+                        let _ = storage.set_setting("compact_hide_toolbar", if self.compact_hide_toolbar { "true" } else { "false" });
                     }
                     ui.add_space(10.0);
                     ui.horizontal(|ui| {
