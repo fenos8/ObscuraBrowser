@@ -864,7 +864,7 @@ impl eframe::App for ObscuraApp {
         self.sync_active_screencast();
 
         if self.compact_mode {
-            let hovering_rail = ctx.pointer_hover_pos().is_some_and(|pos| pos.x <= 72.0);
+            let hovering_rail = ctx.pointer_hover_pos().is_some_and(|pos| pos.x <= 360.0);
             self.sidebar_open = hovering_rail;
         }
 
@@ -1098,8 +1098,11 @@ impl eframe::App for ObscuraApp {
                         }
                         ui.add_space(7.0);
                         let mut tab_to_close = None;
-                        for index in 0..self.tabs.len() {
-                            if self.tabs[index].workspace != self.active_workspace { continue; }
+                        for pinned_section in [true, false] {
+                            let section_has_tabs = self.tabs.iter().any(|tab| tab.workspace == self.active_workspace && tab.pinned == pinned_section);
+                            if section_has_tabs { ui.label(egui::RichText::new(if pinned_section { "ЗАКРЕПЛЁННЫЕ" } else { "ВКЛАДКИ" }).size(9.0).strong().color(egui::Color32::from_rgb(157, 161, 179))); }
+                            for index in 0..self.tabs.len() {
+                            if self.tabs[index].workspace != self.active_workspace || self.tabs[index].pinned != pinned_section { continue; }
                             let selected = index == self.active_tab;
                             let title = self.tabs[index].title.chars().take(24).collect::<String>();
                             let address = self.tabs[index].address.clone();
@@ -1121,7 +1124,7 @@ impl eframe::App for ObscuraApp {
                                         }
                                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                             let pinned = self.tabs[index].pinned;
-                                            if ui.small_button(if pinned { "◆" } else { "◇" }).on_hover_text("Закрепить / открепить вкладку").clicked() { self.tabs[index].pinned = !pinned; }
+                                            if ui.small_button(if pinned { "◆" } else { "◇" }).on_hover_text("Закрепить / открепить вкладку").clicked() { self.tabs[index].pinned = !pinned; self.persist_session(); }
                                             if ui.small_button("×").on_hover_text("Закрыть вкладку").clicked() {
                                                 tab_to_close = Some(index);
                                             }
@@ -1129,6 +1132,7 @@ impl eframe::App for ObscuraApp {
                                     });
                                 });
                             ui.add_space(3.0);
+                            }
                         }
                         if let Some(index) = tab_to_close {
                             self.close_tab(index);
