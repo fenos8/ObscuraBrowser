@@ -1487,7 +1487,7 @@ impl eframe::App for ObscuraApp {
                                         egui::RichText::new("OBSCURA")
                                             .size(11.0)
                                             .strong()
-                                            .letter_spacing(2.0)
+                                            .extra_letter_spacing(2.0)
                                             .color(accent),
                                     );
                                     ui.add_space(22.0);
@@ -1557,7 +1557,7 @@ impl eframe::App for ObscuraApp {
                                         egui::RichText::new("ТВОЯ БИБЛИОТЕКА")
                                             .size(10.0)
                                             .strong()
-                                            .letter_spacing(1.2)
+                                            .extra_letter_spacing(1.2)
                                             .color(accent),
                                     );
                                     ui.add_space(10.0);
@@ -1638,7 +1638,7 @@ impl eframe::App for ObscuraApp {
                                             egui::RichText::new("БЫСТРЫЙ ДОСТУП")
                                                 .size(10.0)
                                                 .strong()
-                                                .letter_spacing(1.1)
+                                                .extra_letter_spacing(1.1)
                                                 .color(muted),
                                         );
                                     });
@@ -1672,7 +1672,7 @@ impl eframe::App for ObscuraApp {
                                         egui::RichText::new("LOCAL-FIRST")
                                             .size(9.0)
                                             .strong()
-                                            .letter_spacing(1.0)
+                                            .extra_letter_spacing(1.0)
                                             .color(muted),
                                     );
                                     ui.add_space(8.0);
