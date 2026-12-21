@@ -864,8 +864,9 @@ impl eframe::App for ObscuraApp {
         self.sync_active_screencast();
 
         if self.compact_mode {
-            let hovering_rail = ctx.pointer_hover_pos().is_some_and(|pos| pos.x <= 360.0);
-            self.sidebar_open = hovering_rail;
+            let reveal_boundary = if self.sidebar_open { 360.0 } else { 72.0 };
+            let hovering_sidebar = ctx.pointer_hover_pos().is_some_and(|pos| pos.x <= reveal_boundary);
+            self.sidebar_open = hovering_sidebar;
         }
 
         egui::TopBottomPanel::top("browser_chrome")
