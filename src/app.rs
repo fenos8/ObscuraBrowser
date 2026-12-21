@@ -32,6 +32,7 @@ pub struct ObscuraApp {
     bookmarks: Vec<String>,
     history: Vec<String>,
     downloads: Vec<DownloadRecord>,
+    notes: String,
     status: String,
     engine: Option<EngineSupervisor>,
     engine_endpoint: Option<String>,
@@ -146,6 +147,10 @@ impl ObscuraApp {
             .as_ref()
             .and_then(|storage| storage.load_downloads().ok())
             .unwrap_or_default();
+        let notes = storage
+            .as_ref()
+            .and_then(|storage| storage.setting("notes").ok().flatten())
+            .unwrap_or_default();
         let search_provider = storage
             .as_ref()
             .and_then(|storage| storage.setting("search_provider").ok().flatten())
@@ -195,6 +200,7 @@ impl ObscuraApp {
             bookmarks,
             history,
             downloads,
+            notes,
             status,
             engine: None,
             engine_endpoint: None,
@@ -1269,6 +1275,26 @@ impl eframe::App for ObscuraApp {
                             ui.small(
                                 "Автосохранение вложений до 50 МБ с Content-Disposition: attachment.",
                             );
+                        });
+                        ui.add_space(12.0);
+                        ui.collapsing("Заметки", |ui| {
+                            ui.label("Личные заметки хранятся локально в профиле браузера.");
+                            ui.add(
+                                egui::TextEdit::multiline(&mut self.notes)
+                                    .hint_text("Ссылки, идеи и заметки…")
+                                    .desired_rows(5)
+                                    .desired_width(f32::INFINITY),
+                            );
+                            if ui.button("Сохранить заметки").clicked() {
+                                if let Some(storage) = &self.storage {
+                                    match storage.set_setting("notes", &self.notes) {
+                                        Ok(()) => self.status = "Заметки сохранены локально.".to_owned(),
+                                        Err(error) => self.status = format!("Не удалось сохранить заметки: {error}"),
+                                    }
+                                } else {
+                                    self.status = "Локальное хранилище недоступно.".to_owned();
+                                }
+                            }
                         });
                         ui.add_space(12.0);
                         egui::Frame::default()
