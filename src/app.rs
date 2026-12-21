@@ -431,6 +431,9 @@ impl ObscuraApp {
         } else if self.active_tab > tab_id {
             self.active_tab -= 1;
         }
+        if let Some(active) = self.tabs.get(self.active_tab) {
+            self.active_workspace = active.workspace;
+        }
         self.sync_address_from_tab();
         self.persist_session();
     }
@@ -921,24 +924,31 @@ impl eframe::App for ObscuraApp {
                 cdp.send(CdpCommand::Forward);
             }
         }
-        if shortcuts.6 && !self.tabs.is_empty() {
-            self.active_tab = (self.active_tab + 1) % self.tabs.len();
+        let workspace_tabs = self.tabs.iter().enumerate()
+            .filter_map(|(index, tab)| (tab.workspace == self.active_workspace).then_some(index))
+            .collect::<Vec<_>>();
+        if shortcuts.6 && !workspace_tabs.is_empty() {
+            let current = workspace_tabs.iter().position(|index| *index == self.active_tab).unwrap_or(0);
+            self.active_tab = workspace_tabs[(current + 1) % workspace_tabs.len()];
             self.sync_address_from_tab();
             self.persist_session();
         }
-        if shortcuts.7 && !self.tabs.is_empty() {
-            self.active_tab = (self.active_tab + self.tabs.len() - 1) % self.tabs.len();
+        if shortcuts.7 && !workspace_tabs.is_empty() {
+            let current = workspace_tabs.iter().position(|index| *index == self.active_tab).unwrap_or(0);
+            self.active_tab = workspace_tabs[(current + workspace_tabs.len() - 1) % workspace_tabs.len()];
             self.sync_address_from_tab();
             self.persist_session();
         }
-        for (index, pressed) in [shortcuts.8, shortcuts.9, shortcuts.10, shortcuts.11]
+        for (slot, pressed) in [shortcuts.8, shortcuts.9, shortcuts.10, shortcuts.11]
             .into_iter()
             .enumerate()
         {
-            if pressed && index < self.tabs.len() {
-                self.active_tab = index;
-                self.sync_address_from_tab();
-                self.persist_session();
+            if pressed {
+                if let Some(index) = workspace_tabs.get(slot) {
+                    self.active_tab = *index;
+                    self.sync_address_from_tab();
+                    self.persist_session();
+                }
             }
         }
 
