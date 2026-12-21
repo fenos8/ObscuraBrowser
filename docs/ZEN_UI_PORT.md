@@ -1,35 +1,45 @@
 # Zen Browser interface port
 
-Obscura remains a Rust/egui application with its existing Obscura rendering engine. Zen's Firefox/XUL/JavaScript UI cannot be dropped into egui as a working module, so this port translates the browser interaction model and visual hierarchy into native egui widgets rather than pretending that Firefox-specific files are directly executable here.
+Obscura remains a Rust/egui application with its existing Obscura rendering engine. Zen's Firefox/XUL/JavaScript UI cannot be dropped into egui as a working module. The port therefore recreates the interaction model and visual hierarchy natively, while preserving the existing browser engine and storage layer.
 
 ## Upstream reference
 
 - Project: https://github.com/zen-browser/desktop
 - License: Mozilla Public License 2.0 (MPL-2.0)
 - Reference areas reviewed:
-  - `src/zen/tabs/zen-tabs/vertical-tabs.css` — vertical tab layout, selected-tab treatment, spacing and sidebar geometry.
+  - `src/zen/tabs/zen-tabs/vertical-tabs.css` — vertical tab layout, selected-tab treatment, pinned-tab separator and sidebar geometry.
   - `src/zen/tabs/zen-tabs.css` — tab-area composition and single-toolbar layout.
   - `src/zen/common/styles/zen-sidebar.css` — sidebar surfaces and separation.
   - `src/zen/common/styles/zen-tokens.css` and `src/zen/tokens/` — spacing, sizing, radii, typography and color tokens.
-  - `src/zen/compact-mode/ZenCompactMode.mjs` — compact sidebar and hover interaction model.
+  - `src/zen/compact-mode/ZenCompactMode.mjs` and `src/zen/compact-mode/zen-compact-mode.css` — compact-mode state and hover interaction.
+  - `src/zen/spaces/zen-workspaces.css` — workspace indicator, selection and layout.
   - `src/zen/browser-toolbar/` — browser toolbar and URL bar organization.
 
 ## Native implementation mapping
 
 | Zen interface concept | Obscura implementation |
 | --- | --- |
-| Vertical tab strip | Native egui left sidebar with selectable tab rows |
-| Pinned / essential sites | Bookmark shortcuts near the top of the sidebar |
-| Single-toolbar browser chrome | One compact top navigation and URL row |
-| Rounded floating URL field | egui frame and single-line text edit |
+| Vertical tabs | Native egui sidebar with selectable tab rows and active-tab treatment |
+| Pinned tabs | Dedicated pinned section above regular tabs; pin state persists across restarts |
+| Workspaces | Switchable workspace groups, isolated tab lists, create action and persisted selection |
+| Compact mode | Collapsed navigation rail that reveals the sidebar while the pointer is over the rail/sidebar |
+| Single-toolbar browser chrome | One top navigation and URL row |
+| Rounded URL field | Framed address field with integrated search affordance |
 | Sidebar library | Collapsible bookmarks, history, downloads and notes sections |
-| Quiet new-tab page | Centered search field and compact quick-access cards |
-| Compact sidebar | Existing collapse/expand control; hover-to-reveal remains future work |
+| New-tab page | Centered search field and quick-access cards |
+
+## Current native behavior
+
+- Up to 64 tabs can be represented in the native tab list.
+- Tabs belong to a workspace; switching workspaces filters the visible tab list and activates a tab in that workspace. An empty workspace receives a new tab.
+- Pinned state and workspace assignment are saved with the existing local session metadata.
+- Compact mode is a persistent setting and uses the navigation rail as the reveal target.
+- The existing browser navigation, CDP session, bookmarks, history, downloads and recovery flows remain in place.
 
 ## Licensing note
 
-This first native port uses Zen as a design and behavior reference. No Firefox-specific CSS, JavaScript, XUL markup, or token source files are copied into the Obscura executable. If any MPL-covered source is copied or adapted in a later change, preserve its applicable MPL-2.0 notices, identify modified files, and distribute the corresponding source as required by the license. The complete upstream license is available at https://github.com/zen-browser/desktop/blob/dev/LICENSE.
+The current native implementation uses Zen as a design and behavior reference. No Firefox-specific CSS, JavaScript, XUL markup, or token source files are copied into the Obscura executable. If any MPL-covered source is copied or adapted in a later change, preserve its applicable MPL-2.0 notices, identify modified files, and distribute the corresponding source as required by the license. The complete upstream license is available at https://github.com/zen-browser/desktop/blob/dev/LICENSE.
 
-## Scope and compatibility
+## Remaining compatibility boundary
 
-Zen's workspaces, folders, split views, compact-mode mouse tracking, and Firefox toolbar integration depend on Zen/Firefox-specific services. They are not represented as working features in this egui port unless implemented natively and tested in Obscura. The current Obscura engine and storage behavior remain separate from this interface work.
+This is not a binary or source-level replacement of the Firefox chrome. Features that require Firefox-only services or rendering primitives — including Firefox toolbar customization, Zen's complete animation and mouse-tracking service, split-view internals, tab drag-and-drop semantics, extension UI integration and every context-menu action — need separate native implementations and validation. They must not be described as transferred merely because a visual control exists.
