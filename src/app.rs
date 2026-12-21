@@ -1393,16 +1393,18 @@ impl eframe::App for ObscuraApp {
                                                         }
                                                     });
                                                 });
-                                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                                    let pinned = self.tabs[index].pinned;
-                                                    if ui.small_button(if pinned { "◆" } else { "◇" }).on_hover_text("Закрепить / открепить вкладку").clicked() {
-                                                        self.tabs[index].pinned = !pinned;
-                                                        self.persist_session();
-                                                    }
-                                                    if ui.small_button("×").on_hover_text("Закрыть вкладку").clicked() {
-                                                        tab_to_close = Some(index);
-                                                    }
-                                                });
+                                                if selected || response.hovered() {
+                                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                                        let pinned = self.tabs[index].pinned;
+                                                        if ui.small_button(if pinned { "◆" } else { "◇" }).on_hover_text("Закрепить / открепить вкладку").clicked() {
+                                                            self.tabs[index].pinned = !pinned;
+                                                            self.persist_session();
+                                                        }
+                                                        if ui.small_button("×").on_hover_text("Закрыть вкладку").clicked() {
+                                                            tab_to_close = Some(index);
+                                                        }
+                                                    });
+                                                }
                                             });
                                         });
                                     ui.add_space(3.0);
