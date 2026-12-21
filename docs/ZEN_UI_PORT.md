@@ -19,13 +19,13 @@ Obscura remains a Rust/egui application with its existing Obscura rendering engi
 
 | Zen interface concept | Obscura implementation |
 | --- | --- |
-| Vertical tabs | Native egui sidebar with selectable tab rows and active-tab treatment |
+| Vertical tabs | Native egui sidebar with selectable, draggable tab rows and active-tab treatment |
 | Pinned tabs | Dedicated pinned section above regular tabs; toolbar and context-menu pin actions; pin state persists across restarts |
 | Workspaces | Switchable workspace groups, isolated tab lists, create, rename, delete, move-tab actions and persisted selection |
 | Compact mode | Animated collapsed navigation rail that reveals the sidebar on rail hover and remains open while the pointer is inside the expanded sidebar |
 | Single-toolbar browser chrome | One top navigation and URL row |
 | Rounded URL field | Framed address field with integrated search affordance |
-| Sidebar library | Collapsible bookmarks, history, downloads and notes sections |
+| Sidebar library | Left/right placement preference plus collapsible bookmarks, history, downloads and notes sections |
 | New-tab page | Centered search field and quick-access cards |
 
 ## Current native behavior
@@ -34,7 +34,8 @@ Obscura remains a Rust/egui application with its existing Obscura rendering engi
 - Tabs belong to a workspace; switching workspaces filters the visible tab list and activates a tab in that workspace. An empty workspace receives a new tab.
 - Pinned state and workspace assignment are saved with the existing local session metadata.
 - Compact mode is a persistent setting and uses an animated navigation rail as the reveal target.
-- Tab context menus can pin/unpin tabs and move them between workspaces; workspace context menus can rename or remove workspaces.
+- Tab context menus can pin/unpin tabs, close other tabs and move tabs between workspaces; tabs can be reordered by dragging.
+- Workspace context menus can rename or remove workspaces.
 - The existing browser navigation, CDP session, bookmarks, history, downloads and recovery flows remain in place.
 
 ## Licensing note
