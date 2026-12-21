@@ -1399,6 +1399,7 @@ impl eframe::App for ObscuraApp {
         if let Some(rename_index) = self.workspace_rename {
             let mut open = true;
             let mut save = false;
+            let mut cancel = false;
             egui::Window::new("Переименовать рабочее пространство")
                 .collapsible(false)
                 .resizable(false)
@@ -1407,7 +1408,7 @@ impl eframe::App for ObscuraApp {
                     ui.add(egui::TextEdit::singleline(&mut self.workspace_name_input).desired_width(240.0));
                     ui.horizontal(|ui| {
                         if ui.button("Сохранить").clicked() { save = true; }
-                        if ui.button("Отмена").clicked() { open = false; }
+                        if ui.button("Отмена").clicked() { cancel = true; }
                     });
                 });
             if save {
@@ -1417,7 +1418,7 @@ impl eframe::App for ObscuraApp {
                     if let Some(storage) = &self.storage { let _ = storage.set_setting("workspaces", &self.workspaces.join("\u{1f}")); }
                 }
                 self.workspace_rename = None;
-            } else if !open {
+            } else if !open || cancel {
                 self.workspace_rename = None;
             }
         }
