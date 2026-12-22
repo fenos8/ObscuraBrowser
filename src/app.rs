@@ -988,34 +988,34 @@ impl eframe::App for ObscuraApp {
 
         // Figma Deep Graphite: custom titlebar + horizontal tab strip.
         egui::TopBottomPanel::top("obscura_titlebar")
-            .exact_height(40.0)
-            .frame(egui::Frame::default().fill(egui::Color32::from_rgb(23, 26, 32)).inner_margin(egui::Margin::symmetric(12.0, 0.0)))
+            .exact_height(36.0)
+            .frame(egui::Frame::default().fill(egui::Color32::from_rgb(23, 26, 32)).inner_margin(egui::Margin::symmetric(8.0, 0.0)))
             .show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
                     let brand = ui.add(egui::Label::new(
                         egui::RichText::new("◈  OBSCURA").size(13.0).strong().color(egui::Color32::from_rgb(241, 244, 248))
                     ).sense(egui::Sense::click_and_drag()));
                     if brand.drag_started() { ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag); }
-                    ui.add_space(10.0);
-                    ui.label(egui::RichText::new("BROWSER").size(9.0).strong().color(egui::Color32::from_rgb(161, 172, 186)));
-                    ui.add_space(12.0);
+                    ui.add_space(7.0);
+                    ui.label(egui::RichText::new("BROWSER").size(8.5).strong().color(egui::Color32::from_rgb(161, 172, 186)));
+                    ui.add_space(8.0);
                     egui::Frame::default()
                         .fill(egui::Color32::from_rgb(32, 49, 48))
                         .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(52, 83, 78)))
                         .rounding(egui::Rounding::same(12.0))
-                        .inner_margin(egui::Margin::symmetric(10.0, 4.0))
+                        .inner_margin(egui::Margin::symmetric(8.0, 3.0))
                         .show(ui, |ui| {
-                            ui.label(egui::RichText::new("●  Protection active").size(10.0).color(egui::Color32::from_rgb(85, 197, 176)));
+                            ui.label(egui::RichText::new("● Protection active").size(9.0).color(egui::Color32::from_rgb(85, 197, 176)));
                         });
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.add_sized([34.0, 28.0], egui::Button::new(egui::RichText::new("×").size(17.0)).fill(egui::Color32::TRANSPARENT)).clicked() {
+                        if ui.add_sized([30.0, 26.0], egui::Button::new(egui::RichText::new("×").size(16.0)).fill(egui::Color32::TRANSPARENT)).clicked() {
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
-                        if ui.add_sized([34.0, 28.0], egui::Button::new(egui::RichText::new("□").size(13.0)).fill(egui::Color32::TRANSPARENT)).clicked() {
+                        if ui.add_sized([30.0, 26.0], egui::Button::new(egui::RichText::new("□").size(12.0)).fill(egui::Color32::TRANSPARENT)).clicked() {
                             let maximized = ctx.input(|input| input.viewport().maximized.unwrap_or(false));
                             ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!maximized));
                         }
-                        if ui.add_sized([34.0, 28.0], egui::Button::new(egui::RichText::new("—").size(15.0)).fill(egui::Color32::TRANSPARENT)).clicked() {
+                        if ui.add_sized([30.0, 26.0], egui::Button::new(egui::RichText::new("—").size(14.0)).fill(egui::Color32::TRANSPARENT)).clicked() {
                             ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
                         }
                     });
@@ -1023,8 +1023,8 @@ impl eframe::App for ObscuraApp {
             });
 
         egui::TopBottomPanel::top("obscura_tab_strip")
-            .exact_height(44.0)
-            .frame(egui::Frame::default().fill(egui::Color32::from_rgb(23, 26, 32)).inner_margin(egui::Margin::symmetric(24.0, 5.0)))
+            .exact_height(40.0)
+            .frame(egui::Frame::default().fill(egui::Color32::from_rgb(23, 26, 32)).inner_margin(egui::Margin::symmetric(16.0, 4.0)))
             .show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
                     let visible = self.tabs.iter().enumerate().filter(|(_, tab)| tab.workspace == self.active_workspace).map(|(i, _)| i).collect::<Vec<_>>();
@@ -1035,8 +1035,8 @@ impl eframe::App for ObscuraApp {
                         let title = if label.is_empty() || label == "about:blank" { "New tab".to_owned() } else { label };
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 0.0;
-                            let tab_width = if selected { 176.0 } else { 132.0 };
-                            let response = ui.add_sized([tab_width, 34.0], egui::Button::new(
+                            let tab_width = if selected { 154.0 } else { 116.0 };
+                            let response = ui.add_sized([tab_width, 30.0], egui::Button::new(
                                 egui::RichText::new(format!("◈  {title}")).size(11.5).color(if selected { egui::Color32::from_rgb(241,244,248) } else { egui::Color32::from_rgb(161,172,186) })
                             ).fill(if selected { egui::Color32::from_rgb(39,46,56) } else { egui::Color32::TRANSPARENT }).rounding(egui::Rounding::same(9.0)));
                             if response.clicked() {
@@ -1044,7 +1044,7 @@ impl eframe::App for ObscuraApp {
                                 self.sync_address_from_tab();
                                 self.persist_session();
                             }
-                            if ui.add_sized([24.0, 34.0], egui::Button::new(egui::RichText::new("×").size(14.0).color(egui::Color32::from_rgb(161,172,186)))
+                            if ui.add_sized([20.0, 30.0], egui::Button::new(egui::RichText::new("×").size(14.0).color(egui::Color32::from_rgb(161,172,186)))
                                 .fill(egui::Color32::TRANSPARENT).rounding(egui::Rounding::same(8.0)))
                                 .on_hover_text("Close tab").clicked() {
                                 close_tab_id = Some(index);
@@ -1052,7 +1052,7 @@ impl eframe::App for ObscuraApp {
                         });
                     }
                     if let Some(index) = close_tab_id { self.close_tab(index); }
-                    if ui.add_sized([34.0, 32.0], egui::Button::new(egui::RichText::new("+").size(19.0).color(egui::Color32::from_rgb(161,172,186))).fill(egui::Color32::TRANSPARENT)).clicked() {
+                    if ui.add_sized([30.0, 30.0], egui::Button::new(egui::RichText::new("+").size(18.0).color(egui::Color32::from_rgb(161,172,186))).fill(egui::Color32::TRANSPARENT)).clicked() {
                         self.new_tab();
                     }
                 });
@@ -1061,17 +1061,17 @@ impl eframe::App for ObscuraApp {
         let show_toolbar = !self.compact_mode || !self.compact_hide_toolbar || ctx.pointer_hover_pos().is_some_and(|pos| pos.y <= 56.0);
         if show_toolbar {
         egui::TopBottomPanel::top("browser_chrome")
-            .exact_height(64.0)
+            .exact_height(56.0)
             .frame(
                 egui::Frame::default()
                     .fill(egui::Color32::from_rgb(32, 37, 45))
-                    .inner_margin(egui::Margin::symmetric(16.0, 4.0)),
+                    .inner_margin(egui::Margin::symmetric(12.0, 3.0)),
             )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     let nav_button = |ui: &mut egui::Ui, glyph: &str, hint: &str| {
                         ui.add_sized(
-                            [40.0, 40.0],
+                            [34.0, 34.0],
                             egui::Button::new(
                                 egui::RichText::new(glyph)
                                     .size(18.0)
@@ -1115,7 +1115,7 @@ impl eframe::App for ObscuraApp {
                                     egui::TextEdit::singleline(&mut self.address_input)
                                         .font(egui::FontId::new(13.0, egui::FontFamily::Monospace))
                                         .hint_text("Search or enter address")
-                                        .desired_width((ui.available_width() - 62.0).max(110.0))
+                                        .desired_width((ui.available_width() - 54.0).max(90.0))
                                         .margin(egui::vec2(5.0, 7.0))
                                         .frame(false),
                                 );
@@ -1903,7 +1903,7 @@ impl eframe::App for ObscuraApp {
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         let content_width = ui.available_width().min(712.0);
-                        ui.add_space(100.0);
+                        ui.add_space((ui.available_height() * 0.11).clamp(36.0, 84.0));
                         ui.with_layout(egui::Layout::top_down(egui::Align::Center), |ui| {
                             ui.allocate_ui_with_layout(
                                 egui::vec2(content_width, ui.available_height()),
