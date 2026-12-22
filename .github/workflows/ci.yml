@@ -96,6 +96,7 @@ jobs:
           }
 
           "OBSCURA_EXE=$($engine.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "OBSCURA_DIR=$($engine.Directory.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Run Obscura CDP and rendering smoke test
         run: cargo run --bin obscura_smoke --target x86_64-pc-windows-msvc
@@ -103,10 +104,14 @@ jobs:
       - name: Build release executable
         run: cargo build --release --target x86_64-pc-windows-msvc
 
-      - name: Upload Windows executable
+      - name: Package Windows app with verified runtime
+        shell: pwsh
+        run: .\scripts\build-windows.ps1 -ObscuraDir "$env:OBSCURA_DIR"
+
+      - name: Upload Windows package
         uses: actions/upload-artifact@v4
         with:
-          name: obscura-browser-windows-x64
-          path: target/x86_64-pc-windows-msvc/release/obscura-browser.exe
+          name: obscura-browser-windows-x64-package
+          path: dist/ObscuraBrowser/**
           if-no-files-found: error
           retention-days: 14
