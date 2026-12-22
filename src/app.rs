@@ -977,6 +977,60 @@ impl eframe::App for ObscuraApp {
             }
         }
 
+        // Figma Deep Graphite: custom titlebar + horizontal tab strip.
+        egui::TopBottomPanel::top("obscura_titlebar")
+            .exact_height(40.0)
+            .frame(egui::Frame::default().fill(egui::Color32::from_rgb(23, 26, 32)).inner_margin(egui::Margin::symmetric(16.0, 0.0)))
+            .show(ctx, |ui| {
+                ui.horizontal_centered(|ui| {
+                    let brand = ui.add(egui::Label::new(
+                        egui::RichText::new("◈  OBSCURA").size(13.0).strong().color(egui::Color32::from_rgb(241, 244, 248))
+                    ).sense(egui::Sense::click_and_drag()));
+                    if brand.drag_started() { ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag); }
+                    ui.add_space(10.0);
+                    ui.label(egui::RichText::new("BROWSER").size(9.0).strong().color(egui::Color32::from_rgb(161, 172, 186)));
+                    ui.add_space(12.0);
+                    ui.label(egui::RichText::new("●  Protection active").size(10.0).color(egui::Color32::from_rgb(85, 197, 176)));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.add_sized([34.0, 28.0], egui::Button::new(egui::RichText::new("×").size(17.0)).fill(egui::Color32::TRANSPARENT)).clicked() {
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                        }
+                        if ui.add_sized([34.0, 28.0], egui::Button::new(egui::RichText::new("□").size(13.0)).fill(egui::Color32::TRANSPARENT)).clicked() {
+                            let maximized = ctx.input(|input| input.viewport().maximized.unwrap_or(false));
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!maximized));
+                        }
+                        if ui.add_sized([34.0, 28.0], egui::Button::new(egui::RichText::new("—").size(15.0)).fill(egui::Color32::TRANSPARENT)).clicked() {
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+                        }
+                    });
+                });
+            });
+
+        egui::TopBottomPanel::top("obscura_tab_strip")
+            .exact_height(44.0)
+            .frame(egui::Frame::default().fill(egui::Color32::from_rgb(23, 26, 32)).inner_margin(egui::Margin::symmetric(12.0, 5.0)))
+            .show(ctx, |ui| {
+                ui.horizontal_centered(|ui| {
+                    let visible = self.tabs.iter().enumerate().filter(|(_, tab)| tab.workspace == self.active_workspace).map(|(i, _)| i).collect::<Vec<_>>();
+                    for index in visible {
+                        let selected = index == self.active_tab;
+                        let label = self.tabs[index].title.chars().take(22).collect::<String>();
+                        let title = if label.is_empty() || label == "about:blank" { "New tab".to_owned() } else { label };
+                        let response = ui.add_sized([190.0, 32.0], egui::Button::new(
+                            egui::RichText::new(format!("◈  {title}")).size(11.5).color(if selected { egui::Color32::from_rgb(241,244,248) } else { egui::Color32::from_rgb(161,172,186) })
+                        ).fill(if selected { egui::Color32::from_rgb(39,46,56) } else { egui::Color32::TRANSPARENT }).rounding(egui::Rounding::same(9.0)));
+                        if response.clicked() {
+                            self.active_tab = index;
+                            self.sync_address_from_tab();
+                            self.persist_session();
+                        }
+                    }
+                    if ui.add_sized([34.0, 32.0], egui::Button::new(egui::RichText::new("+").size(19.0).color(egui::Color32::from_rgb(161,172,186))).fill(egui::Color32::TRANSPARENT)).clicked() {
+                        self.new_tab();
+                    }
+                });
+            });
+
         let show_toolbar = !self.compact_mode || !self.compact_hide_toolbar || ctx.pointer_hover_pos().is_some_and(|pos| pos.y <= 56.0);
         if show_toolbar {
         egui::TopBottomPanel::top("browser_chrome")
