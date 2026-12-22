@@ -1536,21 +1536,39 @@ impl eframe::App for ObscuraApp {
                         let bookmarks = self.bookmarks.clone();
                         ui.collapsing(format!("Закладки ({})", bookmarks.len()), |ui| {
                             let mut remove_bookmark = None;
+                            if bookmarks.is_empty() {
+                                ui.label(egui::RichText::new("Сохраняйте нужные страницы — они появятся здесь.")
+                                    .size(11.0).color(egui::Color32::from_rgb(161, 172, 186)));
+                            }
                             for address in bookmarks.iter().take(20) {
-                                let label = address.chars().take(30).collect::<String>();
-                                ui.horizontal(|ui| {
-                                    if ui.small_button(label).clicked() {
-                                        self.address_input = address.clone();
-                                        self.navigate();
-                                    }
-                                    if ui
-                                        .small_button("×")
-                                        .on_hover_text("Удалить закладку")
-                                        .clicked()
-                                    {
-                                        remove_bookmark = Some(address.clone());
-                                    }
-                                });
+                                let label = address.trim_start_matches("https://")
+                                    .trim_start_matches("http://")
+                                    .chars().take(28).collect::<String>();
+                                egui::Frame::default()
+                                    .fill(egui::Color32::from_rgb(39, 46, 56))
+                                    .rounding(egui::Rounding::same(8.0))
+                                    .inner_margin(egui::Margin::symmetric(8.0, 5.0))
+                                    .show(ui, |ui| {
+                                        ui.horizontal(|ui| {
+                                            ui.label(egui::RichText::new("☆")
+                                                .color(egui::Color32::from_rgb(85, 197, 176)));
+                                            let open = ui.add(
+                                                egui::Label::new(egui::RichText::new(&label)
+                                                    .size(10.5)
+                                                    .color(egui::Color32::from_rgb(241, 244, 248)))
+                                                    .sense(egui::Sense::click())
+                                            ).on_hover_text(address);
+                                            if open.clicked() {
+                                                self.address_input = address.clone();
+                                                self.navigate();
+                                            }
+                                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                                if ui.small_button("×").on_hover_text("Удалить закладку").clicked() {
+                                                    remove_bookmark = Some(address.clone());
+                                                }
+                                            });
+                                        });
+                                    });
                             }
                             if let Some(address) = remove_bookmark {
                                 if let Some(storage) = &self.storage {
