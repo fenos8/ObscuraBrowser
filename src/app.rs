@@ -1000,7 +1000,7 @@ impl eframe::App for ObscuraApp {
                     ui.add_space(12.0);
                     egui::Frame::default()
                         .fill(egui::Color32::from_rgb(32, 49, 48))
-                        .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(52, 83, 78)))
+                        .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(52, 83, 78)))
                         .rounding(egui::Rounding::same(12.0))
                         .inner_margin(egui::Margin::symmetric(10.0, 4.0))
                         .show(ui, |ui| {
@@ -1179,7 +1179,7 @@ impl eframe::App for ObscuraApp {
                         )
                         .on_hover_text(hint)
                     };
-                    if nav_button(ui, "⌂", "Домашняя страница", self.page_textures.get(&self.active_tab).is_none()).clicked() {
+                    if nav_button(ui, "⌂", "Домашняя страница", !self.page_textures.contains_key(&self.active_tab)).clicked() {
                         self.address_input = self.home_url.clone();
                         self.navigate();
                     }
