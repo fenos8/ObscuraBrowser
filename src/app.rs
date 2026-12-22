@@ -846,10 +846,13 @@ impl eframe::App for ObscuraApp {
         let accent = egui::Color32::from_rgb(85, 197, 176);
         visuals.panel_fill = base;
         visuals.window_fill = panel;
+        visuals.window_stroke = egui::Stroke::new(1.0_f32, border);
         visuals.extreme_bg_color = base;
         visuals.faint_bg_color = elevated;
+        visuals.override_text_color = Some(primary);
+        visuals.text_cursor.stroke = egui::Stroke::new(1.5_f32, accent);
         visuals.selection.bg_fill = egui::Color32::from_rgb(39, 70, 66);
-        visuals.selection.stroke = egui::Stroke::new(1.0_f32, accent);
+        visuals.selection.stroke = egui::Stroke::new(2.0_f32, accent);
         visuals.widgets.noninteractive.bg_fill = panel;
         visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0_f32, border);
         visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0_f32, secondary);
