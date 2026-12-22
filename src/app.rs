@@ -1027,19 +1027,30 @@ impl eframe::App for ObscuraApp {
             .show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
                     let visible = self.tabs.iter().enumerate().filter(|(_, tab)| tab.workspace == self.active_workspace).map(|(i, _)| i).collect::<Vec<_>>();
+                    let mut close_tab_id = None;
                     for index in visible {
                         let selected = index == self.active_tab;
                         let label = self.tabs[index].title.chars().take(22).collect::<String>();
                         let title = if label.is_empty() || label == "about:blank" { "New tab".to_owned() } else { label };
-                        let response = ui.add_sized([if selected { 218.0 } else { 180.0 }, 34.0], egui::Button::new(
-                            egui::RichText::new(format!("◈  {title}")).size(11.5).color(if selected { egui::Color32::from_rgb(241,244,248) } else { egui::Color32::from_rgb(161,172,186) })
-                        ).fill(if selected { egui::Color32::from_rgb(39,46,56) } else { egui::Color32::TRANSPARENT }).rounding(egui::Rounding::same(9.0)));
-                        if response.clicked() {
-                            self.active_tab = index;
-                            self.sync_address_from_tab();
-                            self.persist_session();
-                        }
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 0.0;
+                            let tab_width = if selected { 190.0 } else { 154.0 };
+                            let response = ui.add_sized([tab_width, 34.0], egui::Button::new(
+                                egui::RichText::new(format!("◈  {title}")).size(11.5).color(if selected { egui::Color32::from_rgb(241,244,248) } else { egui::Color32::from_rgb(161,172,186) })
+                            ).fill(if selected { egui::Color32::from_rgb(39,46,56) } else { egui::Color32::TRANSPARENT }).rounding(egui::Rounding::same(9.0)));
+                            if response.clicked() {
+                                self.active_tab = index;
+                                self.sync_address_from_tab();
+                                self.persist_session();
+                            }
+                            if ui.add_sized([28.0, 34.0], egui::Button::new(egui::RichText::new("×").size(14.0).color(egui::Color32::from_rgb(161,172,186)))
+                                .fill(egui::Color32::TRANSPARENT).rounding(egui::Rounding::same(8.0)))
+                                .on_hover_text("Close tab").clicked() {
+                                close_tab_id = Some(index);
+                            }
+                        });
                     }
+                    if let Some(index) = close_tab_id { self.close_tab(index); }
                     if ui.add_sized([34.0, 32.0], egui::Button::new(egui::RichText::new("+").size(19.0).color(egui::Color32::from_rgb(161,172,186))).fill(egui::Color32::TRANSPARENT)).clicked() {
                         self.new_tab();
                     }
@@ -1152,7 +1163,7 @@ impl eframe::App for ObscuraApp {
                 ui.vertical_centered(|ui| {
                     let nav_button = |ui: &mut egui::Ui, glyph: &str, hint: &str, active: bool| {
                         ui.add_sized(
-                            [36.0, 36.0],
+                            [40.0, 40.0],
                             egui::Button::new(egui::RichText::new(glyph).size(19.0).color(
                                 if active {
                                     egui::Color32::from_rgb(85, 197, 176)
