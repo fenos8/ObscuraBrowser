@@ -989,7 +989,7 @@ impl eframe::App for ObscuraApp {
         // Figma Deep Graphite: custom titlebar + horizontal tab strip.
         egui::TopBottomPanel::top("obscura_titlebar")
             .exact_height(40.0)
-            .frame(egui::Frame::default().fill(egui::Color32::from_rgb(23, 26, 32)).inner_margin(egui::Margin::symmetric(16.0, 0.0)))
+            .frame(egui::Frame::default().fill(egui::Color32::from_rgb(23, 26, 32)).inner_margin(egui::Margin::symmetric(12.0, 0.0)))
             .show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
                     let brand = ui.add(egui::Label::new(
@@ -1024,7 +1024,7 @@ impl eframe::App for ObscuraApp {
 
         egui::TopBottomPanel::top("obscura_tab_strip")
             .exact_height(44.0)
-            .frame(egui::Frame::default().fill(egui::Color32::from_rgb(23, 26, 32)).inner_margin(egui::Margin::symmetric(80.0, 5.0)))
+            .frame(egui::Frame::default().fill(egui::Color32::from_rgb(23, 26, 32)).inner_margin(egui::Margin::symmetric(24.0, 5.0)))
             .show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
                     let visible = self.tabs.iter().enumerate().filter(|(_, tab)| tab.workspace == self.active_workspace).map(|(i, _)| i).collect::<Vec<_>>();
@@ -1035,7 +1035,7 @@ impl eframe::App for ObscuraApp {
                         let title = if label.is_empty() || label == "about:blank" { "New tab".to_owned() } else { label };
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 0.0;
-                            let tab_width = if selected { 218.0 } else { 154.0 };
+                            let tab_width = if selected { 176.0 } else { 132.0 };
                             let response = ui.add_sized([tab_width, 34.0], egui::Button::new(
                                 egui::RichText::new(format!("◈  {title}")).size(11.5).color(if selected { egui::Color32::from_rgb(241,244,248) } else { egui::Color32::from_rgb(161,172,186) })
                             ).fill(if selected { egui::Color32::from_rgb(39,46,56) } else { egui::Color32::TRANSPARENT }).rounding(egui::Rounding::same(9.0)));
@@ -1044,7 +1044,7 @@ impl eframe::App for ObscuraApp {
                                 self.sync_address_from_tab();
                                 self.persist_session();
                             }
-                            if ui.add_sized([28.0, 34.0], egui::Button::new(egui::RichText::new("×").size(14.0).color(egui::Color32::from_rgb(161,172,186)))
+                            if ui.add_sized([24.0, 34.0], egui::Button::new(egui::RichText::new("×").size(14.0).color(egui::Color32::from_rgb(161,172,186)))
                                 .fill(egui::Color32::TRANSPARENT).rounding(egui::Rounding::same(8.0)))
                                 .on_hover_text("Close tab").clicked() {
                                 close_tab_id = Some(index);
@@ -1065,7 +1065,7 @@ impl eframe::App for ObscuraApp {
             .frame(
                 egui::Frame::default()
                     .fill(egui::Color32::from_rgb(32, 37, 45))
-                    .inner_margin(egui::Margin::symmetric(80.0, 4.0)),
+                    .inner_margin(egui::Margin::symmetric(16.0, 4.0)),
             )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
@@ -1148,23 +1148,23 @@ impl eframe::App for ObscuraApp {
             });
         }
 
-        let sidebar_width = if self.compact_mode { ctx.animate_value_with_time(egui::Id::new("zen-compact-sidebar-width"), if self.sidebar_open { 268.0 } else { 72.0 }, 0.18) } else { 268.0 };
+        let sidebar_width = if self.compact_mode { ctx.animate_value_with_time(egui::Id::new("zen-compact-sidebar-width"), if self.sidebar_open { 220.0 } else { 56.0 }, 0.18) } else { 220.0 };
 
         if !self.sidebar_open && !self.compact_mode {
         let rail_panel = if self.sidebar_right { egui::SidePanel::right("navigation_rail") } else { egui::SidePanel::left("navigation_rail") };
         rail_panel
             .resizable(false)
-            .exact_width(72.0)
+            .exact_width(56.0)
             .frame(
                 egui::Frame::default()
                     .fill(egui::Color32::from_rgb(23, 26, 32))
-                    .inner_margin(egui::Margin::symmetric(6.0, 10.0)),
+                    .inner_margin(egui::Margin::symmetric(4.0, 8.0)),
             )
             .show(ctx, |ui| {
                 ui.vertical_centered(|ui| {
                     let nav_button = |ui: &mut egui::Ui, glyph: &str, hint: &str, active: bool| {
                         ui.add_sized(
-                            [40.0, 40.0],
+                            [36.0, 36.0],
                             egui::Button::new(egui::RichText::new(glyph).size(19.0).color(
                                 if active {
                                     egui::Color32::from_rgb(85, 197, 176)
@@ -1206,20 +1206,20 @@ impl eframe::App for ObscuraApp {
 
         if self.sidebar_open || self.compact_mode {
             let mut sidebar = if self.sidebar_right {
-                if self.compact_mode { egui::SidePanel::right("sidebar").exact_width(sidebar_width) } else { egui::SidePanel::right("sidebar").default_width(268.0) }
+                if self.compact_mode { egui::SidePanel::right("sidebar").exact_width(sidebar_width) } else { egui::SidePanel::right("sidebar").default_width(220.0) }
             } else if self.compact_mode {
                 egui::SidePanel::left("sidebar").exact_width(sidebar_width)
             } else {
-                egui::SidePanel::left("sidebar").default_width(268.0)
+                egui::SidePanel::left("sidebar").default_width(220.0)
             };
             sidebar = sidebar.resizable(!self.compact_mode);
             sidebar
                 .frame(
                     egui::Frame::default()
                         .fill(egui::Color32::from_rgb(32, 37, 45))
-                        .inner_margin(egui::Margin::same(12.0)),
+                        .inner_margin(egui::Margin::same(10.0)),
                 )
-                .width_range(224.0..=340.0)
+                .width_range(if self.compact_mode { 56.0..=220.0 } else { 190.0..=280.0 })
                 .show(ctx, |ui| {
                     if self.compact_mode && !self.sidebar_open {
                         ui.vertical_centered(|ui| {
