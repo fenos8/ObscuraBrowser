@@ -1569,9 +1569,15 @@ impl eframe::App for ObscuraApp {
                         });
                         let history = self.history.clone();
                         ui.collapsing(format!("История ({})", history.len()), |ui| {
+                            if history.is_empty() {
+                                ui.label(egui::RichText::new("Недавно посещённые страницы появятся здесь.")
+                                    .size(11.0).color(egui::Color32::from_rgb(161, 172, 186)));
+                            }
                             for address in history.iter().take(20) {
                                 let label = address.chars().take(30).collect::<String>();
-                                if ui.small_button(label).clicked() {
+                                if ui.add_sized([ui.available_width(), 28.0], egui::Button::new(
+                                    egui::RichText::new(format!("◷  {label}")).size(11.0)
+                                ).fill(egui::Color32::from_rgb(39, 46, 56)).rounding(egui::Rounding::same(7.0))).on_hover_text(address).clicked() {
                                     self.address_input = address.clone();
                                     self.navigate();
                                 }
@@ -1603,20 +1609,29 @@ impl eframe::App for ObscuraApp {
                                 ui.small("Здесь появятся файлы, загруженные со страниц.");
                             }
                             for download in downloads.iter().take(12) {
-                                ui.horizontal(|ui| {
-                                    let label = download.filename.chars().take(18).collect::<String>();
-                                    ui.label(label).on_hover_text(&download.path);
-                                    ui.small(format_download_size(download.size));
-                                    if ui
-                                        .small_button("↗")
-                                        .on_hover_text("Показать файл в папке")
-                                        .clicked()
-                                    {
-                                        if let Err(error) = reveal_download(&download.path) {
-                                            self.status = error;
-                                        }
-                                    }
-                                });
+                                egui::Frame::default()
+                                    .fill(egui::Color32::from_rgb(39, 46, 56))
+                                    .rounding(egui::Rounding::same(8.0))
+                                    .inner_margin(egui::Margin::symmetric(8.0, 5.0))
+                                    .show(ui, |ui| {
+                                        ui.horizontal(|ui| {
+                                            ui.label(egui::RichText::new("↓").color(egui::Color32::from_rgb(85, 197, 176)));
+                                            ui.vertical(|ui| {
+                                                ui.label(egui::RichText::new(download.filename.chars().take(22).collect::<String>())
+                                                    .size(10.5).strong().color(egui::Color32::from_rgb(241, 244, 248)))
+                                                    .on_hover_text(&download.path);
+                                                ui.label(egui::RichText::new(format_download_size(download.size))
+                                                    .size(9.0).color(egui::Color32::from_rgb(161, 172, 186)));
+                                            });
+                                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                                if ui.small_button("↗").on_hover_text("Показать файл в папке").clicked() {
+                                                    if let Err(error) = reveal_download(&download.path) {
+                                                        self.status = error;
+                                                    }
+                                                }
+                                            });
+                                        });
+                                    });
                             }
                             if ui.button("Открыть папку загрузок").clicked() {
                                 match download_directory() {
