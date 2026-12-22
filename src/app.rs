@@ -1904,7 +1904,7 @@ impl eframe::App for ObscuraApp {
                                     ui.add_space(18.0);
                                     let mark_rect = ui.allocate_space(egui::vec2(64.0, 64.0)).1;
                                     ui.painter().circle_filled(mark_rect.center(), 30.0, egui::Color32::from_rgb(32, 37, 45));
-                                    ui.painter().circle_stroke(mark_rect.center(), 30.0, egui::Stroke::new(1.0, border));
+                                    ui.painter().circle_stroke(mark_rect.center(), 30.0, egui::Stroke::new(1.0_f32, border));
                                     ui.painter().text(mark_rect.center(), egui::Align2::CENTER_CENTER, "◈", egui::FontId::proportional(27.0), accent);
                                     ui.add_space(12.0);
                                     ui.label(
