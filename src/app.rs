@@ -2065,19 +2065,38 @@ impl eframe::App for ObscuraApp {
                                             egui::vec2(card_width, 124.0),
                                             egui::Sense::click(),
                                         );
-                                        let fill = if response.hovered() { surface_hover } else { surface };
+                                        let highlighted = response.hovered() || response.has_focus();
+                                        let fill = if highlighted { surface_hover } else { surface };
                                         ui.painter().rect_filled(rect, egui::Rounding::same(13.0), fill);
                                         ui.painter().rect_stroke(
                                             rect,
                                             egui::Rounding::same(13.0),
-                                            egui::Stroke::new(1.0_f32, if response.hovered() { accent } else { border }),
+                                            egui::Stroke::new(1.0_f32, if highlighted { accent } else { border }),
+                                        );
+                                        let icon_center = rect.left_top() + egui::vec2(31.0, 31.0);
+                                        ui.painter().circle_filled(
+                                            icon_center,
+                                            16.0,
+                                            if highlighted { egui::Color32::from_rgb(39, 70, 66) } else { egui::Color32::from_rgb(45, 53, 64) },
+                                        );
+                                        ui.painter().circle_stroke(
+                                            icon_center,
+                                            16.0,
+                                            egui::Stroke::new(1.0_f32, if highlighted { accent } else { border }),
                                         );
                                         ui.painter().text(
-                                            rect.left_top() + egui::vec2(16.0, 18.0),
-                                            egui::Align2::LEFT_TOP,
+                                            icon_center,
+                                            egui::Align2::CENTER_CENTER,
                                             letter,
-                                            egui::FontId::proportional(20.0),
+                                            egui::FontId::proportional(17.0),
                                             accent,
+                                        );
+                                        ui.painter().text(
+                                            rect.right_bottom() - egui::vec2(15.0, 13.0),
+                                            egui::Align2::RIGHT_BOTTOM,
+                                            "↗",
+                                            egui::FontId::proportional(13.0),
+                                            if highlighted { accent } else { muted },
                                         );
                                         ui.painter().text(
                                             rect.left_bottom() + egui::vec2(16.0, -38.0),
