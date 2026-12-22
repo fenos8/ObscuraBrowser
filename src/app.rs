@@ -1829,6 +1829,14 @@ impl eframe::App for ObscuraApp {
                                 ui.vertical_centered(|ui| {
                                     ui.add_space(10.0);
                                     ui.label(
+                                        egui::RichText::new("A CALMER PLACE TO START")
+                                            .size(11.0)
+                                            .strong()
+                                            .extra_letter_spacing(1.6)
+                                            .color(accent),
+                                    );
+                                    ui.add_space(12.0);
+                                    ui.label(
                                         egui::RichText::new("A quieter way to browse.")
                                             .size(36.0)
                                             .strong()
@@ -1972,18 +1980,33 @@ impl eframe::App for ObscuraApp {
                                 });
 
                                 let recent = self.history.iter().take(5).cloned().collect::<Vec<_>>();
-                                if !recent.is_empty() {
-                                    ui.add_space(32.0);
-                                    ui.horizontal(|ui| {
-                                        ui.label(
-                                            egui::RichText::new("RECENTLY VISITED")
-                                                .size(10.0)
-                                                .strong()
-                                                .extra_letter_spacing(1.1)
-                                                .color(muted),
-                                        );
+                                ui.add_space(34.0);
+                                ui.horizontal(|ui| {
+                                    ui.label(
+                                        egui::RichText::new("RECENTLY VISITED")
+                                            .size(10.0)
+                                            .strong()
+                                            .extra_letter_spacing(1.1)
+                                            .color(muted),
+                                    );
+                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                        if ui.small_button("VIEW HISTORY").clicked() {
+                                            self.sidebar_open = true;
+                                        }
                                     });
-                                    ui.add_space(10.0);
+                                });
+                                ui.add_space(10.0);
+                                if recent.is_empty() {
+                                    egui::Frame::default()
+                                        .fill(surface)
+                                        .stroke(egui::Stroke::new(1.0_f32, border))
+                                        .rounding(egui::Rounding::same(12.0))
+                                        .inner_margin(egui::Margin::symmetric(18.0, 20.0))
+                                        .show(ui, |ui| {
+                                            ui.label(egui::RichText::new("Your recent pages will appear here.")
+                                                .size(12.0).color(muted));
+                                        });
+                                } else {
                                     ui.horizontal_wrapped(|ui| {
                                         for address in recent {
                                             let label = address
