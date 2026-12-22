@@ -1148,7 +1148,7 @@ impl eframe::App for ObscuraApp {
             });
         }
 
-        let sidebar_width = if self.compact_mode { ctx.animate_value_with_time(egui::Id::new("zen-compact-sidebar-width"), if self.sidebar_open { 220.0 } else { 56.0 }, 0.18) } else { 220.0 };
+        let sidebar_width = if self.compact_mode { ctx.animate_value_with_time(egui::Id::new("zen-compact-sidebar-width"), if self.sidebar_open { 204.0 } else { 56.0 }, 0.18) } else { 220.0 };
 
         if !self.sidebar_open && !self.compact_mode {
         let rail_panel = if self.sidebar_right { egui::SidePanel::right("navigation_rail") } else { egui::SidePanel::left("navigation_rail") };
@@ -1206,20 +1206,20 @@ impl eframe::App for ObscuraApp {
 
         if self.sidebar_open || self.compact_mode {
             let mut sidebar = if self.sidebar_right {
-                if self.compact_mode { egui::SidePanel::right("sidebar").exact_width(sidebar_width) } else { egui::SidePanel::right("sidebar").default_width(220.0) }
+                if self.compact_mode { egui::SidePanel::right("sidebar").exact_width(sidebar_width) } else { egui::SidePanel::right("sidebar").default_width(204.0) }
             } else if self.compact_mode {
                 egui::SidePanel::left("sidebar").exact_width(sidebar_width)
             } else {
-                egui::SidePanel::left("sidebar").default_width(220.0)
+                egui::SidePanel::left("sidebar").default_width(204.0)
             };
             sidebar = sidebar.resizable(!self.compact_mode);
             sidebar
                 .frame(
                     egui::Frame::default()
                         .fill(egui::Color32::from_rgb(32, 37, 45))
-                        .inner_margin(egui::Margin::same(10.0)),
+                        .inner_margin(egui::Margin::same(8.0)),
                 )
-                .width_range(if self.compact_mode { 56.0..=220.0 } else { 190.0..=280.0 })
+                .width_range(if self.compact_mode { 56.0..=204.0 } else { 176.0..=244.0 })
                 .show(ctx, |ui| {
                     if self.compact_mode && !self.sidebar_open {
                         ui.vertical_centered(|ui| {
@@ -2164,7 +2164,7 @@ impl eframe::App for ObscuraApp {
             egui::Window::new("Настройки")
                 .resizable(true)
                 .collapsible(false)
-                .default_width(580.0)
+                .default_width(520.0)
                 .frame(
                     egui::Frame::default()
                         .fill(egui::Color32::from_rgb(32, 37, 45))
@@ -2173,7 +2173,7 @@ impl eframe::App for ObscuraApp {
                             egui::Color32::from_rgb(52, 61, 73),
                         ))
                         .rounding(egui::Rounding::same(16.0))
-                        .inner_margin(egui::Margin::same(16.0)),
+                        .inner_margin(egui::Margin::same(14.0)),
                 )
                 .open(&mut self.settings_open)
                 .show(ctx, |ui| {
