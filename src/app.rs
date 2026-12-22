@@ -2112,7 +2112,9 @@ impl eframe::App for ObscuraApp {
         });
 
         if self.quick_access_edit_open {
-            egui::Window::new("Edit quick access").resizable(false).collapsible(false).default_width(460.0).open(&mut self.quick_access_edit_open).show(ctx, |ui| {
+            let mut editor_open = self.quick_access_edit_open;
+            let mut close_editor = false;
+            egui::Window::new("Edit quick access").resizable(false).collapsible(false).default_width(460.0).open(&mut editor_open).show(ctx, |ui| {
                 ui.label("Set the four destinations shown on your start page.");
                 let labels = ["GitHub", "Figma", "Documentation", "Reading list"];
                 for (index, label) in labels.iter().enumerate() {
@@ -2125,7 +2127,7 @@ impl eframe::App for ObscuraApp {
                         if let Some(urls) = normalized {
                             self.quick_access_urls = urls;
                             if let Some(storage) = &self.storage { let _ = storage.set_setting("quick_access_urls", &self.quick_access_urls.join("|")); }
-                            self.quick_access_edit_open = false;
+                            close_editor = true;
                             self.status = "Quick access destinations saved.".to_owned();
                         } else { self.status = "Enter a valid address in all four fields.".to_owned(); }
                     }
@@ -2134,6 +2136,7 @@ impl eframe::App for ObscuraApp {
                     }
                 });
             });
+            self.quick_access_edit_open = editor_open && !close_editor;
         }
 
         if self.settings_open {
