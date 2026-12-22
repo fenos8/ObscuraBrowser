@@ -1357,7 +1357,9 @@ impl eframe::App for ObscuraApp {
                             });
                             ui.add_space(9.0);
                         }
-                        ui.add_space(7.0);
+                        ui.add_space(10.0);
+                        ui.separator();
+                        ui.add_space(8.0);
                         let mut tab_to_close = None;
                         let mut close_others_in_workspace = None;
                         for pinned_section in [true, false] {
@@ -1375,12 +1377,19 @@ impl eframe::App for ObscuraApp {
                             if visible_indices.is_empty() {
                                 continue;
                             }
-                            ui.label(
-                                egui::RichText::new(if pinned_section { "ЗАКРЕПЛЁННЫЕ" } else { "ВКЛАДКИ" })
-                                    .size(9.0)
-                                    .strong()
-                                    .color(egui::Color32::from_rgb(161, 172, 186)),
-                            );
+                            ui.horizontal(|ui| {
+                                ui.label(
+                                    egui::RichText::new(if pinned_section { "ЗАКРЕПЛЁННЫЕ" } else { "ВКЛАДКИ" })
+                                        .size(9.0)
+                                        .strong()
+                                        .color(egui::Color32::from_rgb(161, 172, 186)),
+                                );
+                                ui.label(
+                                    egui::RichText::new(format!("{}", visible_indices.len()))
+                                        .size(9.0)
+                                        .color(egui::Color32::from_rgb(125, 137, 151)),
+                                );
+                            });
                             if pinned_section {
                                 ui.horizontal_wrapped(|ui| {
                                     for index in visible_indices {
