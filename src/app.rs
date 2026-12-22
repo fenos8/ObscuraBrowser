@@ -912,7 +912,7 @@ impl eframe::App for ObscuraApp {
                 input.modifiers.ctrl && input.key_pressed(egui::Key::K),
             )
         });
-        if shortcuts.0 || shortcuts.14 {
+        if shortcuts.0 || shortcuts.13 {
             self.address_focus = true;
         }
         if shortcuts.1 {
