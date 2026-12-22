@@ -89,7 +89,7 @@ impl ObscuraApp {
         style.visuals.faint_bg_color = elevated;
         style.visuals.override_text_color = Some(primary);
         style.visuals.selection.bg_fill = egui::Color32::from_rgb(39, 70, 66);
-        style.visuals.selection.stroke = egui::Stroke::new(1.0_f32, accent);
+        style.visuals.selection.stroke = egui::Stroke::new(2.0_f32, accent);
         style.visuals.window_stroke = egui::Stroke::new(1.0_f32, border);
         style.visuals.widgets.noninteractive.bg_fill = panel;
         style.visuals.widgets.noninteractive.rounding = egui::Rounding::same(9.0);
@@ -110,7 +110,7 @@ impl ObscuraApp {
         style.visuals.window_rounding = egui::Rounding::same(14.0);
         style.visuals.hyperlink_color = warm;
         style.visuals.warn_fg_color = warm;
-        style.spacing.item_spacing = egui::vec2(7.0, 7.0);
+        style.spacing.item_spacing = egui::vec2(8.0, 8.0);
         style.spacing.button_padding = egui::vec2(9.0, 5.0);
         style.spacing.interact_size = egui::vec2(34.0, 32.0);
         style.spacing.text_edit_width = 220.0;
@@ -846,7 +846,7 @@ impl eframe::App for ObscuraApp {
         let accent = egui::Color32::from_rgb(85, 197, 176);
         visuals.panel_fill = base;
         visuals.window_fill = panel;
-        visuals.extreme_bg_color = egui::Color32::from_rgb(19, 22, 27);
+        visuals.extreme_bg_color = base;
         visuals.faint_bg_color = elevated;
         visuals.selection.bg_fill = egui::Color32::from_rgb(39, 70, 66);
         visuals.selection.stroke = egui::Stroke::new(1.0_f32, accent);
@@ -871,7 +871,7 @@ impl eframe::App for ObscuraApp {
         visuals.hyperlink_color = accent;
         ctx.set_visuals(visuals);
         ctx.style_mut(|style| {
-            style.spacing.item_spacing = egui::vec2(6.0, 6.0);
+            style.spacing.item_spacing = egui::vec2(8.0, 8.0);
             style.spacing.button_padding = egui::vec2(8.0, 5.0);
             style.visuals.window_rounding = egui::Rounding::same(16.0);
         });
@@ -1953,7 +1953,7 @@ impl eframe::App for ObscuraApp {
                                             let search = ui.add(
                                                 egui::TextEdit::singleline(&mut self.address_input)
                                                     .font(egui::FontId::new(14.0, egui::FontFamily::Monospace))
-                                                    .hint_text("Search or enter address")
+                                                    .hint_text("Search the web or enter an address")
                                                     .desired_width((ui.available_width() - 62.0).max(160.0))
                                                     .margin(egui::vec2(4.0, 10.0))
                                                     .frame(false),
