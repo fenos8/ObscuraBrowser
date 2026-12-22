@@ -2301,8 +2301,11 @@ impl eframe::App for ObscuraApp {
                         .inner_margin(egui::Margin::same(13.0))
                         .show(ui, |ui| {
                             ui.label(egui::RichText::new("РАСПОЛОЖЕНИЕ И ИНТЕРФЕЙС")
-                                .size(9.0).strong().color(egui::Color32::from_rgb(85, 197, 176)));
-                            ui.add_space(7.0);
+                                .size(10.0).strong().color(egui::Color32::from_rgb(85, 197, 176)));
+                            ui.add_space(3.0);
+                            ui.label(egui::RichText::new("Выбери расположение панели и поведение компактного режима.")
+                                .size(11.0).color(egui::Color32::from_rgb(161, 172, 186)));
+                            ui.add_space(9.0);
                             if ui.checkbox(&mut self.sidebar_right, "Разместить боковую панель справа").changed() {
                         if let Some(storage) = &self.storage {
                             let _ = storage.set_setting("sidebar_right", if self.sidebar_right { "true" } else { "false" });
@@ -2315,6 +2318,11 @@ impl eframe::App for ObscuraApp {
                             }
                         });
                     ui.add_space(10.0);
+                    ui.horizontal(|ui| {
+                        ui.label(egui::RichText::new("Изменения применяются к текущему профилю браузера.")
+                            .size(10.0).color(egui::Color32::from_rgb(125, 137, 151)));
+                    });
+                    ui.add_space(5.0);
                     ui.horizontal(|ui| {
                         if ui
                             .add_sized(
