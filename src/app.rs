@@ -115,26 +115,29 @@ impl ObscuraApp {
         style.spacing.interact_size = egui::vec2(34.0, 32.0);
         style.spacing.text_edit_width = 220.0;
         style.spacing.window_margin = egui::Margin::same(18.0);
-        // Load the Windows symbol font as a fallback: egui's bundled font does not
-        // contain several navigation glyphs used by the browser chrome.
+        // Bundle the exact type families from the Figma design so the UI does
+        // not depend on fonts installed on the user's machine.
+        let mut fonts = egui::FontDefinitions::default();
+        fonts.font_data.insert(
+            "obscura_inter".to_owned(),
+            egui::FontData::from_static(include_bytes!("../assets/fonts/InterVariable.ttf")),
+        );
+        fonts.font_data.insert(
+            "obscura_jetbrains".to_owned(),
+            egui::FontData::from_static(include_bytes!("../assets/fonts/JetBrainsMonoVariable.ttf")),
+        );
+        fonts.families.entry(egui::FontFamily::Proportional).or_default().insert(0, "obscura_inter".to_owned());
+        fonts.families.entry(egui::FontFamily::Monospace).or_default().insert(0, "obscura_jetbrains".to_owned());
+        // Keep a symbol fallback after the bundled text fonts for browser icons.
         if let Ok(symbol_font) = std::fs::read(r"C:\Windows\Fonts\seguisym.ttf") {
-            let mut fonts = egui::FontDefinitions::default();
             fonts.font_data.insert(
                 "obscura_symbols".to_owned(),
                 egui::FontData::from_owned(symbol_font),
             );
-            fonts
-                .families
-                .entry(egui::FontFamily::Proportional)
-                .or_default()
-                .push("obscura_symbols".to_owned());
-            fonts
-                .families
-                .entry(egui::FontFamily::Monospace)
-                .or_default()
-                .push("obscura_symbols".to_owned());
-            cc.egui_ctx.set_fonts(fonts);
+            fonts.families.entry(egui::FontFamily::Proportional).or_default().push("obscura_symbols".to_owned());
+            fonts.families.entry(egui::FontFamily::Monospace).or_default().push("obscura_symbols".to_owned());
         }
+        cc.egui_ctx.set_fonts(fonts);
         cc.egui_ctx.set_style(style);
 
         let mut storage_error = None;
@@ -1098,6 +1101,7 @@ impl eframe::App for ObscuraApp {
                                 );
                                 let address = ui.add(
                                     egui::TextEdit::singleline(&mut self.address_input)
+                                        .font(egui::FontId::new(13.0, egui::FontFamily::Monospace))
                                         .hint_text("Search or enter address")
                                         .desired_width((ui.available_width() - 62.0).max(110.0))
                                         .margin(egui::vec2(5.0, 7.0))
@@ -1937,6 +1941,7 @@ impl eframe::App for ObscuraApp {
                                             );
                                             let search = ui.add(
                                                 egui::TextEdit::singleline(&mut self.address_input)
+                                                    .font(egui::FontId::new(14.0, egui::FontFamily::Monospace))
                                                     .hint_text("Search or enter address")
                                                     .desired_width((ui.available_width() - 62.0).max(160.0))
                                                     .margin(egui::vec2(4.0, 10.0))
