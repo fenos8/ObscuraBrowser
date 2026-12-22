@@ -2261,16 +2261,26 @@ impl eframe::App for ObscuraApp {
                                 });
                         });
                     ui.add_space(10.0);
-                    if ui.checkbox(&mut self.sidebar_right, "Разместить боковую панель справа").changed() {
+                    egui::Frame::default()
+                        .fill(egui::Color32::from_rgb(32, 37, 45))
+                        .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(52, 61, 73)))
+                        .rounding(egui::Rounding::same(13.0))
+                        .inner_margin(egui::Margin::same(13.0))
+                        .show(ui, |ui| {
+                            ui.label(egui::RichText::new("РАСПОЛОЖЕНИЕ И ИНТЕРФЕЙС")
+                                .size(9.0).strong().color(egui::Color32::from_rgb(85, 197, 176)));
+                            ui.add_space(7.0);
+                            if ui.checkbox(&mut self.sidebar_right, "Разместить боковую панель справа").changed() {
                         if let Some(storage) = &self.storage {
                             let _ = storage.set_setting("sidebar_right", if self.sidebar_right { "true" } else { "false" });
                         }
                     }
-                    if ui.checkbox(&mut self.compact_hide_toolbar, "Скрывать панель инструментов в компактном режиме").changed() {
-                        if let Some(storage) = &self.storage {
-                            let _ = storage.set_setting("compact_hide_toolbar", if self.compact_hide_toolbar { "true" } else { "false" });
-                        }
-                    }
+                            if ui.checkbox(&mut self.compact_hide_toolbar, "Скрывать панель инструментов в компактном режиме").changed() {
+                                if let Some(storage) = &self.storage {
+                                    let _ = storage.set_setting("compact_hide_toolbar", if self.compact_hide_toolbar { "true" } else { "false" });
+                                }
+                            }
+                        });
                     ui.add_space(10.0);
                     ui.horizontal(|ui| {
                         if ui
