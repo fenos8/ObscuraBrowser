@@ -77,8 +77,8 @@ impl ObscuraApp {
         let border = egui::Color32::from_rgb(52, 61, 73); // muted bronze border
         let primary = egui::Color32::from_rgb(241, 244, 248); // #F1F4F8
         let secondary = egui::Color32::from_rgb(161, 172, 186); // warm muted text
-        let accent = egui::Color32::from_rgb(85, 197, 176); // champagne gold
-        let warm = egui::Color32::from_rgb(161, 172, 186); // soft gold
+        let accent = egui::Color32::from_rgb(85, 197, 176); // #55C5B0
+        let warm = egui::Color32::from_rgb(161, 172, 186); // muted text
         style.visuals.dark_mode = true;
         style.visuals.window_fill = egui::Color32::from_rgb(23, 26, 32);
         style.visuals.window_stroke = egui::Stroke::new(1.2_f32, border);
@@ -234,7 +234,7 @@ impl ObscuraApp {
             home_url,
             search_provider,
             settings_open: false,
-            sidebar_open: true,
+            sidebar_open: false,
             sidebar_right,
             compact_mode,
             compact_hide_toolbar,
@@ -1008,7 +1008,7 @@ impl eframe::App for ObscuraApp {
 
         egui::TopBottomPanel::top("obscura_tab_strip")
             .exact_height(44.0)
-            .frame(egui::Frame::default().fill(egui::Color32::from_rgb(23, 26, 32)).inner_margin(egui::Margin::symmetric(12.0, 5.0)))
+            .frame(egui::Frame::default().fill(egui::Color32::from_rgb(23, 26, 32)).inner_margin(egui::Margin::symmetric(80.0, 5.0)))
             .show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
                     let visible = self.tabs.iter().enumerate().filter(|(_, tab)| tab.workspace == self.active_workspace).map(|(i, _)| i).collect::<Vec<_>>();
@@ -1034,10 +1034,11 @@ impl eframe::App for ObscuraApp {
         let show_toolbar = !self.compact_mode || !self.compact_hide_toolbar || ctx.pointer_hover_pos().is_some_and(|pos| pos.y <= 56.0);
         if show_toolbar {
         egui::TopBottomPanel::top("browser_chrome")
+            .exact_height(64.0)
             .frame(
                 egui::Frame::default()
                     .fill(egui::Color32::from_rgb(32, 37, 45))
-                    .inner_margin(egui::Margin::symmetric(12.0, 7.0)),
+                    .inner_margin(egui::Margin::symmetric(80.0, 10.0)),
             )
             .show(ctx, |ui| {
                 ui.add_space(4.0);
@@ -1077,7 +1078,7 @@ impl eframe::App for ObscuraApp {
                         .rounding(egui::Rounding::same(17.0))
                         .inner_margin(egui::Margin::symmetric(13.0, 5.0))
                         .show(ui, |ui| {
-                            ui.set_min_height(34.0);
+                            ui.set_min_height(40.0);
                             ui.horizontal(|ui| {
                                 ui.label(
                                     egui::RichText::new("⌕")
@@ -1873,8 +1874,8 @@ impl eframe::App for ObscuraApp {
                 egui::ScrollArea::vertical()
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
-                        let content_width = ui.available_width().min(820.0);
-                        ui.add_space(58.0);
+                        let content_width = ui.available_width().min(712.0);
+                        ui.add_space(64.0);
                         ui.with_layout(egui::Layout::top_down(egui::Align::Center), |ui| {
                             ui.allocate_ui_with_layout(
                                 egui::vec2(content_width, ui.available_height()),
@@ -1889,6 +1890,11 @@ impl eframe::App for ObscuraApp {
                                             .extra_letter_spacing(1.6)
                                             .color(accent),
                                     );
+                                    ui.add_space(18.0);
+                                    let mark_rect = ui.allocate_space(egui::vec2(64.0, 64.0)).1;
+                                    ui.painter().circle_filled(mark_rect.center(), 30.0, egui::Color32::from_rgb(32, 37, 45));
+                                    ui.painter().circle_stroke(mark_rect.center(), 30.0, egui::Stroke::new(1.0, border));
+                                    ui.painter().text(mark_rect.center(), egui::Align2::CENTER_CENTER, "◈", egui::FontId::proportional(27.0), accent);
                                     ui.add_space(12.0);
                                     ui.label(
                                         egui::RichText::new("A quieter way to browse.")
@@ -1934,6 +1940,8 @@ impl eframe::App for ObscuraApp {
                                             {
                                                 self.navigate();
                                             }
+                                            ui.add_space(6.0);
+                                            ui.label(egui::RichText::new("CTRL  K").size(9.0).strong().color(muted));
                                             if ui.add_sized(
                                                 [38.0, 36.0],
                                                 egui::Button::new(
