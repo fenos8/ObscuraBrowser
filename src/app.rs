@@ -897,7 +897,6 @@ impl eframe::App for ObscuraApp {
         let shortcuts = ctx.input(|input| {
             (
                 input.modifiers.ctrl && input.key_pressed(egui::Key::L),
-                input.modifiers.ctrl && input.key_pressed(egui::Key::K),
                 input.modifiers.ctrl && input.key_pressed(egui::Key::T),
                 input.modifiers.ctrl && input.key_pressed(egui::Key::W),
                 input.modifiers.ctrl && input.key_pressed(egui::Key::R),
@@ -910,9 +909,10 @@ impl eframe::App for ObscuraApp {
                 input.modifiers.ctrl && input.key_pressed(egui::Key::Num3),
                 input.modifiers.ctrl && input.key_pressed(egui::Key::Num4),
                 input.modifiers.ctrl && input.key_pressed(egui::Key::D),
+                input.modifiers.ctrl && input.key_pressed(egui::Key::K),
             )
         });
-        if shortcuts.0 || shortcuts.13 {
+        if shortcuts.0 || shortcuts.14 {
             self.address_focus = true;
         }
         if shortcuts.1 {
