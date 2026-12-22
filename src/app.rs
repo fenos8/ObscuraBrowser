@@ -1179,7 +1179,7 @@ impl eframe::App for ObscuraApp {
                         )
                         .on_hover_text(hint)
                     };
-                    if nav_button(ui, "⌂", "Домашняя страница", false).clicked() {
+                    if nav_button(ui, "⌂", "Домашняя страница", self.page_textures.get(&self.active_tab).is_none()).clicked() {
                         self.address_input = self.home_url.clone();
                         self.navigate();
                     }
