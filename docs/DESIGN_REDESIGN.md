@@ -1,38 +1,47 @@
-# Obscura interface redesign
+# Obscura — Figma Deep Graphite implementation
 
-## Direction
+## Source of truth
 
-The redesign uses Zen Browser as the primary reference for calm, compact browser chrome and Floorp as a reference for the browser library/sidebar. The goal is to borrow interaction patterns and layout principles, not to transplant Firefox-specific code.
+The implementation target is the user-authored Figma file:
+`Obscura Browser — Deep Graphite UI Concept`, root frame `0:1`.
 
-## Design principles
+Primary desktop frame: `Obscura Browser — Start` (`4:297`, 1440 × 900).
+Foundation frame: `Deep Graphite — Design foundations` (`4:411`, 960 × 920).
 
-- Content-first: the active page gets the largest uninterrupted area.
-- Compact chrome: tabs occupy one restrained row; navigation and address controls occupy a second row.
-- Quiet surfaces: graphite/slate backgrounds, low-contrast borders, restrained lavender accent, and clear text hierarchy.
-- Useful sidebar: bookmarks, history, downloads, notes, and engine state live in one predictable place.
-- Consistency: one spacing scale, one corner-radius family, and consistent control heights.
-- Responsive layout: no fixed-width content should push controls outside a normal desktop window.
+This document describes the intended implementation. It does not claim pixel-perfect validation until a Windows screenshot has been compared with the source frame.
 
-## Reference projects and licensing
+## Design tokens
 
-- Zen Browser: https://github.com/zen-browser/desktop — MPL-2.0.
-- Floorp: https://github.com/Floorp-Projects/Floorp — MPL-2.0.
-- Nebula Browser: https://github.com/memirusta/Nebula-Browser — GPL-3.0; reference only, not a source-code dependency.
+| Token | Value |
+|---|---|
+| Base | `#171A20` |
+| Panel | `#20252D` |
+| Elevated | `#272E38` |
+| Border | `#343D49` |
+| Text | `#F1F4F8` |
+| Muted | `#A1ACBA` |
+| Accent | `#55C5B0` |
 
-ObscuraBrowser remains its own Rust/egui application. This document records visual and interaction references; it does not imply that source code from these projects has been copied.
+Typography: Inter Semi Bold for interface hierarchy; JetBrains Mono for address and technical labels. Both families are bundled with the application under SIL Open Font License 1.1; their license texts are in `assets/fonts`.
 
-## Redesign passes
+Type scale: display 36/44, heading 24/32, body 14/22, label 12/16.
 
-1. Replace the previous warm-brown palette with a restrained slate palette and lavender accent; compact the top-left brand block to give tabs more room.
-2. Refine the tab strip, address/navigation row, and library sidebar spacing and active states.
-3. Rebuild the start page hierarchy and quick-access cards.
-4. Align settings, dialogs, status indicators, and empty states with the same design system.
-5. Run Windows CI and inspect screenshots at common desktop sizes before considering the redesign complete.
+Spacing: 8 px base unit; 8/16/24/32 px rhythm; 12 columns, 24 px gutters, 80 px outer margins.
+
+Chrome: titlebar 40 px, tabs 44 px, toolbar 64 px, navigation rail 72 px. Icon targets 40 × 40 px. Control radii 10–14 px. Keyboard focus uses the accent color.
+
+## Start frame structure
+
+1. Custom 40 px titlebar with brand, protection status and native window controls.
+2. 44 px horizontal tab strip, selected tab 218 × 34 px, new-tab action.
+3. 64 px toolbar with navigation, flexible address field, bookmark, downloads and settings.
+4. 72 px navigation rail for home, bookmarks, history, downloads and settings.
+5. Centered start page with eyebrow, mark, headline, description, 712 px search field, four quick-access cards, recent pages and privacy footer.
+
+Quick-access destinations are user-editable and persisted in local browser settings. Navigation, session, bookmarks, history, downloads and CDP rendering remain part of the existing browser shell.
 
 ## Validation
 
-- `cargo fmt --all -- --check`
-- `cargo check --all-targets --target x86_64-pc-windows-msvc`
-- `cargo test --all-targets --target x86_64-pc-windows-msvc`
-- `cargo clippy --all-targets --target x86_64-pc-windows-msvc -- -D warnings`
-- Manual Windows review at 1280×800 and 1600×900, plus a smaller window to catch clipping.
+Required automated checks are defined in `.github/workflows/ci.yml`: formatting, Windows target check, tests, Clippy, runtime verification, CDP/rendering smoke test, release build and package.
+
+Visual QA is still required on Windows at 1440 × 900, 1280 × 800 and a narrower window. Compare spacing, text metrics, clipping, focus/hover/pressed/disabled states and real browser content before calling the transfer complete.
