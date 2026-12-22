@@ -8,7 +8,7 @@ The implementation target is the user-authored Figma file:
 Primary desktop frame: `Obscura Browser — Start` (`4:297`, 1440 × 900).
 Foundation frame: `Deep Graphite — Design foundations` (`4:411`, 960 × 920).
 
-This document describes the intended implementation. It does not claim pixel-perfect validation until a Windows screenshot has been compared with the source frame.
+This document records the implemented visual direction and the remaining validation boundary. It does not claim pixel-perfect validation until a Windows screenshot has been compared with the source frame.
 
 ## Design tokens
 
@@ -38,7 +38,7 @@ Chrome: titlebar 40 px, tabs 44 px, toolbar 64 px, navigation rail 72 px. Icon t
 4. 72 px navigation rail for home, bookmarks, history, downloads and settings.
 5. Centered start page with eyebrow, mark, headline, description, 712 px search field, four quick-access cards, recent pages and privacy footer.
 
-Quick-access destinations are user-editable and persisted in local browser settings. Navigation, session, bookmarks, history, downloads and CDP rendering remain part of the existing browser shell.
+Quick-access destinations are user-editable and persisted in local browser settings. The Reading list shortcut opens the browser's saved-pages/bookmarks library rather than navigating to an unrelated placeholder website. Ctrl+K focuses the start-page search/address field. Navigation, session, bookmarks, history, downloads, workspaces and CDP rendering remain part of the existing browser shell.
 
 ## Validation
 
