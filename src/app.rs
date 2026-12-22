@@ -179,7 +179,7 @@ impl ObscuraApp {
         let sidebar_right = storage.as_ref().and_then(|storage| storage.setting("sidebar_right").ok().flatten()).as_deref() == Some("true");
         let active_workspace = storage.as_ref().and_then(|storage| storage.setting("active_workspace").ok().flatten()).and_then(|value| value.parse::<usize>().ok()).unwrap_or(0);
         let workspaces = storage.as_ref().and_then(|storage| storage.setting("workspaces").ok().flatten()).map(|value| value.split("\u{1f}").filter(|name| !name.trim().is_empty()).map(str::to_owned).collect::<Vec<_>>()).filter(|items| !items.is_empty()).unwrap_or_else(|| vec!["General".to_owned()]);
-        let quick_access_urls = storage.as_ref().and_then(|storage| storage.setting("quick_access_urls").ok().flatten()).map(|value| value.split('|').map(str::to_owned).collect::<Vec<_>>()).filter(|items| items.len() == 4).unwrap_or_else(|| vec!["https://github.com".to_owned(), "https://www.figma.com".to_owned(), "https://developer.mozilla.org".to_owned(), "https://www.wikipedia.org".to_owned()]);
+        let quick_access_urls = storage.as_ref().and_then(|storage| storage.setting("quick_access_urls").ok().flatten()).map(|value| value.split('|').map(str::to_owned).collect::<Vec<_>>()).filter(|items| items.len() == 4).unwrap_or_else(|| vec!["https://github.com".to_owned(), "https://www.figma.com".to_owned(), "https://developer.mozilla.org".to_owned(), "about:blank".to_owned()]);
         let home_url = storage
             .as_ref()
             .and_then(|storage| storage.setting("home_url").ok().flatten())
@@ -897,6 +897,7 @@ impl eframe::App for ObscuraApp {
         let shortcuts = ctx.input(|input| {
             (
                 input.modifiers.ctrl && input.key_pressed(egui::Key::L),
+                input.modifiers.ctrl && input.key_pressed(egui::Key::K),
                 input.modifiers.ctrl && input.key_pressed(egui::Key::T),
                 input.modifiers.ctrl && input.key_pressed(egui::Key::W),
                 input.modifiers.ctrl && input.key_pressed(egui::Key::R),
@@ -911,7 +912,7 @@ impl eframe::App for ObscuraApp {
                 input.modifiers.ctrl && input.key_pressed(egui::Key::D),
             )
         });
-        if shortcuts.0 {
+        if shortcuts.0 || shortcuts.13 {
             self.address_focus = true;
         }
         if shortcuts.1 {
@@ -1034,7 +1035,7 @@ impl eframe::App for ObscuraApp {
                         let title = if label.is_empty() || label == "about:blank" { "New tab".to_owned() } else { label };
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 0.0;
-                            let tab_width = if selected { 190.0 } else { 154.0 };
+                            let tab_width = if selected { 218.0 } else { 154.0 };
                             let response = ui.add_sized([tab_width, 34.0], egui::Button::new(
                                 egui::RichText::new(format!("◈  {title}")).size(11.5).color(if selected { egui::Color32::from_rgb(241,244,248) } else { egui::Color32::from_rgb(161,172,186) })
                             ).fill(if selected { egui::Color32::from_rgb(39,46,56) } else { egui::Color32::TRANSPARENT }).rounding(egui::Rounding::same(9.0)));
@@ -1857,6 +1858,7 @@ impl eframe::App for ObscuraApp {
                                 && matches!(
                                     key,
                                     egui::Key::L
+                                        | egui::Key::K
                                         | egui::Key::T
                                         | egui::Key::W
                                         | egui::Key::R
@@ -2042,8 +2044,13 @@ impl eframe::App for ObscuraApp {
                                             muted,
                                         );
                                         if response.clicked() {
-                                            self.address_input = self.quick_access_urls[action].clone();
-                                            self.navigate();
+                                            if action == 3 {
+                                                // Reading list reuses the browser's saved-pages library.
+                                                self.sidebar_open = true;
+                                            } else {
+                                                self.address_input = self.quick_access_urls[action].clone();
+                                                self.navigate();
+                                            }
                                         }
                                     }
                                 });
@@ -2143,7 +2150,7 @@ impl eframe::App for ObscuraApp {
                         } else { self.status = "Enter a valid address in all four fields.".to_owned(); }
                     }
                     if ui.button("Reset defaults").clicked() {
-                        self.quick_access_urls = vec!["https://github.com".to_owned(), "https://www.figma.com".to_owned(), "https://developer.mozilla.org".to_owned(), "https://www.wikipedia.org".to_owned()];
+                        self.quick_access_urls = vec!["https://github.com".to_owned(), "https://www.figma.com".to_owned(), "https://developer.mozilla.org".to_owned(), "about:blank".to_owned()];
                     }
                 });
             });
