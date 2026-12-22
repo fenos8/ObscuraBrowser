@@ -1901,7 +1901,7 @@ impl eframe::App for ObscuraApp {
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         let content_width = ui.available_width().min(712.0);
-                        ui.add_space(64.0);
+                        ui.add_space(100.0);
                         ui.with_layout(egui::Layout::top_down(egui::Align::Center), |ui| {
                             ui.allocate_ui_with_layout(
                                 egui::vec2(content_width, ui.available_height()),
@@ -1940,8 +1940,8 @@ impl eframe::App for ObscuraApp {
                                 egui::Frame::default()
                                     .fill(egui::Color32::from_rgb(32, 37, 45))
                                     .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(52, 61, 73)))
-                                    .rounding(egui::Rounding::same(19.0))
-                                    .inner_margin(egui::Margin::symmetric(18.0, 9.0))
+                                    .rounding(egui::Rounding::same(14.0))
+                                    .inner_margin(egui::Margin::symmetric(18.0, 3.0))
                                     .show(ui, |ui| {
                                         ui.set_min_height(54.0);
                                         ui.horizontal(|ui| {
