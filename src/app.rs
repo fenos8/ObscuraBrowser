@@ -1029,6 +1029,10 @@ impl eframe::App for ObscuraApp {
             .exact_height(40.0)
             .frame(egui::Frame::default().fill(egui::Color32::from_rgb(23, 26, 32)).inner_margin(egui::Margin::symmetric(16.0, 4.0)))
             .show(ctx, |ui| {
+                // Keep the tab strip usable when many tabs are open or the window is narrow.
+                egui::ScrollArea::horizontal()
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
                 ui.horizontal_centered(|ui| {
                     let visible = self.tabs.iter().enumerate().filter(|(_, tab)| tab.workspace == self.active_workspace).map(|(i, _)| i).collect::<Vec<_>>();
                     let mut close_tab_id = None;
@@ -1059,6 +1063,7 @@ impl eframe::App for ObscuraApp {
                         self.new_tab();
                     }
                 });
+                    });
             });
 
         let show_toolbar = !self.compact_mode || !self.compact_hide_toolbar || ctx.pointer_hover_pos().is_some_and(|pos| pos.y <= 56.0);
