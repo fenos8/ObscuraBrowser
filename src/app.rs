@@ -64,6 +64,8 @@ pub struct ObscuraApp {
     storage_error: Option<String>,
     recovery_backups: Vec<BackupInfo>,
     recovery_window_open: bool,
+    quick_access_edit_open: bool,
+    quick_access_urls: Vec<String>,
 }
 
 impl ObscuraApp {
@@ -174,6 +176,7 @@ impl ObscuraApp {
         let sidebar_right = storage.as_ref().and_then(|storage| storage.setting("sidebar_right").ok().flatten()).as_deref() == Some("true");
         let active_workspace = storage.as_ref().and_then(|storage| storage.setting("active_workspace").ok().flatten()).and_then(|value| value.parse::<usize>().ok()).unwrap_or(0);
         let workspaces = storage.as_ref().and_then(|storage| storage.setting("workspaces").ok().flatten()).map(|value| value.split("\u{1f}").filter(|name| !name.trim().is_empty()).map(str::to_owned).collect::<Vec<_>>()).filter(|items| !items.is_empty()).unwrap_or_else(|| vec!["General".to_owned()]);
+        let quick_access_urls = storage.as_ref().and_then(|storage| storage.setting("quick_access_urls").ok().flatten()).map(|value| value.split('|').map(str::to_owned).collect::<Vec<_>>()).filter(|items| items.len() == 4).unwrap_or_else(|| vec!["https://github.com".to_owned(), "https://www.figma.com".to_owned(), "https://developer.mozilla.org".to_owned(), "https://www.wikipedia.org".to_owned()]);
         let home_url = storage
             .as_ref()
             .and_then(|storage| storage.setting("home_url").ok().flatten())
@@ -249,6 +252,8 @@ impl ObscuraApp {
             storage_error,
             recovery_backups,
             recovery_window_open,
+            quick_access_edit_open: false,
+            quick_access_urls,
         }
     }
 
@@ -1967,27 +1972,21 @@ impl eframe::App for ObscuraApp {
                                             .extra_letter_spacing(1.2)
                                             .color(accent),
                                     );
-                                    ui.add_space(10.0);
-                                    ui.label(
-                                        egui::RichText::new("EDIT")
-                                            .size(11.0)
-                                            .color(muted),
-                                    );
+                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                        if ui.add(egui::Button::new(egui::RichText::new("EDIT").size(10.0).strong().color(muted)).fill(egui::Color32::TRANSPARENT).stroke(egui::Stroke::NONE)).clicked() {
+                                            self.quick_access_edit_open = true;
+                                        }
+                                    });
                                 });
                                 ui.add_space(13.0);
 
-                                let cards = [
-                                    ("GitHub", 0, "Code & projects", 0_u8),
-                                    ("Figma", 0, "Design workspace", 1_u8),
-                                    ("Documentation", 0, "Reference library", 2_u8),
-                                    ("Reading list", 0, "Saved for later", 3_u8),
-                                ];
+                                let cards = [("GitHub", "Code & projects", "G", 0_usize), ("Figma", "Design workspace", "F", 1_usize), ("Documentation", "Reference library", "D", 2_usize), ("Reading list", "Saved for later", "R", 3_usize)];
                                 let card_gap = 12.0;
                                 let columns = if content_width < 700.0 { 2.0 } else { 4.0 };
                                 let card_width = ((content_width - card_gap * (columns - 1.0)) / columns).clamp(150.0, 190.0);
                                 ui.horizontal_wrapped(|ui| {
                                     ui.spacing_mut().item_spacing = egui::vec2(card_gap, card_gap);
-                                    for (title, count, subtitle, action) in cards {
+                                    for (title, subtitle, letter, action) in cards {
                                         let (rect, response) = ui.allocate_exact_size(
                                             egui::vec2(card_width, 124.0),
                                             egui::Sense::click(),
@@ -2002,19 +2001,10 @@ impl eframe::App for ObscuraApp {
                                         ui.painter().text(
                                             rect.left_top() + egui::vec2(16.0, 18.0),
                                             egui::Align2::LEFT_TOP,
-                                            match action { 0 => "☆", 1 => "◷", 2 => "↓", _ => "⚙" },
+                                            letter,
                                             egui::FontId::proportional(20.0),
                                             accent,
                                         );
-                                        if count > 0 {
-                                            ui.painter().text(
-                                                rect.right_top() + egui::vec2(-16.0, 20.0),
-                                                egui::Align2::RIGHT_TOP,
-                                                count.to_string(),
-                                                egui::FontId::proportional(12.0),
-                                                muted,
-                                            );
-                                        }
                                         ui.painter().text(
                                             rect.left_bottom() + egui::vec2(16.0, -38.0),
                                             egui::Align2::LEFT_BOTTOM,
@@ -2030,12 +2020,7 @@ impl eframe::App for ObscuraApp {
                                             muted,
                                         );
                                         if response.clicked() {
-                                            self.address_input = match action {
-                                                0 => "https://github.com".to_owned(),
-                                                1 => "https://www.figma.com".to_owned(),
-                                                2 => "https://developer.mozilla.org".to_owned(),
-                                                _ => "https://www.wikipedia.org".to_owned(),
-                                            };
+                                            self.address_input = self.quick_access_urls[action].clone();
                                             self.navigate();
                                         }
                                     }
@@ -2114,6 +2099,31 @@ impl eframe::App for ObscuraApp {
                     });
             }
         });
+
+        if self.quick_access_edit_open {
+            egui::Window::new("Edit quick access").resizable(false).collapsible(false).default_width(460.0).open(&mut self.quick_access_edit_open).show(ctx, |ui| {
+                ui.label("Set the four destinations shown on your start page.");
+                let labels = ["GitHub", "Figma", "Documentation", "Reading list"];
+                for (index, label) in labels.iter().enumerate() {
+                    ui.label(egui::RichText::new(*label).strong().size(11.0));
+                    ui.add(egui::TextEdit::singleline(&mut self.quick_access_urls[index]).hint_text("https://example.com").desired_width(f32::INFINITY));
+                }
+                ui.horizontal(|ui| {
+                    if ui.button("Save changes").clicked() {
+                        let normalized = self.quick_access_urls.iter().map(|url| normalize_address(url, &self.search_provider)).collect::<Option<Vec<_>>>();
+                        if let Some(urls) = normalized {
+                            self.quick_access_urls = urls;
+                            if let Some(storage) = &self.storage { let _ = storage.set_setting("quick_access_urls", &self.quick_access_urls.join("|")); }
+                            self.quick_access_edit_open = false;
+                            self.status = "Quick access destinations saved.".to_owned();
+                        } else { self.status = "Enter a valid address in all four fields.".to_owned(); }
+                    }
+                    if ui.button("Reset defaults").clicked() {
+                        self.quick_access_urls = vec!["https://github.com".to_owned(), "https://www.figma.com".to_owned(), "https://developer.mozilla.org".to_owned(), "https://www.wikipedia.org".to_owned()];
+                    }
+                });
+            });
+        }
 
         if self.settings_open {
             let mut backup_feedback = None;
