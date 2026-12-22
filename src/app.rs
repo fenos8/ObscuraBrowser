@@ -995,7 +995,14 @@ impl eframe::App for ObscuraApp {
                     ui.add_space(10.0);
                     ui.label(egui::RichText::new("BROWSER").size(9.0).strong().color(egui::Color32::from_rgb(161, 172, 186)));
                     ui.add_space(12.0);
-                    ui.label(egui::RichText::new("●  Protection active").size(10.0).color(egui::Color32::from_rgb(85, 197, 176)));
+                    egui::Frame::default()
+                        .fill(egui::Color32::from_rgb(32, 49, 48))
+                        .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(52, 83, 78)))
+                        .rounding(egui::Rounding::same(12.0))
+                        .inner_margin(egui::Margin::symmetric(10.0, 4.0))
+                        .show(ui, |ui| {
+                            ui.label(egui::RichText::new("●  Protection active").size(10.0).color(egui::Color32::from_rgb(85, 197, 176)));
+                        });
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui.add_sized([34.0, 28.0], egui::Button::new(egui::RichText::new("×").size(17.0)).fill(egui::Color32::TRANSPARENT)).clicked() {
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
@@ -1021,7 +1028,7 @@ impl eframe::App for ObscuraApp {
                         let selected = index == self.active_tab;
                         let label = self.tabs[index].title.chars().take(22).collect::<String>();
                         let title = if label.is_empty() || label == "about:blank" { "New tab".to_owned() } else { label };
-                        let response = ui.add_sized([190.0, 32.0], egui::Button::new(
+                        let response = ui.add_sized([if selected { 218.0 } else { 180.0 }, 34.0], egui::Button::new(
                             egui::RichText::new(format!("◈  {title}")).size(11.5).color(if selected { egui::Color32::from_rgb(241,244,248) } else { egui::Color32::from_rgb(161,172,186) })
                         ).fill(if selected { egui::Color32::from_rgb(39,46,56) } else { egui::Color32::TRANSPARENT }).rounding(egui::Rounding::same(9.0)));
                         if response.clicked() {
@@ -1043,14 +1050,13 @@ impl eframe::App for ObscuraApp {
             .frame(
                 egui::Frame::default()
                     .fill(egui::Color32::from_rgb(32, 37, 45))
-                    .inner_margin(egui::Margin::symmetric(80.0, 10.0)),
+                    .inner_margin(egui::Margin::symmetric(80.0, 4.0)),
             )
             .show(ctx, |ui| {
-                ui.add_space(4.0);
                 ui.horizontal(|ui| {
                     let nav_button = |ui: &mut egui::Ui, glyph: &str, hint: &str| {
                         ui.add_sized(
-                            [32.0, 32.0],
+                            [40.0, 40.0],
                             egui::Button::new(
                                 egui::RichText::new(glyph)
                                     .size(18.0)
@@ -1081,9 +1087,9 @@ impl eframe::App for ObscuraApp {
                         .fill(egui::Color32::from_rgb(39, 46, 56))
                         .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(52, 61, 73)))
                         .rounding(egui::Rounding::same(17.0))
-                        .inner_margin(egui::Margin::symmetric(13.0, 5.0))
+                        .inner_margin(egui::Margin::symmetric(13.0, 1.0))
                         .show(ui, |ui| {
-                            ui.set_min_height(40.0);
+                            ui.set_min_height(38.0);
                             ui.horizontal(|ui| {
                                 ui.label(
                                     egui::RichText::new("⌕")
