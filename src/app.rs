@@ -56,15 +56,15 @@ impl ObscuraApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let mut style = (*cc.egui_ctx.style()).clone();
         style.visuals = egui::Visuals::dark();
-        // Obscura / Atelier — graphite surfaces with a restrained champagne accent.
+        // Obscura / Deep Graphite — compact surfaces with a restrained teal accent.
         let base = egui::Color32::from_rgb(14, 17, 22); // deep graphite
-        let panel = egui::Color32::from_rgb(23, 30, 39); // warm graphite
+        let panel = egui::Color32::from_rgb(23, 30, 39); // graphite panel
         let elevated = egui::Color32::from_rgb(31, 40, 50); // elevated charcoal
-        let border = egui::Color32::from_rgb(55, 69, 82); // muted bronze border
+        let border = egui::Color32::from_rgb(55, 69, 82); // cool slate border
         let primary = egui::Color32::from_rgb(239, 245, 248); // #F1F4F8
         let secondary = egui::Color32::from_rgb(154, 171, 184); // warm muted text
-        let accent = egui::Color32::from_rgb(101, 211, 198); // champagne gold
-        let warm = egui::Color32::from_rgb(148, 224, 216); // soft gold
+        let accent = egui::Color32::from_rgb(101, 211, 198); // cool teal accent
+        let warm = egui::Color32::from_rgb(148, 224, 216); // pale aqua highlight
         style.visuals.dark_mode = true;
         style.visuals.window_fill = egui::Color32::from_rgb(14, 17, 22);
         style.visuals.window_stroke = egui::Stroke::new(1.2_f32, border);
@@ -1603,7 +1603,7 @@ impl eframe::App for ObscuraApp {
                                                     egui::RichText::new("→")
                                                         .size(21.0)
                                                         .strong()
-                                                        .color(egui::Color32::from_rgb(28, 23, 22)),
+                                                        .color(egui::Color32::from_rgb(14, 17, 22)),
                                                 )
                                                 .fill(accent)
                                                 .rounding(egui::Rounding::same(10.0)),
@@ -1906,7 +1906,7 @@ impl eframe::App for ObscuraApp {
                         .show(ui, |ui| {
                             ui.horizontal(|ui| {
                                 egui::Frame::default()
-                                    .fill(egui::Color32::from_rgb(48, 62, 59))
+                                    .fill(egui::Color32::from_rgb(31, 40, 50))
                                     .rounding(egui::Rounding::same(9.0))
                                     .inner_margin(egui::Margin::same(8.0))
                                     .show(ui, |ui| {
