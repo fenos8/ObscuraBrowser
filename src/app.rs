@@ -94,11 +94,11 @@ impl ObscuraApp {
         style.visuals.window_rounding = egui::Rounding::same(14.0);
         style.visuals.hyperlink_color = warm;
         style.visuals.warn_fg_color = warm;
-        style.spacing.item_spacing = egui::vec2(7.0, 7.0);
-        style.spacing.button_padding = egui::vec2(9.0, 5.0);
-        style.spacing.interact_size = egui::vec2(34.0, 32.0);
-        style.spacing.text_edit_width = 220.0;
-        style.spacing.window_margin = egui::Margin::same(18.0);
+        style.spacing.item_spacing = egui::vec2(8.0, 7.0);
+        style.spacing.button_padding = egui::vec2(10.0, 6.0);
+        style.spacing.interact_size = egui::vec2(36.0, 34.0);
+        style.spacing.text_edit_width = 260.0;
+        style.spacing.window_margin = egui::Margin::same(20.0);
         // Load the Windows symbol font as a fallback: egui's bundled font does not
         // contain several navigation glyphs used by the browser chrome.
         if let Ok(symbol_font) = std::fs::read(r"C:\Windows\Fonts\seguisym.ttf") {
@@ -753,9 +753,9 @@ impl eframe::App for ObscuraApp {
         visuals.hyperlink_color = accent;
         ctx.set_visuals(visuals);
         ctx.style_mut(|style| {
-            style.spacing.item_spacing = egui::vec2(7.0, 6.0);
-            style.spacing.button_padding = egui::vec2(9.0, 5.0);
-            style.visuals.window_rounding = egui::Rounding::same(16.0);
+            style.spacing.item_spacing = egui::vec2(8.0, 7.0);
+            style.spacing.button_padding = egui::vec2(10.0, 6.0);
+            style.visuals.window_rounding = egui::Rounding::same(18.0);
         });
 
         // Start the installed runtime on first launch. The old UI required users
