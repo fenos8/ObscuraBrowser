@@ -889,7 +889,7 @@ impl eframe::App for ObscuraApp {
                                     let (title, tooltip, selected) = {
                                         let tab = &self.tabs[index];
                                         (
-                                            tab.title.chars().take(18).collect::<String>(),
+                                            tab.title.chars().take(16).collect::<String>(),
                                             format!("{}\n{}", tab.title, tab.address),
                                             index == self.active_tab,
                                         )
@@ -910,8 +910,8 @@ impl eframe::App for ObscuraApp {
                                             if selected { 1.2_f32 } else { 0.7_f32 },
                                             tab_stroke,
                                         ))
-                                        .rounding(egui::Rounding::same(11.0))
-                                        .inner_margin(egui::Margin::symmetric(6.0, 2.0))
+                                        .rounding(egui::Rounding::same(12.0))
+                                        .inner_margin(egui::Margin::symmetric(8.0, 4.0))
                                         .show(ui, |ui| {
                                             ui.horizontal(|ui| {
                                                 let dot = if selected { "●" } else { "○" };
@@ -974,7 +974,7 @@ impl eframe::App for ObscuraApp {
                 ui.horizontal(|ui| {
                     let nav_button = |ui: &mut egui::Ui, glyph: &str, hint: &str| {
                         ui.add_sized(
-                            [28.0, 28.0],
+                            [32.0, 32.0],
                             egui::Button::new(
                                 egui::RichText::new(glyph)
                                     .size(18.0)
@@ -1051,7 +1051,7 @@ impl eframe::App for ObscuraApp {
 
         egui::SidePanel::left("navigation_rail")
             .resizable(false)
-            .exact_width(46.0)
+            .exact_width(56.0)
             .frame(
                 egui::Frame::default()
                     .fill(egui::Color32::from_rgb(14, 20, 28))
@@ -1061,7 +1061,7 @@ impl eframe::App for ObscuraApp {
                 ui.vertical_centered(|ui| {
                     let nav_button = |ui: &mut egui::Ui, glyph: &str, hint: &str, active: bool| {
                         ui.add_sized(
-                            [36.0, 36.0],
+                            [40.0, 40.0],
                             egui::Button::new(egui::RichText::new(glyph).size(19.0).color(
                                 if active {
                                     egui::Color32::from_rgb(112, 220, 205)
@@ -1554,14 +1554,14 @@ impl eframe::App for ObscuraApp {
                                     );
                                     ui.add_space(16.0);
                                     ui.label(
-                                        egui::RichText::new("Твой интернет. Твои правила.")
-                                            .size(31.0)
+                                        egui::RichText::new("Меньше шума. Больше контроля.")
+                                            .size(34.0)
                                             .strong()
                                             .color(text),
                                     );
                                     ui.add_space(8.0);
                                     ui.label(
-                                        egui::RichText::new("Приватность по умолчанию. Локальные данные. Спокойный контроль.")
+                                        egui::RichText::new("Приватный браузер с локальным профилем, быстрым доступом и спокойным интерфейсом.")
                                             .size(14.0)
                                             .color(muted),
                                     );
