@@ -1565,9 +1565,27 @@ impl eframe::App for ObscuraApp {
                                             .size(14.0)
                                             .color(muted),
                                     );
+                                    ui.add_space(15.0);
+                                    ui.horizontal_wrapped(|ui| {
+                                        let chips = [
+                                            ("●  LOCAL PROFILE".to_owned(), egui::Color32::from_rgb(112, 220, 205)),
+                                            ("●  PRIVATE BY DESIGN".to_owned(), egui::Color32::from_rgb(157, 176, 187)),
+                                            (format!("●  {} TABS", self.tabs.len()), egui::Color32::from_rgb(157, 176, 187)),
+                                        ];
+                                        for (label, color) in chips {
+                                            egui::Frame::default()
+                                                .fill(egui::Color32::from_rgb(18, 27, 37))
+                                                .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(49, 67, 82)))
+                                                .rounding(egui::Rounding::same(20.0))
+                                                .inner_margin(egui::Margin::symmetric(10.0, 5.0))
+                                                .show(ui, |ui| {
+                                                    ui.label(egui::RichText::new(label).size(8.5).strong().color(color));
+                                                });
+                                        }
+                                    });
                                 });
 
-                                ui.add_space(30.0);
+                                ui.add_space(26.0);
                                 egui::Frame::default()
                                     .fill(egui::Color32::from_rgb(18, 27, 37))
                                     .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(49, 67, 82)))
@@ -1638,11 +1656,11 @@ impl eframe::App for ObscuraApp {
                                     ("Настройки", 0, "Внешний вид и поиск", 3_u8),
                                 ];
                                 let card_gap = 12.0;
-                                let card_width = ((content_width - card_gap * 3.0) / 4.0).clamp(0.0, 210.0);
-                                ui.horizontal(|ui| {
+                                let card_width = ((content_width - card_gap * 3.0) / 4.0).clamp(150.0, 210.0);
+                                ui.horizontal_wrapped(|ui| {
                                     for (title, count, subtitle, action) in cards {
                                         let (rect, response) = ui.allocate_exact_size(
-                                            egui::vec2(card_width, 120.0),
+                                            egui::vec2(card_width, 126.0),
                                             egui::Sense::click(),
                                         );
                                         let fill = if response.hovered() { surface_hover } else { surface };
